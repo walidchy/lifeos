@@ -31,3 +31,15 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 3. Implement and verify backup/restore against disposable PostgreSQL, then add a PWA with static-only caching.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
+
+## Active development plan
+
+| Phase | Next verification or deliverable |
+|---|---|
+| 1–2 · Stability and existing modules | The existing Laravel suite passed again with 31 tests and 606 assertions. The prior CRUD, isolation, finance and recurrence results remain the baseline. |
+| 3 · UI and accessibility | Both browser projects passed the production layout matrix after fixing long habit names. Covered public and populated workspace routes at 320, 375, 390, 430, 768, 1024 and 1440 px. |
+| 4 · Productivity | The focus timer is in progress. Its PHP regression tests pass. Verify the browser flow next, then continue with planning, review, notes and calendar import. |
+| 5–6 · Finance and education | Extend existing reports and learning workflows where the live module checks reveal gaps. Keep accounting and grading regression coverage. |
+| 7–8 · Recovery and PWA | Verify a Windows backup/restore round trip on disposable PostgreSQL. Verify installation, static-only caching and offline behavior in a separate build. |
+| 9–14 · Automation, engineering and localization | Extend reminders, profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
+| 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |
