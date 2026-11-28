@@ -72,6 +72,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | PUT | `/planning/day?date=YYYY-MM-DD` | Replace the selected day's private entry with up to three `priorities`, `notes` and `reflection` |
 | GET | `/planning/week?date=YYYY-MM-DD` | Week boundaries, reflection, tasks completed or finished late, habits, logged and timed study, currency-specific totals, goals, and suggestions |
 | PUT | `/planning/week?date=YYYY-MM-DD` | Save a `reflection` to the Monday-starting week containing the selected day |
+| GET | `/notifications` | Paginated in-app reminders. Weekly review notices include `week_start` and counts in `summary`. Record reminders include `source` and `record_id`. |
 
 Finance CSV headers are `date,kind,title,amount,account,destination,category`. Use account titles that uniquely identify each account and finance category names that already exist. Import accepts up to 1,000 rows, applies the same rules as manual entry, and rejects the entire file if a row is invalid. The first successful upload returns `201` with `data.imported` and `data.duplicate: false`. An identical file returns `200` with `data.imported: 0` and `data.duplicate: true`. Transaction records include the source account’s `currency` and the linked account titles.
 
@@ -86,3 +87,5 @@ Planning dates default to today in the account's time zone. Past dates are suppo
 Categories for knowledge notes use `module=notes`. Note exports include Markdown, category and relationship IDs, and associated tag IDs. The browser renders Markdown with raw HTML and remote images disabled.
 
 Calendar import accepts up to 250 events from a UTF-8 file of at most 1 MB. It supports all-day dates, UTC times, local times, IANA time zones, and simple daily, weekly, monthly, or yearly rules. It skips previously imported UIDs in the same account while those events exist. Cancelled events are skipped. Files containing unsupported features such as occurrence exceptions, counts, custom time zone IDs, or durations are rejected before saving any events. Embedded alarms and attachments are ignored. Exports represent occurrences within the selected date range. [iCalendar specification](https://www.rfc-editor.org/rfc/rfc5545.html)
+
+The scheduler sends project reminders for active and planned deadlines. It makes the previous weekly review available from 09:00 local time after the account's quiet period, once per week when there is prior-week activity. Budget notifications use the existing per-budget 80 and 100 percent thresholds.

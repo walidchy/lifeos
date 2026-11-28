@@ -6,10 +6,10 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 41 tests, 879 assertions passed, including the upcoming study queue, finance ledger and calendar import regressions |
+| Laravel | 42 tests, 898 assertions passed, including scheduler quiet hours and duplicate prevention |
 | Live REST API | 61 checks passed across 25 generic resources, including calendar upload and monthly finance. |
 | Frontend components | 3 tests passed |
-| Desktop and mobile Chromium | The finance production suite passed 23 tests with one desktop duplicate skipped by design. Education and PWA workflow tests passed on both browser projects. The layout suite covers all seven requested widths. |
+| Desktop and mobile Chromium | The PWA production suite passed 27 tests with one desktop duplicate skipped by design. The layout suite covers all seven requested widths. Scheduler-created weekly and project notification links passed at 320 and 1440 px. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
 | Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
 | Lint, type check, build | Passed. The production build reported Zod annotation warnings and a 512 kB entry chunk before gzip. Node syntax checking passed for the generated service worker. |
@@ -29,7 +29,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Extend scheduled reminders with project deadlines and links to weekly reviews. Verify quiet hours and duplicate prevention.
+1. Batch scheduler reads for recurring records and reduce the initial JavaScript payload. Retain measurements from the same synthetic data and production routes.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
@@ -41,9 +41,10 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 1–2 · Stability and existing modules | The existing Laravel suite passed again with 31 tests and 606 assertions. The prior CRUD, isolation, finance and recurrence results remain the baseline. |
 | 3 · UI and accessibility | Both browser projects passed the production layout matrix after fixing long habit names. Covered public and populated workspace routes at 320, 375, 390, 430, 768, 1024 and 1440 px. |
 | 4 · Productivity | Focus controls, history, and study totals passed. Daily planning and weekly review passed desktop and mobile save/reload tests. The review lists up to 12 recent completed tasks, missed task deadlines, and goal updates while retaining full task counts. Knowledge notes passed creation, Markdown rendering, search and course links on desktop and mobile. Calendar imports preserve timed and all-day events, skip repeated UIDs, and reject unsupported recurrence atomically. Both calendar import browser tests passed. |
-| 5 · Finance | Monthly selection, six-month per-currency trends, budget limit indicators and selected-month ledger export passed backend and desktop/mobile workflows. Account balances, savings, and upcoming payments remain current. Scheduled budget notifications are tracked under Phase 9. |
+| 5 · Finance | Monthly selection, six-month per-currency trends, budget limit indicators and selected-month ledger export passed backend and desktop/mobile workflows. Account balances, savings, and upcoming payments remain current. The scheduler's budget threshold notifications passed under Phase 9. |
 | 6 · Education | Course notes link to linked notes. The weekly timetable shows semester-bounded classes and their rooms. Upcoming exams can prefill an incomplete study session, which appears in the study queue until marked complete. Both browser projects and the backend scheduling regressions passed. |
 | 7 · Recovery | The PHP CLI utility works from Windows PowerShell under the existing script execution policy. Backup and recovery passed with synthetic records, matching values and invalid-checksum rejection. |
 | 8 · PWA | Production builds include standalone installation, static-only caching, an offline fallback, and manual update activation. Chromium passed diagnostic and browser checks. Physical installs on phones remain unverified. |
-| 9–14 · Automation, engineering and localization | Extend reminders, profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
+| 9 · Automation | Project deadlines and previous weekly reviews now generate owner-scoped reminders. The scheduler tests cover quiet hours, repeated runs, project state, budget thresholds, recurring records and completed habits. In-app links passed on both narrow and wide screens with real notices. |
+| 10–14 · Performance, engineering and localization | Profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |
