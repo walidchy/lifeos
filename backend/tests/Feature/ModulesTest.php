@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ModulesTest extends TestCase
@@ -76,20 +78,26 @@ class ModulesTest extends TestCase
         $this->getJson('/api/v1/habits?goal_id='.$id)->assertJsonPath('data.0.goal_id', $id);
     }
 
-    public function test_goal_history_filters_in_the_owners_timezone_before_paginating(): void
+    #[DataProvider('goalHistoryTimezones')]
+    public function test_goal_history_filters_in_the_owners_timezone_before_paginating(string $timezone): void
     {
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-27T12:00:00Z'));
+        $today = CarbonImmutable::parse('2026-11-27 12:10:00', $timezone);
+        $firstIncluded = CarbonImmutable::parse('2026-11-21 00:00:00', $timezone);
+        $firstExcluded = CarbonImmutable::parse('2026-11-28 00:00:00', $timezone);
+        $this->travelTo($today->subMinutes(10));
         $owner = User::factory()->create();
-        $owner->preference()->create(['timezone' => 'Africa/Casablanca']);
+        $owner->preference()->create(['timezone' => $timezone]);
         Sanctum::actingAs($owner);
         $goal = $this->createRecord('goals', ['title' => 'Daily reading', 'progress' => 1]);
         $history = fn (string $parameters) => $this->getJson('/api/v1/goal-progress/'.$goal.$parameters);
 
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-20T22:59:00Z'));
+        $this->travelTo($firstIncluded->subSecond());
         $this->putJson('/api/v1/goals/'.$goal, ['title' => 'Daily reading', 'progress' => 88])->assertOk();
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-20T23:00:00Z'));
+        $this->travelTo($firstIncluded);
         $this->putJson('/api/v1/goals/'.$goal, ['title' => 'Daily reading', 'progress' => 89])->assertOk();
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-27T12:10:00Z'));
+        $this->travelTo($firstExcluded);
+        $this->putJson('/api/v1/goals/'.$goal, ['title' => 'Daily reading', 'progress' => 90])->assertOk();
+        $this->travelTo($today);
         DB::table('goal_progress')->insert(array_map(fn (int $value) => [
             'user_id' => $owner->id, 'goal_id' => $goal, 'value' => $value,
             'created_at' => now(), 'updated_at' => now(),
@@ -97,11 +105,20 @@ class ModulesTest extends TestCase
 
         $history('?period=week')->assertOk()->assertJsonPath('total', 32)->assertJsonCount(30, 'data');
         $history('?period=week&page=2')->assertOk()->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.1.created_at', '2026-11-20T23:00:00+00:00');
+            ->assertJsonPath('data.1.created_at', $firstIncluded->utc()->toIso8601String());
         $history('?period=month')->assertOk()->assertJsonPath('total', 33);
         $history('?period=invalid')->assertUnprocessable();
         Sanctum::actingAs(User::factory()->create());
         $history('?period=week')->assertNotFound();
+    }
+
+    public static function goalHistoryTimezones(): array
+    {
+        return [
+            'Morocco' => ['Africa/Casablanca'],
+            'UTC' => ['UTC'],
+            'quarter-hour offset' => ['Asia/Kathmandu'],
+        ];
     }
 
     public function test_journal_search_and_exports_are_private(): void

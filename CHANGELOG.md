@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make goal-history and scheduler tests independent of the installed timezone database. Cover local midnight, quiet hours, and reminder deduplication in three time zones.
+
 - Suggest up to three relevant tasks for today and highlight weekly cash-flow and monthly budget signals in the review.
 
 - Localize additional record labels and the offline screen in French. Match accented letters regardless of case, and mirror sidebar placement and directional navigation in RTL layouts.
