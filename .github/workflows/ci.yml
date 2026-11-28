@@ -1,0 +1,80 @@
+name: LifeOS CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lifeos
+          POSTGRES_USER: lifeos
+          POSTGRES_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifeos"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_pgsql, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Prepare the PostgreSQL databases
+        env:
+          PGPASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
+        run: psql -h 127.0.0.1 -p 5432 -U lifeos -d lifeos -c 'CREATE DATABASE lifeos_test'
+      - name: Install and check Laravel
+        working-directory: backend
+        env:
+          DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --force
+          composer lint
+          composer test
+      - name: Install and check React
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Test the desktop and mobile workflows
+        env:
+          DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
+        run: |
+          (cd backend && php artisan serve --host=127.0.0.1 --port=8000) > /tmp/lifeos-api.log 2>&1 &
+          (cd frontend && npm run dev -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/up
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/
+          cd frontend
+          npm run e2e
+          npm run test:api
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeos-browser-results
+          path: |
+            frontend/test-results/
+            /tmp/lifeos-api.log
+            /tmp/lifeos-web.log
+          if-no-files-found: ignore
