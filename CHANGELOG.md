@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use one calendar source and module policy across Calendar, Planning, and the scheduler.
+
 - Batch scheduler lookups for recurring tasks and expenses and load the signed-in shell and settings only when needed.
 
 - Add project deadlines to Calendar and Planning and send a direct-link reminder. Send one weekly review summary after local quiet hours when the prior week has activity.

@@ -10,6 +10,8 @@ One Laravel Scheduler command materializes due task and expense recurrences and 
 
 The scheduler reads the latest occurrence dates once per account with active recurrence and loads task tags as a batch when it needs to copy them. The public frontend loads signed-in routes on demand.
 
+The calendar service maps each source to its workspace module. The calendar API, planner, and scheduler use that same mapping when applying account preferences.
+
 Focus timers store a server deadline or a paused duration. A PostgreSQL partial unique index limits each owner to one active timer. Daily and weekly planner entries use one owner-scoped row per period start. Review totals come from their source records.
 
 ```mermaid

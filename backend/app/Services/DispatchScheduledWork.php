@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Jobs\SendReminderEmail;
 use App\Models\User;
 use App\Notifications\WorkspaceReminder;
-use App\Support\Resources;
 use Carbon\CarbonImmutable as Date;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -103,9 +102,7 @@ class DispatchScheduledWork
 
     private function notify(User $user, Date $now): void
     {
-        $modules = $user->preference?->modules ?? Resources::MODULES;
-        $types = ['tasks' => 'tasks', 'exams' => 'education', 'assignments' => 'education', 'events' => 'calendar', 'habits' => 'habits', 'projects' => 'projects', 'subscriptions' => 'finance', 'goal-milestones' => 'goals'];
-        $sources = array_keys(array_filter($types, fn ($module) => in_array($module, $modules, true)));
+        $sources = array_intersect($this->calendar->enabledSources($user), ['tasks', 'exams', 'assignments', 'events', 'habits', 'projects', 'subscriptions', 'goal-milestones']);
         foreach ($this->calendar->events($user, $now->subDay()->startOfDay(), $now->addDays(7)->endOfDay(), $sources) as $event) {
             if ($event['completed']) {
                 continue;
@@ -124,7 +121,7 @@ class DispatchScheduledWork
                 'title' => $event['title'], 'source' => $event['source'], 'record_id' => $event['id'],
             ], $legacyKey, $checkInDay);
         }
-        if (in_array('finance', $modules, true)) {
+        if (in_array('subscriptions', $sources, true)) {
             foreach ($this->finance->budgetHistory($user->id, $now->startOfMonth(), $now) as $budget) {
                 foreach ([80, 100] as $threshold) {
                     if ($budget['spent_minor'] * 100 >= $budget['amount_minor'] * $threshold) {

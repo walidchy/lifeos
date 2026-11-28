@@ -40,8 +40,7 @@ class WorkspaceController extends Controller
         $to = Date::parse($in['to'], $zone)->endOfDay();
         abort_if($from->diffInDays($to) > 366, 422, 'Choose a range of at most 366 days.');
         $user = $request->user();
-        $modules = $user->preference?->modules ?? Resources::MODULES;
-        $sources = array_keys(array_filter(Calendar::MODULE_BY_SOURCE, fn ($module) => in_array($module, $modules, true)));
+        $sources = $this->calendar->enabledSources($user);
         if (isset($in['source'])) {
             $sources = array_intersect($sources, [$in['source']]);
         }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Resources;
 use Carbon\CarbonImmutable as Date;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,13 @@ class Calendar
     ];
 
     public function __construct(private Records $records) {}
+
+    public function enabledSources(User $user): array
+    {
+        $modules = $user->preference?->modules ?? Resources::MODULES;
+
+        return array_keys(array_filter(self::MODULE_BY_SOURCE, fn ($module) => in_array($module, $modules, true)));
+    }
 
     public function events(User $user, Date $from, Date $to, ?array $sources = null, ?string $search = null): array
     {
