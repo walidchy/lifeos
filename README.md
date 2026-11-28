@@ -32,6 +32,8 @@ Check the CLI PHP configuration with `php --ini`. On XAMPP, open the listed `php
 
 Verify Argon2id with `php -r "print_r(password_algos());"`. Its output should include `argon2id`. PHP 8.2.12 through XAMPP has it. Use a patched, supported runtime if you expose the application beyond your machine.
 
+For Casablanca schedules, verify the CLI time zone data with `php -r "echo timezone_version_get(), PHP_EOL;"`. The tested XAMPP install reported `2023.3` and still used UTC+1 for late November 2026. PHP's time zone data should include the IANA 2026c rules for current Moroccan calendar times and reminders. [IANA tzdata 2026c announcement](https://lists.iana.org/hyperkitty/list/tz-announce%40iana.org/thread/NVHSX2PAQIT44U5FCCEVNJJYXQMMTJSA/)
+
 If PHP prefixes CSV upload responses with a temporary-directory notice, set `upload_tmp_dir` in the same `php.ini` to a directory your Windows account can write to. Set `display_errors=Off` and `log_errors=On` so PHP startup notices go to the log. Restart the API after changing PHP settings.
 
 ### 2. Install and configure
@@ -65,7 +67,7 @@ Open two PowerShell windows.
 ```powershell
 # API
 Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --no-reload --host=127.0.0.1 --port=8000
 ```
 
 ```powershell
@@ -85,6 +87,20 @@ php artisan schedule:work
 ```
 
 You can run one pass with `php artisan lifeos:scheduled-work`. Local finances, reminders, and the rest of the workspace work without a mail provider. To enable password reset emails and optional reminder emails, configure Laravel SMTP in `backend/.env`, set `LIFEOS_MAIL_ENABLED=true`, and run `php artisan queue:work database --tries=1` for reminder delivery.
+
+### Update Casablanca time zone data for a LifeOS session
+
+On XAMPP PHP 8.2 Thread Safe x64, extract `php_timezonedb.dll` from the official PHP 8.2 TS x64 archive into `C:\Users\HP\Desktop\LifeOS\.cache\php-timezones`. Run the following in each PowerShell window that will start the API or scheduler. The PHP extension is loaded for that window and its child processes. [Official PHP timezonedb 2026.6 downloads](https://pecl.php.net/package/timezonedb/2026.6/windows)
+
+```powershell
+$zoneDir = 'C:\Users\HP\Desktop\LifeOS\.cache\php-timezones'
+$dll = (Resolve-Path (Join-Path $zoneDir 'php_timezonedb.dll')).Path
+('extension="' + $dll + '"') | Set-Content (Join-Path $zoneDir 'timezonedb.ini') -Encoding ascii
+$env:PHP_INI_SCAN_DIR = $zoneDir
+php -r "echo timezone_version_get(), PHP_EOL; echo (new DateTimeImmutable('2026-11-28T12:00:00', new DateTimeZone('Africa/Casablanca')))->format('P'), PHP_EOL;"
+```
+
+With the tested extension, the version is `2026.6` and the offset is `+00:00`. Start Laravel or the scheduler in the same window.
 
 ### Install LifeOS as an app
 
@@ -127,16 +143,18 @@ Set `DB_PORT=5433` and `DB_PASSWORD` to that password in `backend/.env`. The con
 
 ## Verification
 
-Use a separate database named `lifeos_test` for PHPUnit. Create it with the same PostgreSQL administrator command as above. The test runner migrates that database and isolates test records. Set the PowerShell database environment variables to your local values before running PHPUnit. The following example uses the existing Windows service.
+Use a separate database named `lifeos_test` for PHPUnit. The test runner checks the resolved connection before applying test migrations. It expects the testing environment and a PostgreSQL database with `test` as a component of its name. The following example uses the existing Windows service.
 
 ```powershell
 Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -c "CREATE DATABASE lifeos_test OWNER lifeos;"
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -c "CREATE DATABASE lifeos_test OWNER lifeos TEMPLATE template0 ENCODING 'UTF8';"
+$env:APP_ENV = 'testing'
 $env:DB_PORT = '5432'
 $env:DB_DATABASE = 'lifeos_test'
+$env:DB_URL = 'pgsql://lifeos@127.0.0.1:5432/lifeos_test'
 composer lint
 composer test
-Remove-Item Env:DB_PORT, Env:DB_DATABASE
+Remove-Item Env:APP_ENV, Env:DB_PORT, Env:DB_DATABASE, Env:DB_URL
 
 Set-Location ..\frontend
 npm.cmd run lint
@@ -152,6 +170,8 @@ npx.cmd playwright install chromium
 npm.cmd run e2e
 npm.cmd run test:api
 ```
+
+For the full production browser suite, serve the test frontend with `npm.cmd run preview -- --port 5173 --strictPort` after building and set `$env:LIFEOS_E2E_PWA = '1'` in the test window before running Playwright.
 
 For rollback verification, create a second empty disposable database such as `lifeos_migration_test`. In a dedicated PowerShell window, set `DB_DATABASE` to that database, clear any `DB_URL` override, and set `DB_PORT=5432`. Run `php artisan migrate`, `php artisan migrate:rollback`, and `php artisan migrate` from `backend`. Close that test window before returning to the normal database.
 
