@@ -159,6 +159,26 @@ await check('Identical CSV imports are idempotent', async () => {
   assert.equal(rows[0].amount_minor, 123);
   await api(owner, 'DELETE', '/transactions/' + rows[0].id, undefined, 204);
 });
+await check('Focus timer is persisted and scoped to the signed-in account', async () => {
+  const { data: session } = await api(owner, 'POST', '/focus/sessions', { kind: 'focus', minutes: 5, task_id: ids.tasks, study: true }, 201);
+  await api(outsider, 'PATCH', '/focus/sessions/' + session.id, { action: 'cancel' }, 404);
+  const { data: paused } = await api(owner, 'PATCH', '/focus/sessions/' + session.id, { action: 'pause' });
+  assert.equal(paused.state, 'paused');
+  assert(paused.remaining_seconds > 0);
+  assert.equal((await api(owner, 'GET', '/focus')).data.active.id, session.id);
+  await api(owner, 'PATCH', '/focus/sessions/' + session.id, { action: 'cancel' });
+  assert.equal((await api(owner, 'GET', '/focus')).data.active, null);
+});
+await check('Daily plans and weekly reflections are persisted per account', async () => {
+  const plan = { priorities: ['Complete the reading'], notes: 'Private plan', reflection: 'Review the chapter' };
+  const day = '/planning/day?date=' + date;
+  const week = '/planning/week?date=' + date;
+  await api(owner, 'PUT', day, plan);
+  assert.deepEqual((await api(owner, 'GET', day)).data.entry, plan);
+  assert.equal((await api(outsider, 'GET', day)).data.entry.notes, null);
+  await api(owner, 'PUT', week, { reflection: 'Start on Monday' });
+  assert.equal((await api(owner, 'GET', week)).data.entry.reflection, 'Start on Monday');
+});
 for (const kind of [...created].reverse()) {
   await check(kind + ' delete', async () => {
     const path = '/' + kind + '/' + ids[kind];

@@ -219,6 +219,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
   await create('journal', { title: 'LongJournalReference'.repeat(4), entry_on: date })
   for (const [path, label] of [
     ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'], ['/focus', 'Focus timer'],
+    ['/planner', 'Daily planner'], ['/planner/review', 'Weekly review'],
     ['/projects', 'Projects'], ['/projects/' + project, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
     ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
     ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
@@ -357,5 +358,37 @@ test('focus timer keeps its paused state across reloads and can be resumed and c
   await page.getByRole('button', { name: 'Short break' }).click()
   await expect(page.getByLabel('Duration in minutes')).toHaveValue('5')
   await expect(page.getByLabel('Count as study time')).toHaveCount(0)
+  await expectPageFits(page)
+})
+
+test('daily plans and weekly reflections reload with real schedule and review records', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const { data: { date } } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  const longTitle = 'StudyTopicWithoutBreak'.repeat(4)
+  const task = await page.request.post('/api/v1/tasks', { headers, data: { title: longTitle, due_on: date, status: 'completed' } })
+  expect(task.status()).toBe(201)
+
+  await page.goto('/planner')
+  await expect(page.getByRole('region', { name: 'Tasks due' }).getByRole('link', { name: longTitle })).toBeVisible()
+  await expectPageFits(page)
+  await page.getByLabel('First priority').fill('Review the annotated chapter')
+  await page.getByLabel('Quick notes').fill('Bring the library book.')
+  await page.getByLabel('End-of-day review').fill('Read the first half.')
+  await page.getByRole('button', { name: 'Save daily plan' }).click()
+  await expect(page.getByText('Plan saved.', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('First priority')).toHaveValue('Review the annotated chapter')
+  await expect(page.getByLabel('Quick notes')).toHaveValue('Bring the library book.')
+  await expect(page.getByLabel('End-of-day review')).toHaveValue('Read the first half.')
+
+  await page.getByRole('link', { name: 'Weekly review', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Completed tasks' }).getByRole('link', { name: longTitle })).toBeVisible()
+  await page.getByLabel('What will you do differently next week?').fill('Start reading on Monday.')
+  await page.getByRole('button', { name: 'Save reflection' }).click()
+  await expect(page.getByText('Plan saved.', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('What will you do differently next week?')).toHaveValue('Start reading on Monday.')
   await expectPageFits(page)
 })

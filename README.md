@@ -3,6 +3,7 @@
 LifeOS is a private personal workspace for tasks, schedules, money, habits, projects, studies, goals, and journaling. The dashboard reads your own PostgreSQL records.
 
 The Focus timer retains its state between visits, supports configurable breaks, and can track study time with a linked course or task.
+The daily planner combines your schedule with saved priorities and notes. The weekly review combines task, habit, study, spending, and goal records with a private reflection.
 
 ## Windows setup
 
