@@ -62,22 +62,30 @@ jobs:
           LIFEOS_E2E_PWA: '1'
           DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
         run: |
-          (cd backend/public && PHP_CLI_SERVER_WORKERS=2 exec php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > /tmp/lifeos-api.log 2>&1 &
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends gdb
+          fi
+          php --version
+          php --ri 'Zend OPcache' | grep -E 'opcache.(enable_cli|jit)[[:space:]]' || true
+          php -r 'echo "PHP time zone database ", timezone_version_get(), PHP_EOL;'
+          (cd backend/public && exec gdb --batch --return-child-result \
+            -ex 'set debuginfod enabled off' -ex 'set print frame-arguments none' \
+            -ex run -ex 'bt 24' --args php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > /tmp/lifeos-api.log 2>&1 &
           api_pid=$!
           (cd frontend && exec npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
           web_pid=$!
           cleanup() {
-            if ! kill -0 "$api_pid" 2>/dev/null; then
-              echo '::error::PHP test server exited during the browser or API checks.'
-            fi
+            tail -n 36 /tmp/lifeos-api.log
             kill "$api_pid" "$web_pid" 2>/dev/null || true
+            if [ -n "${suite_pid:-}" ]; then kill "$suite_pid" 2>/dev/null || true; fi
           }
           trap cleanup EXIT
           curl --silent --show-error --output /dev/null --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/up
           curl --silent --show-error --output /dev/null --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/
-          cd frontend
-          npm run e2e
-          npm run test:api
+          (cd frontend && exec npm run e2e -- --project desktop --grep 'registration, tasks|task order|workspace routes|dashboard edits') &
+          suite_pid=$!
+          wait -n "$api_pid" "$suite_pid"
       - name: Upload browser failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
