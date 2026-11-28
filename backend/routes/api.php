@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController as Account;
 use App\Http\Controllers\FocusController as Focus;
+use App\Http\Controllers\PlanningController as Planning;
 use App\Http\Controllers\RecordController as Record;
 use App\Http\Controllers\WorkspaceController as Workspace;
 use App\Support\Resources;
@@ -29,6 +30,8 @@ Route::prefix('v1')->group(function () {
         Route::get('focus', [Focus::class, 'index']);
         Route::post('focus/sessions', [Focus::class, 'store']);
         Route::patch('focus/sessions/{id}', [Focus::class, 'update'])->whereNumber('id');
+        Route::get('planning/{period}', [Planning::class, 'show'])->whereIn('period', ['day', 'week']);
+        Route::put('planning/{period}', [Planning::class, 'update'])->whereIn('period', ['day', 'week']);
         Route::get('calendar', [Workspace::class, 'calendar']);
         Route::get('calendar/ics', [Workspace::class, 'calendar'])->name('calendar.export');
         Route::get('finance', [Workspace::class, 'finance']);

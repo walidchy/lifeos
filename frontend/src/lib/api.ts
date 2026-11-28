@@ -9,7 +9,7 @@ export type Preference = {
 }
 export type User = { id: number; name: string; email: string; preference: Preference | null }
 export type Page<T> = { data: T[]; meta?: { current_page: number; last_page: number }; current_page?: number; last_page?: number }
-export type CalendarItem = { uid: string; id: number; title: string; source: string; starts_at: string; ends_at: string | null; local_date: string; local_end: string | null; all_day: boolean; color: string | null; projected?: boolean }
+export type CalendarItem = { uid: string; id: number; title: string; source: string; starts_at: string; ends_at: string | null; local_date: string; local_end: string | null; all_day: boolean; color: string | null; completed: boolean; projected?: boolean }
 export type FinanceTotals = Record<string, { income: number; expense: number }>
 export type Habit = Row & { title: string; target: number; date: string; scheduled_today: boolean; today_value: number | null; today_done: boolean; current_streak: number; best_streak: number; week: { done: number; scheduled: number }; month: { done: number; scheduled: number }; heatmap: Record<string, number>; completed_dates: string[]; editable_dates: string[] }
 

@@ -8,6 +8,8 @@ Owner-scoped lookups and per-resource request rules protect reads and writes. Po
 
 One Laravel Scheduler command materializes due task and expense recurrences and sends reminders. A persistent occurrence record prevents deleted instances from reappearing on later runs. In-app notifications and their delivery keys are written together. The optional mail queue also uses PostgreSQL.
 
+Focus timers store a server deadline or a paused duration. A PostgreSQL partial unique index limits each owner to one active timer. Daily and weekly planner entries use one owner-scoped row per period start. Review totals come from their source records.
+
 ```mermaid
 erDiagram
   USER ||--|| USER_PREFERENCE : configures
@@ -19,6 +21,8 @@ erDiagram
   USER ||--o{ ACADEMIC_YEAR : owns
   USER ||--o{ GOAL : owns
   USER ||--o{ JOURNAL_ENTRY : owns
+  USER ||--o{ FOCUS_SESSION : owns
+  USER ||--o{ PLANNER_ENTRY : owns
   USER ||--o{ CATEGORY : defines
   USER ||--o{ TAG : defines
   USER ||--o{ ACTIVITY_LOG : generates
@@ -49,4 +53,6 @@ erDiagram
   COURSE ||--o{ ASSIGNMENT : sets
   COURSE ||--o{ GRADE : earns
   COURSE ||--o{ STUDY_SESSION : tracks
+  TASK o|--o{ FOCUS_SESSION : associates
+  COURSE o|--o{ FOCUS_SESSION : associates
 ```

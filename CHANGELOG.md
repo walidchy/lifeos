@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a daily planner and weekly review with dated priorities, private notes and reflections, a record-backed timeline, exact per-currency totals, and planning suggestions.
+
 - Add a persistent focus and study timer with configurable breaks, task and course links, paginated history, and daily and weekly totals.
 
 - Fix long habit names and units stretching their cards. Exercise public and populated workspace routes at all seven requested widths.

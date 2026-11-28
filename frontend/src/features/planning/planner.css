@@ -1,0 +1,17 @@
+.planner-grid { align-items: start; }
+.planner-stack, .planner-form-fields { display: grid; gap: 14px; min-inline-size: 0; }
+.planner-form-fields { padding: 0; margin: 0; border: 0; }
+.planner-form-fields > button { justify-self: start; }
+.planner-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.planner-toolbar .tabs { margin: 0; min-inline-size: 0; }
+.planner-range { margin-block: 12px; }
+.planner-list li { flex-wrap: wrap; gap: 6px 12px; }
+.planner-list .item-title, .planner-totals > div { min-inline-size: 0; overflow-wrap: anywhere; }
+.planner-list a:hover, .planner-list a:focus-visible { text-decoration: underline; }
+.planner-badges, .planner-totals > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.planner-badges:empty { display: none; }
+.planner-totals { display: grid; gap: 10px; margin-block: 12px 0; }
+.planner-totals > div { justify-content: space-between; }
+.planner-totals dd { margin: 0; font-weight: 600; }
+.planner-suggestions { margin-block: 10px 0; padding-inline-start: 20px; list-style: disc; }
+.planner-suggestions > li + li { margin-block-start: 6px; }
