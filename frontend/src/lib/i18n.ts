@@ -138,6 +138,7 @@ const french: Record<string, string> = {
   'Your password has been reset. You can now log in.': 'Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.',
   'Log habit': 'Suivre l’habitude', Value: 'Valeur', 'Clear entry': 'Effacer la saisie', 'Save check-in': 'Enregistrer le suivi', Toggle: 'Basculer',
   'This CSV was already imported.': 'Ce CSV a déjà été importé.', 'transactions imported.': 'transactions importées.', 'Currency unavailable': 'Devise indisponible', To: 'Vers',
+  'Loading balance…': 'Chargement du solde…', 'Balance unavailable': 'Solde indisponible',
   'Export ICS': 'Exporter en ICS', 'Projected recurring task': 'Occurrence prévue d’une tâche récurrente', 'Edit task series': 'Modifier la série de tâches',
   'Reminder record': 'Élément du rappel', 'Report to export': 'Rapport à exporter', 'All reports': 'Tous les rapports', Productivity: 'Productivité',
   day: 'jour', week: 'semaine', month: 'mois', year: 'année', 'Review date': 'Date de consultation',

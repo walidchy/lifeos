@@ -169,6 +169,39 @@ test('task order and board status can be changed by buttons', async ({ page }, i
   await expectPageFits(page)
 })
 
+test('creating a first account preserves the expense draft and balance failures stay visible', async ({ page }) => {
+  await register(page)
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click()
+  const expense = page.getByRole('dialog', { name: 'New transaction' })
+  await expense.getByLabel('Title').fill('Weekly shopping')
+  await expense.getByLabel('Amount').fill('24,37')
+  const createAccount = expense.getByRole('button', { name: 'Create an account first' })
+  await createAccount.click()
+  const account = page.getByRole('dialog', { name: 'New account' })
+  await account.getByRole('button', { name: 'Cancel' }).click()
+  await expect(expense.getByLabel('Title')).toHaveValue('Weekly shopping')
+
+  await createAccount.click()
+  await account.getByLabel('Title').fill('Daily cash')
+  await account.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(expense.getByLabel('Title')).toHaveValue('Weekly shopping')
+  await expect(expense.getByLabel('Amount')).toHaveValue('24,37')
+  await expect(expense.getByLabel('Account').locator('option:checked')).toHaveText('Daily cash · MAD')
+  await expense.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(expense).toHaveCount(0)
+
+  const summary = '**/api/v1/finance'
+  await page.route(summary, route => route.fulfill({ status: 503, json: { message: 'Temporary test error' } }))
+  await page.goto('/finance/accounts')
+  const accountRow = page.locator('.record-row').filter({ hasText: 'Daily cash' })
+  await expect(accountRow.getByText('Balance unavailable')).toBeVisible()
+  await expect(accountRow.getByText(/0\.00/)).toHaveCount(0)
+  await page.unroute(summary)
+  await page.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(accountRow.getByText(/24\.37/)).toBeVisible()
+  await expectPageFits(page)
+})
+
 test('workspace routes load without horizontal page overflow', async ({ page }, info) => {
   test.setTimeout(360_000)
   const mobile = info.project.name === 'mobile'

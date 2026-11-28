@@ -81,6 +81,7 @@ export function Finance({ page = '' }: { page?: string }) {
         <section className="panel padded"><h2>{t('Upcoming recurring expenses')}</h2>{data?.upcoming.filter(row => row.currency === currency).length ? <ul className="dashboard-list">{data.upcoming.filter(row => row.currency === currency).map(row => <li key={row.id + row.date}><span className="date-chip">{niceDay(row.date, language)}</span><span className="item-title">{row.title}</span><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No recurring expenses coming up')} />}</section>
       </div>
     </> : <>
+      {['accounts', 'budgets'].includes(page) && summary.isError && <QueryError error={summary.error} retry={() => void summary.refetch()} />}
       {page === 'budgets' && !!data?.budgets.length && <section className="panel padded section-gap"><h2>{t('This month’s budgets')}</h2><BudgetList budgets={data.budgets} /></section>}
       {page === 'transactions' && accounts.isSuccess && !accounts.data.data.length && <section className="panel section-gap"><Empty icon={Wallet} title={t('Add an account first')} description={t('Transactions belong to a cash or bank account.')} action={<Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={16} /> {t('Add account')}</Button>} /></section>}
       {page === 'transactions' && <div className="filter-line"><label>{t('Transaction type')} <select value={kind} onChange={event => {
@@ -95,10 +96,11 @@ export function Finance({ page = '' }: { page?: string }) {
         const utilization = data?.budgets.find(item => item.id === row.id)
         const balance = data?.accounts.find(item => item.id === row.id)?.balance_minor
         const rowName = page === 'budgets' ? str(row, 'category_title') || t('Budget') : str(row, 'title')
-        const amount = page === 'accounts' ? balance ?? num(row, 'opening_minor') : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
+        const amount = page === 'accounts' ? balance : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
+        const amountLabel = amount == null ? t(summary.isPending ? 'Loading balance…' : 'Balance unavailable') : code ? format(amount, code) : t('Currency unavailable')
         const displayedDate = date && (page === 'subscriptions' ? t('First charge') + ' ' : '') + niceDay(date, language, page === 'budgets' ? { month: 'short', year: 'numeric' } : undefined)
         const schedule = page === 'subscriptions' ? [t(label(str(row, 'recurrence'))), t(row.active ? 'Active' : 'Paused')] : []
-        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[displayedDate, row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, ...schedule, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
+        return <><span className="record-title">{String(rowName)} <span className={amount == null ? 'muted small' : 'inline-amount'}>{amountLabel}</span></span><span className="record-meta">{[displayedDate, row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, ...schedule, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
       }} />
     </>}
   </>

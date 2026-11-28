@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve transaction and subscription drafts when creating a first account. Show a recoverable error when finance summaries are unavailable, and translate habit status and preview labels in French.
+- Add an optional Windows launcher, a module guide, and instructions for backing up and upgrading an existing local database.
+
 - Guard destructive Laravel feature tests with a disposable PostgreSQL database check and document session-scoped XAMPP timezone configuration.
 
 - Make dashboard schedules match enabled modules and open individual records. Improve French chart and workspace labels, keyboard access to the mobile sidebar, and journal preview privacy.

@@ -10,6 +10,8 @@ Finance can report a past or current month, compare six months of activity by cu
 Education shows a semester-aware weekly timetable and can start a planned study session directly from an upcoming exam.
 Choose English or French, an account time zone, a currency, and a grading scale in Settings. The workspace layout can mirror its navigation for RTL locales.
 
+[Learn how to use each LifeOS module](docs/user-guide.md).
+
 ## Windows setup
 
 Run these commands from PowerShell. The primary setup uses PHP CLI 8.2 or newer with PDO PostgreSQL and Argon2id, Composer 2, an LTS Node.js release accepted by `frontend/package.json`, and the native PostgreSQL service on `127.0.0.1:5432`. Node.js 26.13.1 LTS and PostgreSQL 18.3 were used for local verification. XAMPP provides PHP CLI. Start the API and frontend with the commands below.
@@ -38,6 +40,8 @@ If PHP prefixes CSV upload responses with a temporary-directory notice, set `upl
 
 ### 2. Install and configure
 
+Use this section for a first-time installation. For an existing database, use the upgrade steps below before applying migrations.
+
 ```powershell
 Set-Location 'C:\Users\HP\Desktop\LifeOS'
 Set-Location backend
@@ -58,11 +62,38 @@ $env:Path = "$env:ProgramFiles\nodejs;$env:Path"
 npm.cmd ci
 ```
 
-Keep the existing `APP_KEY` when upgrading. Keep `VITE_API_ORIGIN` empty in development so Vite proxies API and Sanctum requests to Laravel. If optional mail delivery was running before an upgrade, stop the scheduler and mail worker during migration, then restart them. The migration purges legacy reminder mail payloads containing personal data. Their corresponding in-app notifications remain available.
+Keep `VITE_API_ORIGIN` empty in development so Vite proxies API and Sanctum requests to Laravel.
+
+### Upgrade an existing workspace
+
+Stop the API, Vite, scheduler, and any mail worker. Keep your `backend/.env` and existing `APP_KEY`. Back up the database using your configured database name and login, then review and apply pending migrations. Use `migrate` for the upgrade. Reserve resets and rollback tests for disposable databases. [PostgreSQL backup and recovery](docs/recovery.md)
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS'
+# Replace the database and role with the values from backend/.env if they differ.
+php .\backend\scripts\database.php backup --database=lifeos --user=lifeos
+Set-Location backend
+php artisan migrate:status
+php artisan migrate
+php artisan migrate:status
+```
+
+The five migrations after `preserve_completion_history` add focus sessions, planner entries, knowledge notes, calendar import IDs, and subscription resume dates. Existing dated calendar events and subscription records keep their values and receive nullable metadata columns. Earlier releases that predate the reminder privacy migration remove obsolete queued reminder email payloads during upgrade. In-app reminder records remain available.
 
 ### 3. Run LifeOS
 
-Open two PowerShell windows.
+Use the optional launcher from the repository root.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS'
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Start-LifeOS.ps1
+```
+
+The launcher checks migration status before opening separate PowerShell windows for Laravel, Vite, and the scheduler. Use `-CheckOnly` after the script path to run the preflight by itself. If either web port is in use, stop the existing LifeOS instance or other listener before starting. Wait for Vite to show its local URL, then open [LifeOS](http://127.0.0.1:5173/).
+
+#### Start the services manually
+
+Open two PowerShell windows. If you configured the Casablanca timezone extension, set `PHP_INI_SCAN_DIR` as shown below in both PHP windows before running the commands.
 
 ```powershell
 # API
@@ -87,6 +118,10 @@ php artisan schedule:work
 ```
 
 You can run one pass with `php artisan lifeos:scheduled-work`. Local finances, reminders, and the rest of the workspace work without a mail provider. To enable password reset emails and optional reminder emails, configure Laravel SMTP in `backend/.env`, set `LIFEOS_MAIL_ENABLED=true`, and run `php artisan queue:work database --tries=1` for reminder delivery.
+
+#### Stop LifeOS
+
+Press `Ctrl+C` in the scheduler window, then in the Vite and Laravel windows. Stop the optional mail worker the same way. Use `exit` to close the PowerShell windows after their commands stop. Leave the Windows PostgreSQL service running.
 
 ### Update Casablanca time zone data for a LifeOS session
 
@@ -180,6 +215,7 @@ To use an installed Chromium browser on Windows, set `$env:LIFEOS_BROWSER_PATH =
 ## Architecture and scope
 
 - [Data model and architecture](docs/architecture.md)
+- [User guide](docs/user-guide.md)
 - [REST API reference](docs/api.md)
 - [Security and privacy](docs/security.md)
 - [Vercel, Laravel hosting, and managed PostgreSQL](docs/deployment.md)

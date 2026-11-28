@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Controller, useForm, type Control } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -41,7 +41,7 @@ function toInput(field: Field, value: unknown, zone: string): Values[string] {
   return String(value)
 }
 
-export function RecordEditor({ spec, close }: { spec: EditorSpec; close: () => void }) {
+export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close: () => void; onSaved?: (row: Row) => void }) {
   const { user, t } = useWorkspace()
   const zone = typeof spec.row?.timezone === 'string' ? spec.row.timezone : user.preference?.timezone ?? 'UTC'
   const today = localDay(zone)
@@ -49,6 +49,7 @@ export function RecordEditor({ spec, close }: { spec: EditorSpec; close: () => v
   const fields = schema.fields
   const queryClient = useQueryClient()
   const [failure, setFailure] = useState('')
+  const [addingAccount, setAddingAccount] = useState(false)
   const defaults = Object.fromEntries(fields.map(field => {
     if (spec.row && Object.hasOwn(spec.row, field.key)) return [field.key, toInput(field, spec.row[field.key], zone)]
     const value = spec.defaults?.[field.key]
@@ -91,31 +92,34 @@ export function RecordEditor({ spec, close }: { spec: EditorSpec; close: () => v
     }
     if (spec.resource === 'events') body.timezone = zone
     try {
-      await api('/' + spec.resource + (spec.row ? '/' + spec.row.id : ''), spec.row ? 'PUT' : 'POST', body)
+      const result = await api<{ data: Row }>('/' + spec.resource + (spec.row ? '/' + spec.row.id : ''), spec.row ? 'PUT' : 'POST', body)
       void queryClient.invalidateQueries({ predicate: entry => entry.queryKey[0] !== '/me' })
       toast.success(t('Record saved.'))
+      onSaved?.(result.data)
       close()
     } catch (error) {
       if (error instanceof ApiError && error.errors) Object.entries(error.errors).forEach(([key, messages]) => form.setError(key, { message: messages[0] }))
       setFailure(errorText(error))
     }
   })
-  return <Modal title={t((spec.row ? 'Edit' : 'New') + ' ' + schema.singular)} open onClose={close}>
+  return <><Modal title={t((spec.row ? 'Edit' : 'New') + ' ' + schema.singular)} open onClose={close}>
     <form className="editor-form" onSubmit={submit}>
       <div className="form-grid">
-        {fields.filter(field => !field.when || values[field.when[0]] === field.when[1]).map(field => <EditorField key={field.key} field={field} control={form.control} resource={spec.resource} exclude={spec.row?.id} existing={Boolean(spec.row)} />)}
+        {fields.filter(field => !field.when || values[field.when[0]] === field.when[1]).map(field => <EditorField key={field.key} field={field} control={form.control} resource={spec.resource} exclude={spec.row?.id} existing={Boolean(spec.row)} onAddAccount={field.key === 'account_id' ? () => setAddingAccount(true) : undefined} />)}
       </div>
       {failure && <p role="alert" className="form-error">{failure}</p>}
       <div className="form-footer"><Button type="button" variant="outline" onClick={close}>{t('Cancel')}</Button><Button disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? t('Saving…') : t('Save')}</Button></div>
     </form>
-  </Modal>
+  </Modal>{addingAccount && <RecordEditor spec={{ resource: 'accounts' }} close={() => setAddingAccount(false)} onSaved={account => {
+    form.setValue('account_id', String(account.id), { shouldDirty: true, shouldValidate: true })
+  }} />}</>
 }
 
-function EditorField({ field, control, resource, exclude, existing }: { field: Field; control: Control<Values>; resource: string; exclude?: number; existing: boolean }) {
-  const { t, openEditor } = useWorkspace()
+function EditorField({ field, control, resource, exclude, existing, onAddAccount }: { field: Field; control: Control<Values>; resource: string; exclude?: number; existing: boolean; onAddAccount?: () => void }) {
+  const { t } = useWorkspace()
+  const id = useId()
   const full = ['textarea', 'links', 'boolean', 'days', 'tags'].includes(field.type) || field.key === 'title'
   return <Controller name={field.key} control={control} render={({ field: input, fieldState }) => {
-    const id = 'field-' + field.key
     const common = { id, 'aria-invalid': Boolean(fieldState.error), 'aria-describedby': fieldState.error ? id + '-error' : undefined, onBlur: input.onBlur, ref: input.ref }
     const stringValue = String(input.value ?? '')
     const array = Array.isArray(input.value) ? input.value : []
@@ -124,7 +128,7 @@ function EditorField({ field, control, resource, exclude, existing }: { field: F
       {field.type !== 'boolean' && <label htmlFor={id}>{t(field.label)}{field.required && <span className="required"> *</span>}</label>}
       {field.type === 'boolean' ? <label className="checkbox-label"><input {...common} type="checkbox" checked={Boolean(input.value)} onChange={e => input.onChange(e.target.checked)} /> {t(field.label)}</label>
         : field.type === 'textarea' || field.type === 'links' ? <textarea {...common} value={stringValue} onChange={input.onChange} rows={field.type === 'links' ? 2 : 4} />
-        : field.type === 'relation' ? <RelationPicker input={common} label={field.label} resource={field.resource ?? 'tags'} module={field.filter} exclude={field.key === 'parent_id' ? exclude : undefined} required={field.required} value={stringValue} change={input.onChange} onEmpty={field.key === 'account_id' ? () => openEditor({ resource: 'accounts' }) : undefined} />
+        : field.type === 'relation' ? <RelationPicker input={common} label={field.label} resource={field.resource ?? 'tags'} module={field.filter} exclude={field.key === 'parent_id' ? exclude : undefined} required={field.required} value={stringValue} change={input.onChange} onEmpty={onAddAccount} />
         : field.type === 'select' ? <select {...common} value={stringValue} onChange={input.onChange} disabled={existing && ((resource === 'accounts' && field.key === 'currency') || (resource === 'categories' && field.key === 'module'))}>
           <option value="">{t(field.required ? 'Select…' : 'None')}</option>
           {field.options?.map(option => <option key={option} value={option}>{t(field.key === 'weekday' ? dayNames[Number(option) - 1] : label(option))}</option>)}
