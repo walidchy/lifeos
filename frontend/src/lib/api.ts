@@ -15,12 +15,28 @@ export type Habit = Row & { title: string; target: number; date: string; schedul
 
 const base = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public errors?: Record<string, string[]>) { super(message) }
+  constructor(public status: number, message: string, public errors?: Record<string, string[]>, public requestId?: string) { super(message) }
+}
+
+const requestTimeout = 20_000
+const publicAuth = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password']
+
+async function request<T>(path: string, init: RequestInit, parse: (response: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const timeout = AbortSignal.timeout(requestTimeout)
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+  try {
+    return await parse(await fetch(base + path, { ...init, signal: combined }))
+  } catch (error) {
+    if (signal?.aborted || error instanceof ApiError) throw error
+    if (timeout.aborted) throw new ApiError(408, 'This request took too long. Try again.')
+    if (error instanceof SyntaxError) throw new ApiError(502, 'LifeOS received an unexpected response.')
+    throw new ApiError(0, navigator.onLine ? 'Unable to reach LifeOS. Try again.' : 'You’re offline. Reconnect and try again.')
+  }
 }
 
 let initializing: Promise<Response> | undefined
 async function csrf() {
-  if (!initializing) initializing = fetch(base + '/sanctum/csrf-cookie', { credentials: 'include', headers: { Accept: 'application/json' } }).finally(() => { initializing = undefined })
+  if (!initializing) initializing = request('/sanctum/csrf-cookie', { credentials: 'include', headers: { Accept: 'application/json' } }, async response => response).finally(() => { initializing = undefined })
   const response = await initializing
   if (!response.ok) throw new ApiError(response.status, 'Could not establish a secure session.')
 }
@@ -29,32 +45,43 @@ function token() {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-export async function api<T>(path: string, method = 'GET', body?: unknown, download = false): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown, download = false, signal?: AbortSignal): Promise<T> {
   const write = method !== 'GET'
-  const signIn = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'].includes(path)
+  const signIn = publicAuth.includes(path)
   if (write && (signIn || !token())) await csrf()
-  const request = () => fetch(base + '/api/v1' + path, {
+  const send = () => request<T>('/api/v1' + path, {
     method, credentials: 'include',
     headers: { Accept: 'application/json', 'Accept-Language': document.documentElement.lang || 'en', ...(write ? { 'X-XSRF-TOKEN': token() } : {}), ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
     body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
-  })
-  let response = await request()
-  if (response.status === 419 && write) { await csrf(); response = await request() }
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    if (response.status === 401 && path !== '/me') window.dispatchEvent(new Event('lifeos:session-expired'))
-    const message = Object.values<string[]>(data.errors ?? {}).flat()[0] ?? data.message ?? 'Unable to reach LifeOS. Try again.'
-    throw new ApiError(response.status, message, data.errors)
+  }, async response => {
+    if (!response.ok) {
+      const status = response.status
+      const id = response.headers.get('X-Request-ID') ?? undefined
+      const serviceFailure = status >= 500
+      const data = serviceFailure ? {} : (await response.json().catch(() => null)) ?? {}
+      if (status === 401 && path !== '/me' && !signIn) window.dispatchEvent(new Event('lifeos:session-expired'))
+      const errors = data.errors as Record<string, string[]> | undefined
+      const message = serviceFailure ? 'LifeOS is temporarily unavailable. Try again.'
+        : Object.values(errors ?? {}).flat().find(item => typeof item === 'string') ?? (typeof data.message === 'string' ? data.message : 'Unable to reach LifeOS. Try again.')
+      throw new ApiError(status, message, errors, id)
+    }
+    if (download) return await response.blob() as T
+    if (response.status === 204) return undefined as T
+    return await response.json() as T
+  }, signal)
+  try { return await send() }
+  catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 419 || !write) throw error
+    await csrf()
+    return await send()
   }
-  if (download) return await response.blob() as T
-  if (response.status === 204) return undefined as T
-  return await response.json() as T
 }
+export const shouldRetryRead = (attempt: number, error: unknown) => attempt < 1 && error instanceof ApiError && [0, 408, 502, 503, 504].includes(error.status) && navigator.onLine
 export function useData<T>(path: string, enabled = true) {
-  return useQuery({ queryKey: [path], queryFn: async () => (await api<{ data: T }>(path)).data, enabled })
+  return useQuery({ queryKey: [path], queryFn: async ({ signal }) => (await api<{ data: T }>(path, 'GET', undefined, false, signal)).data, enabled })
 }
 export function useList<T = Row>(path: string, enabled = true) {
-  return useQuery({ queryKey: [path], queryFn: () => api<Page<T>>(path), enabled })
+  return useQuery({ queryKey: [path], queryFn: ({ signal }) => api<Page<T>>(path, 'GET', undefined, false, signal), enabled })
 }
 export async function saveFile(path: string, name: string) {
   const file = await api<Blob>(path, 'GET', undefined, true)

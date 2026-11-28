@@ -1,5 +1,5 @@
 import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, ClipboardList, Command, FileText, Menu, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, Wallet, X, CircleCheck, LogOut, UserRound } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -23,6 +23,7 @@ export function Shell({ user }: { user: User }) {
   const [quick, setQuick] = useState(false)
   const [account, setAccount] = useState(false)
   const [editor, setEditor] = useState<EditorSpec | null>(null)
+  const [recentPages, setRecentPages] = useState<string[]>([])
   const location = useLocation()
   const navigate = useNavigate()
   const cache = useQueryClient()
@@ -30,6 +31,7 @@ export function Shell({ user }: { user: User }) {
   const enabled = user.preference?.modules ?? moduleKeys
   const mainNav = [...nav, inbox, settings].filter(item => !moduleKeys.includes(item.key) || enabled.includes(item.key))
   const current = mainNav.find(item => location.pathname === item.to || location.pathname.startsWith(item.to + '/'))
+  const currentPage = current?.key
   const sidebar = useRef<HTMLElement>(null)
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const menuClose = useRef<HTMLButtonElement>(null)
@@ -42,6 +44,9 @@ export function Shell({ user }: { user: User }) {
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   useEffect(() => {
+    if (currentPage) setRecentPages(previous => [currentPage, ...previous.filter(key => key !== currentPage)].slice(0, 6))
+  }, [currentPage])
+  useEffect(() => {
     if (!account) return
     const dismiss = (event: PointerEvent) => {
       if (event.target instanceof Node && !accountMenu.current?.contains(event.target)) setAccount(false)
@@ -49,7 +54,7 @@ export function Shell({ user }: { user: User }) {
     document.addEventListener('pointerdown', dismiss)
     return () => document.removeEventListener('pointerdown', dismiss)
   }, [account])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const handle = (event: KeyboardEvent) => {
       if (!mobile && !event.repeat && !event.isComposing && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -130,7 +135,7 @@ export function Shell({ user }: { user: User }) {
         <main id="main-content" className="main-content" tabIndex={-1}><Suspense fallback={<Loading count={5} />}><Outlet /></Suspense></main>
       </div>
     </div>
-    {searchOpen && <CommandPalette pages={mainNav} quickItems={quickItems} close={() => setSearchOpen(false)} />}
+    {searchOpen && <CommandPalette pages={mainNav} recentPages={recentPages.filter(key => key !== currentPage)} quickItems={quickItems} close={() => setSearchOpen(false)} />}
     <LinkedRecord />
     {editor && <Suspense fallback={<Modal open title={t('Loading editor…')} onClose={() => setEditor(null)}><Loading count={1} /></Modal>}><RecordEditor key={editor.resource + '/' + (editor.row?.id ?? 'new')} spec={editor} close={() => setEditor(null)} /></Suspense>}
   </WorkspaceContext.Provider>

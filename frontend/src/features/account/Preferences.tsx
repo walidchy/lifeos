@@ -1,4 +1,5 @@
 import { Download, Grip, ShieldCheck, UserRound } from 'lucide-react'
+import { useAppearance } from '../../lib/appearance'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -13,8 +14,19 @@ import { RecordList } from '../records/RecordList'
 
 export function Onboarding({ user }: { user: User }) {
   const navigate = useNavigate()
+  const { dark, t } = useAppearance()
   if (user.preference?.onboarded) return <Navigate to="/dashboard" replace />
-  return <main className="onboarding-page"><Link to="/" aria-label="LifeOS home"><Brand /></Link><div className="onboarding-card panel"><PreferencesForm user={user} onboarding onSaved={() => navigate('/dashboard', { replace: true })} /></div></main>
+  return <main className="onboarding-page">
+    <Link to="/" aria-label="LifeOS home"><Brand /></Link>
+    <div className="onboarding-layout">
+      <div className="onboarding-card panel"><PreferencesForm user={user} onboarding onSaved={() => navigate('/dashboard', { replace: true })} /></div>
+      <aside className="onboarding-preview">
+        <h2>{t('Start with the tools you need.')}</h2>
+        <p>{t('Your priorities and upcoming work will come together on your dashboard. You can change the modules whenever you need to.')}</p>
+        <img src={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg`} width="1280" height="860" alt={t('LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.')} />
+      </aside>
+    </div>
+  </main>
 }
 
 export function Settings() {

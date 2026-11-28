@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an animated homepage walkthrough with real mobile previews, a branded startup and error experience, an onboarding preview, and recent pages in the command palette.
+
 - Design the dashboard around saved priorities, focus time, and unread notifications. Add a dedicated Today view, restore defaults in dashboard customization, and refresh the portfolio screenshots.
 
 - Improve record lists with server-sorted results and named deletion confirmations. Keep complex forms in a responsive side panel and protect unsaved changes across dismissal attempts.

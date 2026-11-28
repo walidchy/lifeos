@@ -50,7 +50,8 @@ test('onboarding preserves details and the command palette creates and finds a n
   await page.getByRole('button', { name: 'Open workspace' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
-  await page.keyboard.press('Control+k')
+  const trigger = page.getByRole('button', { name: 'Search', exact: true })
+  await trigger.press('Control+k')
   const search = page.getByRole('searchbox', { name: 'Search your workspace' })
   await expect(search).toBeFocused()
   await expect(page.getByRole('button', { name: 'Add expense' })).toHaveCount(0)
@@ -61,7 +62,6 @@ test('onboarding preserves details and the command palette creates and finds a n
   await editor.getByLabel('Title').fill('Field research')
   await editor.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(editor).toHaveCount(0)
-  const trigger = page.getByRole('button', { name: 'Search', exact: true })
   await expect(trigger).toBeVisible()
   await trigger.press('Control+k')
   await expect(search).toBeFocused()
