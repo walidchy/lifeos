@@ -12,6 +12,8 @@ The scheduler reads the latest occurrence dates once per account with active rec
 
 The calendar service maps each source to its workspace module. The calendar API, planner, and scheduler use that same mapping when applying account preferences.
 
+Record search uses the built-in `pg_c_utf8` collation shared by the native PostgreSQL 18 setup and the optional PostgreSQL 17 container. [PostgreSQL collation support](https://www.postgresql.org/docs/17/collation.html#COLLATION-MANAGING)
+
 Focus timers store a server deadline or a paused duration. A PostgreSQL partial unique index limits each owner to one active timer. Daily and weekly planner entries use one owner-scoped row per period start. Review totals come from their source records.
 
 ```mermaid

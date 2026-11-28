@@ -31,7 +31,7 @@ class Records
         return $query->where(function (Builder $search) use ($term, $columns) {
             $grammar = $search->getQuery()->getGrammar();
             foreach ($columns as $column) {
-                $search->orWhereRaw($grammar->wrap($column).' COLLATE pg_catalog.pg_unicode_fast ILIKE ?', ['%'.$term.'%']);
+                $search->orWhereRaw($grammar->wrap($column).' COLLATE pg_catalog.pg_c_utf8 ILIKE ?', ['%'.$term.'%']);
             }
         });
     }
