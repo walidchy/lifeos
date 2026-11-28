@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Carbon\CarbonImmutable as Date;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\DB;
+
+class Finance
+{
+    public function summary(User $user, Date $today): array
+    {
+        $id = $user->id;
+        $start = $today->startOfMonth();
+        $accounts = $this->balances($id, $today);
+        $categories = DB::table('categories')->where('user_id', $id)->pluck('name', 'id');
+        $spend = DB::table('financial_transactions AS t')
+            ->join('financial_accounts AS a', 'a.id', '=', 't.account_id')->where('t.user_id', $id)->where('t.kind', 'expense')
+            ->whereBetween('t.occurred_on', [$start->toDateString(), $today->toDateString()])
+            ->selectRaw('a.currency, t.category_id, sum(t.amount_minor) AS amount_minor')->groupBy('a.currency', 't.category_id')->get();
+        $budgets = DB::table('budgets')->where('user_id', $id)->where('month_on', $start->toDateString())->get()->map(function ($budget) use ($spend, $categories) {
+            $budget->category = $categories[$budget->category_id] ?? 'Other';
+            $budget->spent_minor = (int) ($spend->first(fn ($row) => $row->currency === $budget->currency && $row->category_id == $budget->category_id)?->amount_minor ?? 0);
+
+            return $budget;
+        });
+        $upcoming = [];
+        foreach (DB::table('recurring_expenses')->where('user_id', $id)->where('active', true)->get() as $row) {
+            foreach (Recurrence::between(Date::parse($row->due_on, $today->timezone), $row->recurrence, $today, $today->addDays(30)) as $date) {
+                $upcoming[] = ['id' => $row->id, 'title' => $row->title, 'date' => $date->toDateString(), 'amount_minor' => (int) $row->amount_minor, 'currency' => $accounts[$row->account_id]->currency];
+            }
+        }
+        usort($upcoming, fn ($a, $b) => $a['date'] <=> $b['date']);
+
+        return $this->overview($id, $today, $accounts) + [
+            'accounts' => $accounts->values()->map(fn ($row) => ['id' => $row->id, 'title' => $row->title, 'currency' => $row->currency, 'balance_minor' => $row->balance_minor]),
+            'upcoming' => array_slice($upcoming, 0, 20),
+            'savings' => DB::table('savings_goals')->where('user_id', $id)->groupBy('currency')->selectRaw('currency, sum(saved_minor) AS amount')->pluck('amount', 'currency'),
+            'budgets' => $budgets->map(fn ($row) => ['id' => $row->id, 'category' => $row->category, 'currency' => $row->currency, 'amount_minor' => (int) $row->amount_minor, 'spent_minor' => $row->spent_minor]),
+            'categories' => $spend->map(fn ($row) => ['currency' => $row->currency, 'name' => $categories[$row->category_id] ?? 'Uncategorized', 'amount_minor' => (int) $row->amount_minor]),
+        ];
+    }
+
+    private function balances(int $user, Date $today): \Illuminate\Support\Collection
+    {
+        $accounts = DB::table('financial_accounts')->where('user_id', $user)->orderBy('id')->get()->keyBy('id');
+        foreach ($accounts as $account) {
+            $account->balance_minor = (int) $account->opening_minor;
+        }
+        $ledger = DB::table('financial_transactions')->where('user_id', $user)->where('occurred_on', '<=', $today->toDateString());
+        foreach ($ledger->selectRaw('account_id, destination_id, kind, sum(amount_minor) AS amount')->groupBy('account_id', 'destination_id', 'kind')->get() as $row) {
+            $accounts[$row->account_id]->balance_minor += $row->kind === 'income' ? (int) $row->amount : -(int) $row->amount;
+            if ($row->kind === 'transfer') {
+                $accounts[$row->destination_id]->balance_minor += (int) $row->amount;
+            }
+        }
+
+        return $accounts;
+    }
+
+    public function overview(int $user, Date $today, ?\Illuminate\Support\Collection $accounts = null): array
+    {
+        $accounts ??= $this->balances($user, $today);
+        $start = $today->startOfMonth();
+
+        return [
+            'balances' => $accounts->groupBy('currency')->map->sum('balance_minor')->all(),
+            'monthly' => $this->totals($user, $start, $today),
+            'previous' => $this->totals($user, $start->subMonth(), $start->subDay()),
+        ];
+    }
+
+    public function totalsByDay(int $user, Date $start, Date $end): \Illuminate\Support\Collection
+    {
+        return DB::table('financial_transactions AS t')->join('financial_accounts AS a', 'a.id', '=', 't.account_id')
+            ->where('t.user_id', $user)->whereIn('t.kind', ['income', 'expense'])
+            ->whereBetween('t.occurred_on', [$start->toDateString(), $end->toDateString()])
+            ->selectRaw('t.occurred_on, a.currency, t.kind, sum(t.amount_minor) AS amount')
+            ->groupBy('t.occurred_on', 'a.currency', 't.kind')->get()->groupBy('occurred_on');
+    }
+
+    public function totals(int $user, Date $start, Date $end): array
+    {
+        $groups = DB::table('financial_transactions AS t')->join('financial_accounts AS a', 'a.id', '=', 't.account_id')
+            ->where('t.user_id', $user)->whereIn('t.kind', ['income', 'expense'])
+            ->whereBetween('t.occurred_on', [$start->toDateString(), $end->toDateString()])
+            ->selectRaw('a.currency, t.kind, sum(t.amount_minor) AS amount')->groupBy('a.currency', 't.kind')->get();
+        $totals = [];
+        foreach ($groups as $row) {
+            $totals[$row->currency] ??= ['income' => 0, 'expense' => 0];
+            $totals[$row->currency][$row->kind] = (int) $row->amount;
+        }
+
+        return $totals;
+    }
+
+    public function budgetHistory(int $user, Date $from, Date $through): array
+    {
+        $monthExpression = "CAST(date_trunc('month', t.occurred_on::timestamp) AS date)";
+        $months = [$from->startOfMonth()->toDateString(), $through->startOfMonth()->toDateString()];
+        $expenses = DB::table('financial_transactions AS t')
+            ->join('financial_accounts AS a', 'a.id', '=', 't.account_id')
+            ->where('t.user_id', $user)->where('t.kind', 'expense')
+            ->whereBetween('t.occurred_on', [$months[0], $through->toDateString()])
+            ->selectRaw("a.currency, t.category_id, $monthExpression AS month_on, sum(t.amount_minor) AS spent_minor")
+            ->groupByRaw("a.currency, t.category_id, $monthExpression");
+
+        return DB::table('budgets AS b')
+            ->join('categories AS c', 'c.id', '=', 'b.category_id')
+            ->leftJoinSub($expenses, 'e', fn (JoinClause $join) => $join
+                ->on('e.category_id', '=', 'b.category_id')->on('e.currency', '=', 'b.currency')->on('e.month_on', '=', 'b.month_on'))
+            ->where('b.user_id', $user)->whereBetween('b.month_on', $months)
+            ->orderBy('b.month_on')->orderBy('c.name')
+            ->get(['b.id', 'b.month_on', 'b.currency', 'b.amount_minor', 'c.name AS category', 'e.spent_minor'])
+            ->map(fn ($budget) => [
+                'id' => $budget->id, 'month_on' => $budget->month_on, 'category' => $budget->category,
+                'currency' => $budget->currency, 'amount_minor' => (int) $budget->amount_minor,
+                'spent_minor' => (int) $budget->spent_minor,
+            ])->all();
+    }
+}

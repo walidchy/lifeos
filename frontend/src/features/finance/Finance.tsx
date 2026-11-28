@@ -1,0 +1,85 @@
+import { useAppearance } from '../../lib/appearance'
+import { ArrowDownLeft, ArrowUpRight, Download, Plus, Upload, Wallet } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { NavLink } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { toast } from 'sonner'
+import { api, errorText, money, niceDay, num, saveFile, str, useData, useList, type FinanceTotals } from '../../lib/api'
+import { Empty, Loading, PageHeading, Progress, QueryError } from '../../components/common'
+import { Button } from '../../components/ui/button'
+import { useWorkspace } from '../workspace/context'
+import { RecordList } from '../records/RecordList'
+import { label } from '../records/schema'
+
+type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number }
+type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[] }
+const sections = [['Overview', ''], ['Transactions', 'transactions'], ['Accounts', 'accounts'], ['Budgets', 'budgets'], ['Subscriptions', 'subscriptions'], ['Savings goals', 'savings']]
+
+export function Finance({ page = '' }: { page?: string }) {
+  const { t, user, openEditor } = useWorkspace()
+  const preferred = user.preference?.currency ?? 'MAD'
+  const [currency, setCurrency] = useState(preferred)
+  const language = user.preference?.language ?? 'en'
+  const summary = useData<Summary>('/finance')
+  const accounts = useList('/accounts?limit=1')
+  const categories = useList('/categories?limit=100', page === 'budgets')
+  const cache = useQueryClient()
+  const file = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const format = (minor: number, code = currency) => money(minor, code, language)
+  const data = summary.data
+  const codes = [...new Set([preferred, ...Object.keys(data?.balances ?? {}), ...Object.keys(data?.savings ?? {}), ...(data?.budgets ?? []).map(budget => budget.currency)])]
+  const current = data?.monthly[currency] ?? { income: 0, expense: 0 }
+  const previous = data?.previous[currency] ?? { income: 0, expense: 0 }
+  const exportCsv = () => void saveFile('/finance/csv', 'transactions.csv').catch(error => toast.error(errorText(error)))
+  const importCsv = async (selected?: File) => {
+    if (!selected) return
+    setUploading(true)
+    const body = new FormData()
+    body.set('file', selected)
+    try { const result = await api<{ data: { imported: number; duplicate: boolean } }>('/finance/csv', 'POST', body); toast.success(result.data.duplicate ? t('This CSV was already imported.') : result.data.imported + ' ' + t('transactions imported.')); void cache.invalidateQueries({ predicate: entry => entry.queryKey[0] !== '/me' }) }
+    catch (error) { toast.error(errorText(error)) } finally { setUploading(false); if (file.current) file.current.value = '' }
+  }
+  const newExpense = () => openEditor({ resource: accounts.data?.data.length ? 'transactions' : 'accounts' })
+  return <>
+    <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export CSV')}</Button></> : <Button disabled={accounts.isPending} onClick={newExpense}><Plus size={17} /> {accounts.data?.data.length ? t('Add expense') : t('Add account')}</Button>} />
+    <nav className="tabs subnav" aria-label={t('Finance')}>{sections.map(([name, slug]) => <NavLink end key={slug} to={'/finance' + (slug ? '/' + slug : '')}>{t(name)}</NavLink>)}</nav>
+    {page === '' ? summary.isPending ? <Loading count={5} /> : summary.isError ? <QueryError error={summary.error} retry={() => void summary.refetch()} /> : <>
+      <div className="filter-line"><label>{t('Currency')} <select value={currency} onChange={e => setCurrency(e.target.value)}>{codes.map(code => <option key={code}>{code}</option>)}</select></label></div>
+      <div className="stat-grid finance-stats">
+        {[[Wallet, 'Current balance', data?.balances[currency] ?? 0, 'green'], [ArrowDownLeft, 'Income', current.income, 'teal'], [ArrowUpRight, 'Expenses', current.expense, 'amber'], [Wallet, 'Savings', data?.savings[currency] ?? 0, 'violet']].map(([Icon, name, value, tone]) => {
+          const Glyph = Icon as typeof Wallet
+          return <div className="stat-card" key={String(name)}><span className={'tile-icon ' + tone}><Glyph size={18} /></span><span className="stat-label">{t(String(name))}</span><strong>{format(Number(value))}</strong></div>
+        })}
+      </div>
+      <div className="dashboard-grid">
+        <section className="panel padded"><h2>{t('Monthly comparison')}</h2>{[current, previous].some(values => values.income || values.expense) ? <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ name: 'Previous month', ...previous }, { name: 'This month', ...current }]}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name="Income" fill="var(--chart-green)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name="Expenses" fill="var(--chart-amber)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty title={t('No monthly activity yet')} description={t('Add a transaction to compare income and expenses.')} />}</section>
+        <section className="panel padded"><h2>{t('Spending by category')}</h2>{data?.categories.some(row => row.currency === currency) ? <ul className="dashboard-list progress-list">{data.categories.filter(row => row.currency === currency).sort((a, b) => b.amount_minor - a.amount_minor).map((row, index) => <li key={index}><div><span>{row.name}</span><Progress value={row.amount_minor / current.expense * 100} label={row.name} /></div><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No expenses this month')} />}</section>
+        <section className="panel padded"><h2>{t('Budget utilization')}</h2><BudgetList budgets={data?.budgets.filter(row => row.currency === currency) ?? []} /></section>
+        <section className="panel padded"><h2>{t('Upcoming recurring expenses')}</h2>{data?.upcoming.filter(row => row.currency === currency).length ? <ul className="dashboard-list">{data.upcoming.filter(row => row.currency === currency).map(row => <li key={row.id + row.date}><span className="date-chip">{niceDay(row.date, language)}</span><span className="item-title">{row.title}</span><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No recurring expenses coming up')} />}</section>
+      </div>
+    </> : <>
+      {page === 'budgets' && !!data?.budgets.length && <section className="panel padded section-gap"><h2>{t('This month’s budgets')}</h2><BudgetList budgets={data.budgets} /></section>}
+      {page === 'transactions' && !accounts.isPending && !accounts.data?.data.length && <section className="panel section-gap"><Empty icon={Wallet} title={t('Add an account first')} description={t('Transactions belong to a cash or bank account.')} action={<Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={16} /> {t('Add account')}</Button>} /></section>}
+      <RecordList key={page} resource={page} search={page !== 'budgets'} rowContent={row => {
+        const code = str(row, 'currency')
+        const date = str(row, 'occurred_on') || str(row, 'month_on') || str(row, 'due_on')
+        const destination = str(row, 'destination_title')
+        const utilization = data?.budgets.find(item => item.id === row.id)
+        const balance = data?.accounts.find(item => item.id === row.id)?.balance_minor
+        const rowName = page === 'budgets' ? categories.data?.data.find(item => item.id === Number(row.category_id))?.name ?? 'Budget' : str(row, 'title')
+        const amount = page === 'accounts' ? balance ?? num(row, 'opening_minor') : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
+        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[date && niceDay(date, language), row.kind && label(str(row, 'kind')), str(row, 'account_title'), destination && t('To') + ' ' + destination, page === 'savings' && 'of ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' spent'].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
+      }} />
+    </>}
+  </>
+}
+
+function BudgetList({ budgets }: { budgets: Budget[] }) {
+  const { t } = useAppearance()
+
+  const { user } = useWorkspace()
+  if (!budgets.length) return <Empty title={t('No budgets set for this month')} />
+  return <ul className="dashboard-list progress-list">{budgets.map(budget => <li key={budget.id}><div><strong>{budget.category}</strong><Progress label={budget.category} value={budget.spent_minor / budget.amount_minor * 100} /></div><span className="small">{money(budget.spent_minor, budget.currency, user.preference?.language)} / {money(budget.amount_minor, budget.currency, user.preference?.language)}</span></li>)}</ul>
+}

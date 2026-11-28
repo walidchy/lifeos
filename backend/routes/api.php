@@ -1,0 +1,55 @@
+<?php
+
+use App\Http\Controllers\AccountController as Account;
+use App\Http\Controllers\RecordController as Record;
+use App\Http\Controllers\WorkspaceController as Workspace;
+use App\Support\Resources;
+use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+
+Route::prefix('v1')->group(function () {
+    Route::middleware(['web', 'throttle:account'])->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)->prefix('auth')->group(function () {
+        Route::post('register', [Account::class, 'register']);
+        Route::post('login', [Account::class, 'login']);
+        Route::post('forgot-password', [Account::class, 'forgot']);
+        Route::post('reset-password', [Account::class, 'reset']);
+    });
+
+    Route::middleware(['auth:sanctum', 'throttle:private'])->group(function () {
+        Route::get('me', [Account::class, 'me']);
+        Route::post('auth/logout', [Account::class, 'logout']);
+        Route::put('me/preferences', [Account::class, 'preferences']);
+        Route::put('me/profile', [Account::class, 'profile']);
+        Route::put('me/password', [Account::class, 'password'])->middleware('throttle:account');
+        Route::get('me/export', [Account::class, 'export']);
+        Route::delete('me', [Account::class, 'destroy'])->middleware('throttle:account');
+
+        Route::get('dashboard', [Workspace::class, 'dashboard']);
+        Route::get('calendar', [Workspace::class, 'calendar']);
+        Route::get('calendar/ics', [Workspace::class, 'calendar'])->name('calendar.export');
+        Route::get('finance', [Workspace::class, 'finance']);
+        Route::get('finance/csv', [Workspace::class, 'financeExport']);
+        Route::post('finance/csv', [Workspace::class, 'financeImport']);
+        Route::get('habit-summary', [Workspace::class, 'habits']);
+        Route::put('habits/{id}/completion', [Workspace::class, 'completeHabit'])->whereNumber('id');
+        Route::get('goal-progress/{id}', [Workspace::class, 'goalProgress'])->whereNumber('id');
+        Route::get('grade-summary', [Workspace::class, 'grades']);
+        Route::get('analytics', [Workspace::class, 'analytics']);
+        Route::get('analytics/csv', [Workspace::class, 'analytics'])->name('analytics.export');
+        Route::get('journal/export', [Workspace::class, 'journalExport']);
+        Route::delete('journal/all', [Workspace::class, 'journalDestroy'])->middleware('throttle:account');
+        Route::get('search', [Workspace::class, 'search']);
+        Route::get('notifications', [Workspace::class, 'notifications']);
+        Route::put('notifications/read', [Workspace::class, 'readNotifications']);
+        Route::put('notifications/{id}/read', [Workspace::class, 'readNotification'])->whereUuid('id');
+        Route::post('tasks/bulk', [Record::class, 'bulk']);
+        Route::put('tasks/order', [Record::class, 'order']);
+
+        $resources = implode('|', array_keys(Resources::MAP));
+        Route::get('{resource}', [Record::class, 'index'])->where('resource', $resources);
+        Route::post('{resource}', [Record::class, 'store'])->where('resource', $resources);
+        Route::get('{resource}/{id}', [Record::class, 'show'])->where('resource', $resources)->whereNumber('id');
+        Route::put('{resource}/{id}', [Record::class, 'update'])->where('resource', $resources)->whereNumber('id');
+        Route::delete('{resource}/{id}', [Record::class, 'destroy'])->where('resource', $resources)->whereNumber('id');
+    });
+});

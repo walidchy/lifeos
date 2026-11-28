@@ -1,0 +1,74 @@
+import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Landing } from './features/account/Public'
+import { Onboarding, Profile, Settings } from './features/account/Preferences'
+import { Shell } from './features/workspace/Shell'
+import { Notifications } from './features/workspace/Notifications'
+import { ApiError, useData, type User } from './lib/api'
+import { Brand, ErrorPage, Loading, QueryError } from './components/common'
+import { useWorkspace } from './features/workspace/context'
+import { moduleKeys } from './features/workspace/navigation'
+import { AppearanceProvider } from './lib/appearance'
+
+const Tasks = lazy(() => import('./features/tasks/Tasks').then(module => ({ default: module.Tasks })))
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
+const Calendar = lazy(() => import('./features/calendar/Calendar').then(module => ({ default: module.Calendar })))
+const Projects = lazy(() => import('./features/projects/Projects').then(module => ({ default: module.Projects })))
+const Project = lazy(() => import('./features/projects/Projects').then(module => ({ default: module.Project })))
+const Finance = lazy(() => import('./features/finance/Finance').then(module => ({ default: module.Finance })))
+const Habits = lazy(() => import('./features/habits/Habits').then(module => ({ default: module.Habits })))
+const Education = lazy(() => import('./features/education/Education').then(module => ({ default: module.Education })))
+const Goals = lazy(() => import('./features/goals/Goals').then(module => ({ default: module.Goals })))
+const Journal = lazy(() => import('./features/journal/Journal').then(module => ({ default: module.Journal })))
+const Analytics = lazy(() => import('./features/analytics/Analytics').then(module => ({ default: module.Analytics })))
+const AuthPage = lazy(() => import('./features/account/AuthPage').then(module => ({ default: module.AuthPage })))
+
+function RequireModule({ name, children }: { name: string; children: ReactNode }) {
+  const { user } = useWorkspace()
+  return (user.preference?.modules ?? moduleKeys).includes(name) ? <>{children}</> : <ErrorPage code={403} />
+}
+const modulePage = (name: string, view: ReactNode) => <RequireModule name={name}>{view}</RequireModule>
+
+class ErrorBoundary extends Component<{ children: ReactNode; page: string }, { failed: boolean; page: string }> {
+  state = { failed: false, page: this.props.page }
+  static getDerivedStateFromError() { return { failed: true } }
+  static getDerivedStateFromProps(props: { page: string }, state: { page: string }) {
+    return props.page === state.page ? null : { failed: false, page: props.page }
+  }
+  render() { return this.state.failed ? <ErrorPage code={500} /> : this.props.children }
+}
+
+export function App() {
+  const session = useData<User | null>('/me')
+  const location = useLocation()
+  const user = session.data
+  const publicPath = ['/', '/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname)
+  const broken = session.isError && !(session.error instanceof ApiError && session.error.status === 401)
+  const protectedLayout = session.isPending ? <main className="session-state"><Brand /><Loading /></main>
+    : broken ? <main className="session-state"><Brand /><QueryError error={session.error} retry={() => void session.refetch()} /></main>
+    : !user ? <Navigate to="/login" replace /> : !user.preference?.onboarded ? <Navigate to="/onboarding" replace /> : <Shell key={user.id} user={user} />
+  return <AppearanceProvider accountLanguage={user?.preference?.language}><ErrorBoundary page={location.pathname}><Suspense fallback={<main className="session-state"><Loading /></main>}><Routes>
+    <Route path="/" element={<Landing signedIn={!!user} />} />
+    {(['login', 'register', 'forgot-password', 'reset-password'] as const).map(mode => <Route key={mode} path={'/' + mode} element={<AuthPage key={mode} mode={mode} signedIn={!!user} />} />)}
+    <Route path="/onboarding" element={user ? <Onboarding user={user} /> : session.isPending || broken ? protectedLayout : <Navigate to="/login" replace />} />
+    <Route path="/unauthorized" element={<ErrorPage code={403} />} />
+    <Route path="/error" element={<ErrorPage code={500} />} />
+    <Route element={protectedLayout}>
+      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/tasks" element={modulePage('tasks', <Tasks />)} />
+      <Route path="/calendar" element={modulePage('calendar', <Calendar />)} />
+      <Route path="/projects" element={modulePage('projects', <Projects />)} />
+      <Route path="/projects/:id" element={modulePage('projects', <Project />)} />
+      {['', 'transactions', 'accounts', 'budgets', 'subscriptions', 'savings'].map(page => <Route key={page} path={'/finance' + (page ? '/' + page : '')} element={modulePage('finance', <Finance page={page} />)} />)}
+      <Route path="/habits" element={modulePage('habits', <Habits />)} />
+      {['', 'courses', 'exams', 'grades', 'classes', 'assignments', 'study-sessions', 'academic-years', 'semesters', 'professors'].map(page => <Route key={page} path={'/education' + (page ? '/' + page : '')} element={modulePage('education', <Education page={page} />)} />)}
+      <Route path="/goals" element={modulePage('goals', <Goals />)} />
+      <Route path="/journal" element={modulePage('journal', <Journal />)} />
+      <Route path="/analytics" element={modulePage('analytics', <Analytics />)} />
+      <Route path="/notifications" element={<Notifications />} />
+      <Route path="/settings" element={<Settings />} />
+      <Route path="/profile" element={<Profile />} />
+    </Route>
+    {!publicPath && <Route path="*" element={<ErrorPage />} />}
+  </Routes></Suspense></ErrorBoundary></AppearanceProvider>
+}
