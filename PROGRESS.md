@@ -10,6 +10,8 @@ The application is the current priority. Verify real workflows with synthetic ac
 - Reactivating a subscription previously posted every occurrence missed during the pause. The scheduler now starts on or after the account's local reactivation date while retaining the original recurrence. The regression reproduced three extra charges and now verifies two valid charges across two scheduler runs. All 15 migrations applied, rolled back, and reapplied on disposable PostgreSQL. The full Laravel suite passed 54 tests and 1,083 assertions.
 - Dashboard counts now follow active modules, and upcoming events, deadlines, and goals open their own records. Daily navigation stays grouped when modules change. The mobile drawer keeps focus inside the sidebar and restores it on Escape. Project and goal labels, search fields, and analytics chart labels use the selected language. Journal previews suppress remote images and raw HTML.
 - Local Chromium walkthroughs verified project and milestone creation, task creation/editing/deletion, dashboard totals, goals, calendar links, habits, daily plans and weekly reflection, academic records and computed grades, journal Markdown, scheduler-to-inbox delivery, analytics CSV, a persistent focus timer, profile editing, French, dark mode, and mobile focus restoration. The [module readiness report](docs/status.md#local-verification) records coverage and limitations.
+- The resolved database guard refused a connection outside the test database naming convention before attempting to contact PostgreSQL. Both original timezone failures were reproduced verbatim on Windows with PHP timezonedb 2026.6, and the corrected suite passed again. The normal Artisan development server stored a November Casablanca event at the correct UTC instant. Chromium signed out and back in after the event was saved.
+- The 430 px education walkthrough also passed creating an academic year, editing a semester, linking a professor and semester to a course, rendering its document link and classroom, and creating and deleting an assignment.
 - Hosted CI investigation is paused. The last hosted browser run showed a PHP segmentation fault and subsequent API connection refusals. The French mobile test failed at registration before its language or navigation checks ran. Local populated browser coverage had already passed with 14 desktop and 15 mobile passes.
 
 ## Verified milestone
@@ -19,7 +21,7 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 | Check | Latest verified result |
 |---|---|
 | Laravel | 54 tests and 1,083 assertions passed, including timezone, subscription, search ownership, and dashboard module regressions |
-| Live REST API | 62 checks passed across 25 generic resources, including private response cache headers and oversized integer IDs. |
+| Live REST API | 62 checks passed across 25 generic resources against the updated application on disposable PostgreSQL. |
 | Frontend components and localization | 5 tests passed |
 | Desktop and mobile Chromium | The private-API production suite passed 27 tests with one desktop duplicate skipped by design. The populated layout suite covers all seven requested widths. The French and planning insight workflows subsequently passed on both browser projects. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
@@ -51,7 +53,7 @@ The browser stage exposed a separate server failure. Its Vite log reported a dis
 
 1. Prioritize feedback from everyday local use. Recheck mobile touch interactions on a physical phone and expand the browser walkthrough to the remaining secondary record forms.
 2. Keep optional mail and installation scenarios separate from the core offline-capable static shell and local workspace. Record observed gaps before expanding the feature set.
-3. Resume hosted PHP crash investigation and optional delivery infrastructure after local application work. The original PHP test and browser artifacts remain available through the failure runs.
+3. Resume hosted PHP crash investigation and optional delivery infrastructure after local application work. The original PHP test and browser artifacts remain available through the failure runs. The unfinished hosted CI and browser diagnostics are preserved in the local Git stash named `Deferred LifeOS hosted CI and browser diagnostics`.
 
 ## Active development plan
 

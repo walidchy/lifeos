@@ -15,11 +15,11 @@
 
 ## Local verification
 
-The core workspace is usable with Windows PHP, native PostgreSQL, and the Laravel scheduler. The browser exercised persisted synthetic accounts and records on a disposable PostgreSQL 18 database. The table describes the workflows actually exercised, including earlier local browser checks where indicated.
+The core workspace is usable with Windows PHP, native PostgreSQL, and the Laravel scheduler. Local MVP readiness is estimated at 95 percent based on the working core modules and their verified workflows. The browser exercised persisted synthetic accounts and records on a disposable PostgreSQL 18 database. The table describes the workflows actually exercised, including earlier local browser checks where indicated.
 
 | Module | Status and evidence |
 |---|---|
-| Authentication and registration | Working. Registration and onboarding passed on desktop and mobile Chromium. Sign-in, sign-out, protected routes, and password reset with local log mail passed in earlier browser checks. Live SMTP requires configuration and verification. |
+| Authentication and registration | Working. Registration, onboarding, sign-in, and sign-out passed in Chromium. Protected routes and password reset with local log mail passed in earlier browser checks. Live SMTP requires configuration and verification. |
 | Dashboard | Working. Verified real task counts and project completion, active module filtering, goal and event links, and populated desktop and mobile layouts. |
 | Tasks | Working. Created, edited, completed, and deleted a project-linked task. Earlier checks cover tag preservation, list reordering, Kanban moves, and narrow layouts. |
 | Daily planner | Working. Saved a priority and verified it survived reload alongside the schedule. |
@@ -30,7 +30,7 @@ The core workspace is usable with Windows PHP, native PostgreSQL, and the Larave
 | Budgets and savings | Working. Created both on mobile and verified spending and savings progress. Savings are updated manually. |
 | Subscriptions | Working. Verified creating and pausing a recurring expense in the browser. Posting, reactivation, duplicate prevention, and per-currency upcoming lists passed with the real scheduler in feature tests. |
 | Habits | Working. Added and completed a habit. Earlier mobile and desktop tests cover numeric partial progress. |
-| Academic management | Working. Created a course. Earlier browser checks cover the timetable. Academic years, semesters, and instructors have live API support. Their full edit-and-delete flows were not repeated in the browser. |
+| Academic management | Working. Created an academic year, edited a semester, linked a professor and semester to a course, verified a course document link, viewed a populated timetable, and created and deleted an assignment at 430 px. |
 | Exams, grades, and study sessions | Working. Created an exam, used it to plan revision, and verified the calculated grade. |
 | Goals | Working. Created a goal and edited progress. Earlier mobile checks covered date filtering and pagination in history. |
 | Journal | Working. Created an entry and read its rendered Markdown. Verified that opening the journal makes no request for an embedded remote image. Earlier mobile checks cover calendar navigation. |
@@ -42,7 +42,7 @@ The core workspace is usable with Windows PHP, native PostgreSQL, and the Larave
 | Profile and settings | Working. Updated a profile name, changed the language and theme, and verified keyboard access to the French mobile drawer. |
 | Global search | Working. Verified accent-aware matching by note body, clearing outdated results, and opening the saved record from the search dialog. Owner isolation and module visibility have backend coverage. |
 
-Laravel passed 54 tests with 1,083 assertions, and PHP syntax lint checked 85 files. The frontend's five tests, ESLint, TypeScript, and the production build passed. All 15 migrations applied, rolled back, and reapplied on a disposable database. Physical mobile devices and live email delivery remain unverified.
+Laravel passed 54 tests with 1,083 assertions, PHP syntax lint checked 85 files, and 62 live API checks passed across 25 generic resources. The frontend's five tests, ESLint, TypeScript, and the production build passed. All 15 migrations applied, rolled back, and reapplied on a disposable database. Physical mobile devices and live email delivery remain unverified.
 
 ## Known limitations
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guard destructive Laravel feature tests with a disposable PostgreSQL database check and document session-scoped XAMPP timezone configuration.
+
 - Make dashboard schedules match enabled modules and open individual records. Improve French chart and workspace labels, keyboard access to the mobile sidebar, and journal preview privacy.
 
 - Preserve the local subscription resume date so the scheduler skips charges that fell during a pause.
