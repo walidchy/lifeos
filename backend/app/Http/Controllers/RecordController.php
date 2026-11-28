@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\RecordRequest;
+use App\Http\Resources\RecordResource;
+use App\Services\Records;
+use App\Support\Resources;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class RecordController extends Controller
+{
+    public function __construct(private Records $records) {}
+
+    public function index(Request $request, string $resource)
+    {
+        $user = $request->user();
+        $query = $this->records->query($resource, $user->id);
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:120', 'page' => 'sometimes|integer|min:1', 'limit' => 'sometimes|integer|between:1,100',
+            'view' => 'sometimes|in:today,upcoming,overdue,all,completed,archived', 'status' => 'nullable|string|max:30',
+            'project_id' => 'nullable|integer', 'goal_id' => 'nullable|integer', 'course_id' => 'nullable|integer',
+            'tag_id' => 'nullable|integer', 'category_id' => 'nullable|integer', 'priority' => 'nullable|in:low,medium,high,urgent',
+            'entry_on' => 'nullable|date_format:Y-m-d',
+            'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+            'module' => 'nullable|in:tasks,calendar,projects,finance,habits,goals',
+            'options' => 'sometimes|boolean', 'exclude' => 'nullable|integer|min:1',
+            'upcoming' => 'sometimes|boolean',
+            'ids' => ['nullable', 'string', 'max:524', 'regex:/^[1-9][0-9]{0,17}(,[1-9][0-9]{0,17}){0,24}$/D'],
+        ]);
+        $options = $filters['options'] ?? false;
+        if ($options) {
+            if (isset($filters['ids'])) {
+                $query->whereKey(explode(',', $filters['ids']));
+            }
+            if (isset($filters['exclude'])) {
+                $query->whereKeyNot($filters['exclude']);
+            }
+        }
+        if ($resource === 'categories' && isset($filters['module'])) {
+            $query->where('module', $filters['module']);
+        }
+        if (! empty($filters['q']) && $resource !== 'budgets') {
+            $text = '%'.mb_strtolower($filters['q']).'%';
+            $column = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
+            $query->where(function ($q) use ($column, $text, $resource) {
+                $q->whereRaw("lower($column) like ?", [$text]);
+                if ($resource === 'journal') {
+                    $q->orWhereRaw('lower(description) like ?', [$text])->orWhereRaw('lower(achievements) like ?', [$text]);
+                }
+            });
+        }
+        if ($resource === 'tasks') {
+            $today = now($user->preference?->timezone ?? 'UTC')->toDateString();
+            $view = $filters['view'] ?? 'all';
+            $query->whereNull('archived_at', not: $view === 'archived');
+            if (in_array($view, ['today', 'upcoming', 'overdue'], true)) {
+                $query->whereIn('status', ['todo', 'in_progress'])->where('due_on', ['today' => '=', 'upcoming' => '>', 'overdue' => '<'][$view], $today);
+            }
+            if ($view === 'completed') {
+                $query->where('status', 'completed');
+            }
+            foreach (['project_id', 'goal_id', 'course_id', 'category_id', 'priority'] as $key) {
+                if (isset($filters[$key])) {
+                    $query->where($key, $filters[$key]);
+                }
+            }
+            $query->orderBy('position');
+        }
+        if (isset($filters['tag_id']) && in_array($resource, ['tasks', 'journal'], true)) {
+            $table = $resource === 'tasks' ? 'task_tag' : 'journal_entry_tag';
+            $foreign = $resource === 'tasks' ? 'task_id' : 'journal_entry_id';
+            $query->whereIn('id', DB::table($table)->select($foreign)->where('tag_id', $filters['tag_id']));
+        }
+        if ($resource === 'journal') {
+            $query->when(isset($filters['entry_on']), fn ($q) => $q->where('entry_on', $filters['entry_on']))
+                ->when(isset($filters['from']), fn ($q) => $q->where('entry_on', '>=', $filters['from']))
+                ->when(isset($filters['to']), fn ($q) => $q->where('entry_on', '<=', $filters['to']));
+        }
+        foreach (['milestones' => 'project_id', 'goal-milestones' => 'goal_id', 'grades' => 'course_id', 'classes' => 'course_id', 'assignments' => 'course_id', 'exams' => 'course_id', 'study-sessions' => 'course_id'] as $type => $key) {
+            if ($resource === $type && isset($filters[$key])) {
+                $query->where($key, $filters[$key]);
+            }
+        }
+        if (isset($filters['status']) && in_array($resource, ['tasks', 'projects', 'goals', 'habits'], true)) {
+            $query->where('status', $filters['status']);
+        }
+        if ($resource === 'habits' && isset($filters['goal_id'])) {
+            $query->where('goal_id', $filters['goal_id']);
+        }
+        if (in_array($resource, ['milestones', 'goal-milestones'], true)) {
+            $query->orderByRaw('case when due_on is null then 1 else 0 end')->orderBy('due_on');
+        }
+        if ($resource === 'exams' && ! empty($filters['upcoming'])) {
+            $query->where('completed', false)->where('due_on', '>=', now($user->preference?->timezone ?? 'UTC')->toDateString())->orderBy('due_on');
+        }
+        $columns = match ($resource) {
+            'categories', 'tags' => ['id', 'name'],
+            'accounts', 'savings' => ['id', 'title', 'currency'],
+            'budgets' => ['id', 'currency'],
+            default => ['id', 'title'],
+        };
+        $result = $query->orderByDesc('id')->paginate($filters['limit'] ?? 30, $options ? $columns : ['*']);
+        if (! $options) {
+            $this->records->relatedMany($result->getCollection());
+        }
+
+        return RecordResource::collection($result);
+    }
+
+    public function show(Request $request, string $resource, int $id): RecordResource
+    {
+        $record = $this->records->query($resource, $request->user()->id)->findOrFail($id);
+        Gate::authorize('view', $record);
+
+        return new RecordResource($this->records->related($record));
+    }
+
+    public function store(RecordRequest $request, string $resource)
+    {
+        return (new RecordResource($this->records->save($resource, $request->user()->id, $request->validated())))
+            ->response()->setStatusCode(201);
+    }
+
+    public function update(RecordRequest $request, string $resource, int $id): RecordResource
+    {
+        return new RecordResource($this->records->save($resource, $request->user()->id, $request->validated(), $id));
+    }
+
+    public function destroy(Request $request, string $resource, int $id)
+    {
+        $record = $this->records->query($resource, $request->user()->id)->findOrFail($id);
+        Gate::authorize('delete', $record);
+        $this->records->remove($resource, $request->user()->id, $record);
+
+        return response()->noContent();
+    }
+
+    public function bulk(Request $request)
+    {
+        $input = $request->validate([
+            'ids' => 'required|array|min:1|max:100', 'ids.*' => 'required|integer|distinct',
+            'action' => 'required|in:complete,archive,restore,delete,move',
+            'status' => 'required_if:action,move|in:'.implode(',', Resources::TASK_STATUSES),
+            'positions' => 'sometimes|array|max:100', 'positions.*' => 'integer|min:0|max:2147483647',
+        ]);
+        $user = $request->user()->id;
+        DB::transaction(function () use ($input, $user) {
+            DB::table('users')->where('id', $user)->lockForUpdate()->first();
+            $rows = $this->records->query('tasks', $user)->whereKey($input['ids'])->lockForUpdate()->get();
+            abort_unless($rows->count() === count($input['ids']), 404);
+            foreach ($rows as $row) {
+                if ($input['action'] === 'delete') {
+                    $row->delete();
+                } else {
+                    $attributes = match ($input['action']) {
+                        'archive' => ['archived_at' => now()],
+                        'restore' => ['archived_at' => null],
+                        'complete' => ['status' => 'completed', 'completed_at' => $row->completed_at ?? now()],
+                        'move' => [
+                            'status' => $input['status'], 'completed_at' => $input['status'] === 'completed' ? $row->completed_at ?? now() : $row->completed_at,
+                            'position' => $input['positions'][$row->id] ?? $row->position,
+                        ],
+                    };
+                    $row->forceFill($attributes)->save();
+                }
+                $this->records->log($user, 'tasks', $row, $input['action']);
+            }
+        });
+
+        return response()->noContent();
+    }
+
+    public function order(Request $request)
+    {
+        $input = $request->validate(['ids' => 'required|array|min:2|max:100', 'ids.*' => 'required|integer|distinct']);
+        $user = $request->user()->id;
+        $ids = array_map('intval', $input['ids']);
+        DB::transaction(function () use ($user, $ids) {
+            DB::table('users')->where('id', $user)->lockForUpdate()->first();
+            $tasks = $this->records->query('tasks', $user)->whereNull('archived_at')->orderBy('position')->orderByDesc('id')->get(['id', 'position'])->keyBy('id');
+            abort_unless($tasks->only($ids)->count() === count($ids), 404);
+            $selected = array_fill_keys($ids, true);
+            $offset = 0;
+            foreach ($tasks->keys() as $position => $id) {
+                $newId = isset($selected[$id]) ? $ids[$offset++] : $id;
+                if ($tasks[$newId]->position !== $position) {
+                    $this->records->query('tasks', $user)->whereKey($newId)->update(['position' => $position]);
+                }
+            }
+        });
+
+        return response()->noContent();
+    }
+}

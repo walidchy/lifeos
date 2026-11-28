@@ -1,0 +1,72 @@
+import { LayoutDashboard } from 'lucide-react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Brand } from '../../components/common'
+import { Button } from '../../components/ui/button'
+import { api, errorText, type User } from '../../lib/api'
+import { useAppearance } from '../../lib/appearance'
+import { features, PublicTools } from './Public'
+
+type Mode = 'login' | 'register' | 'forgot-password' | 'reset-password'
+const authSchema = z.object({ name: z.string(), email: z.email('Enter a valid email address.'), password: z.string(), password_confirmation: z.string() })
+type AuthFields = z.infer<typeof authSchema>
+const messages: Record<Mode, [string, string, string]> = {
+  login: ['Welcome back', 'Sign in to your LifeOS workspace.', 'Log in'],
+  register: ['Create an account', 'Start organizing your life in one place.', 'Create account'],
+  'forgot-password': ['Reset your password', 'Enter the email address associated with your workspace.', 'Send reset link'],
+  'reset-password': ['Choose a new password', 'Use at least 10 characters.', 'Reset password'],
+}
+export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) {
+  const { t } = useAppearance()
+  const [params] = useSearchParams()
+  const [message, setMessage] = useState('')
+  const [failure, setFailure] = useState('')
+  const cache = useQueryClient()
+  const navigate = useNavigate()
+  const rules = authSchema.superRefine((input, ctx) => {
+    if (mode === 'register' && !input.name.trim()) ctx.addIssue({ code: 'custom', path: ['name'], message: 'Enter your name.' })
+    if ((mode === 'register' || mode === 'reset-password') && input.password.length < 10) ctx.addIssue({ code: 'custom', path: ['password'], message: 'Use at least 10 characters.' })
+    if (mode === 'login' && !input.password) ctx.addIssue({ code: 'custom', path: ['password'], message: 'Enter your password.' })
+    if (mode === 'reset-password' && input.password !== input.password_confirmation) ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Passwords must match.' })
+  })
+  const form = useForm<AuthFields>({ resolver: zodResolver(rules), defaultValues: { name: '', email: params.get('email') ?? '', password: '', password_confirmation: '' } })
+  const submit = form.handleSubmit(async values => {
+    setFailure('')
+    setMessage('')
+    try {
+      const body = { ...values, token: params.get('token') }
+      const result = await api<{ data: User } | undefined>('/auth/' + mode, 'POST', body)
+      if (result?.data) {
+        cache.setQueryData(['/me'], result.data)
+        navigate(result.data.preference?.onboarded ? '/dashboard' : '/onboarding', { replace: true })
+      } else {
+        if (mode === 'reset-password') {
+          cache.clear()
+          cache.setQueryData(['/me'], null)
+        }
+        setMessage(mode === 'forgot-password' ? 'If the address belongs to a LifeOS account, a reset link will arrive by email.' : 'Your password has been reset. You can now log in.')
+      }
+    } catch (error) { setFailure(errorText(error)) }
+  })
+  if (signedIn && (mode === 'login' || mode === 'register')) return <Navigate to="/dashboard" replace />
+  const [title, description, cta] = messages[mode]
+  return <main className="auth-page">
+    <div className="auth-main"><div className="auth-header"><Link to="/" aria-label="LifeOS home"><Brand /></Link><PublicTools /></div><div className="auth-card"><h1>{t(title)}</h1><p>{t(description)}</p>
+      <form className="auth-form" onSubmit={submit}>
+        {mode === 'register' && <label className="field">{t('Full name')}<input autoComplete="name" placeholder="Alex Morgan" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />{form.formState.errors.name && <span className="form-error">{t(form.formState.errors.name.message ?? '')}</span>}</label>}
+        <label className="field">{t('Email address')}<input type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!form.formState.errors.email} {...form.register('email')} />{form.formState.errors.email && <span className="form-error">{t(form.formState.errors.email.message ?? '')}</span>}</label>
+        {mode !== 'forgot-password' && <label className="field">{t('Password')}<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-invalid={!!form.formState.errors.password} {...form.register('password')} />{form.formState.errors.password && <span className="form-error">{t(form.formState.errors.password.message ?? '')}</span>}</label>}
+        {mode === 'reset-password' && <label className="field">{t('Confirm password')}<input type="password" autoComplete="new-password" aria-invalid={!!form.formState.errors.password_confirmation} {...form.register('password_confirmation')} />{form.formState.errors.password_confirmation && <span className="form-error">{t(form.formState.errors.password_confirmation.message ?? '')}</span>}</label>}
+        {mode === 'login' && <Link className="auth-link align-end" to="/forgot-password">{t('Forgot password?')}</Link>}
+        {failure && <p role="alert" className="form-error">{t(failure)}</p>}{message && <p role="status" className="success-message">{t(message)}</p>}
+        <Button disabled={form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'Please wait…' : cta)}</Button>
+      </form>
+      <div className="auth-bottom">{mode === 'login' ? <>{t('New here?')} <Link to="/register">{t('Create an account')}</Link></> : <Link to="/login">{t(mode === 'register' ? 'Already have an account? Log in' : 'Back to log in')}</Link>}</div>
+    </div></div>
+    <aside className="auth-art"><div className="banner-rings" /><span className="auth-art-icon"><LayoutDashboard size={38} strokeWidth={1.2} /></span><h2>{t('Your personal workspace.')}</h2><p>{t('A place for the things you manage every day.')}</p><div>{features.map(item => <span key={item.name}><item.icon size={17} /> {item.name}</span>)}</div></aside>
+  </main>
+}

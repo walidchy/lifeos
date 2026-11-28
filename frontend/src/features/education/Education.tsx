@@ -1,0 +1,38 @@
+import { BookOpen, Clock3, GraduationCap } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { Empty, Loading, PageHeading, QueryError } from '../../components/common'
+import { localDay, niceDay, num, str, toDate, useData, useList } from '../../lib/api'
+import { useWorkspace } from '../workspace/context'
+import { RecordList } from '../records/RecordList'
+import { dayNames } from '../records/schema'
+
+const sections = [['Overview', ''], ['Courses', 'courses'], ['Classes', 'classes'], ['Exams', 'exams'], ['Assignments', 'assignments'], ['Grades', 'grades'], ['Study planner', 'study-sessions'], ['Academic years', 'academic-years'], ['Semesters', 'semesters'], ['Professors', 'professors']]
+type GradeSummary = { average: number | null; scale: number; courses: { id: number; title: string; average: number }[] }
+export function Education({ page = '' }: { page?: string }) {
+  const { user, t } = useWorkspace()
+  const grades = useData<GradeSummary>('/grade-summary', page === '' || page === 'grades')
+  const study = useData<{ study_minutes: number; series: { date: string; study_minutes: number }[] }>('/analytics?period=week', page === '' || page === 'study-sessions')
+  const exams = useList('/exams?upcoming=1&limit=6', page === '')
+  const locale = user.preference?.language ?? 'en'
+  const today = localDay(user.preference?.timezone ?? 'UTC')
+  const countdown = (date: string) => Math.round((toDate(date).getTime() - toDate(today).getTime()) / 86400000)
+  const summary = grades.data
+  const upcoming = exams.data?.data ?? []
+  const studyPanel = <section className="panel padded"><h2><Clock3 size={18} /> {t('Weekly study')}</h2>{study.isPending ? <Loading count={2} /> : study.isError ? <QueryError error={study.error} retry={() => void study.refetch()} /> : <><p className="large-number">{(study.data.study_minutes / 60).toFixed(1)} h</p><ul className="dashboard-list">{study.data.series.map(row => <li key={row.date}><span className="item-title">{niceDay(row.date, locale, { weekday: 'long' })}</span><span>{row.study_minutes} min</span></li>)}</ul></>}</section>
+  const gradePanel = <section className="panel padded"><h2><GraduationCap size={19} /> {t('Weighted average')}</h2>{grades.isPending ? <Loading count={2} /> : grades.isError ? <QueryError error={grades.error} retry={() => void grades.refetch()} /> : summary?.average != null ? <><p className="large-number">{summary.average} / {summary.scale}</p><ul className="dashboard-list">{summary.courses.map(course => <li key={course.id}><span className="item-title">{course.title}</span><span>{course.average} / {summary.scale}</span></li>)}</ul></> : <Empty icon={GraduationCap} title={t('No grades recorded')} description={t('Course coefficients are included when calculating your weighted average.')} />}</section>
+  return <><PageHeading title={t('Education')} description={t('Plan revision, track your courses, and review your results.')} />
+    <nav className="tabs subnav" aria-label={t('Education')}>{sections.map(([name, slug]) => <NavLink end to={'/education' + (slug ? '/' + slug : '')} key={slug}>{t(name)}</NavLink>)}</nav>
+    {page === '' ? <div className="dashboard-grid">
+      {gradePanel}{studyPanel}
+      <section className="panel padded"><h2><BookOpen size={19} /> {t('Upcoming exams')}</h2>{exams.isPending ? <Loading count={2} /> : exams.isError ? <QueryError error={exams.error} retry={() => void exams.refetch()} /> : upcoming.length ? <ul className="dashboard-list">{upcoming.map(row => <li key={row.id}><span className="date-chip">{niceDay(str(row, 'due_on'), locale)}</span><span className="item-title">{str(row, 'title')}</span><span className="pill">{countdown(str(row, 'due_on'))} {t('days')}</span></li>)}</ul> : <Empty title={t('No upcoming exams')} />}</section>
+    </div> : <>
+      {page === 'grades' && <div className="section-gap">{gradePanel}</div>}
+      {page === 'study-sessions' && <div className="section-gap">{studyPanel}</div>}
+      <RecordList key={page} resource={page} rowContent={row => {
+        const day = str(row, 'due_on')
+        const bits = [str(row, 'course_title'), day && niceDay(day, locale), row.completed != null ? t(row.completed ? 'Completed' : 'Planned') : '', page === 'exams' && day && !row.completed && countdown(day) >= 0 && countdown(day) + ' ' + t('days to go'), page === 'classes' && t(dayNames[num(row, 'weekday') - 1]) + ' ' + str(row, 'starts_time').slice(0, 5) + '–' + str(row, 'ends_time').slice(0, 5), page === 'grades' && str(row, 'score') + ' / ' + str(row, 'maximum'), row.minutes && row.minutes + ' min', row.location]
+        return <><span className="record-title">{str(row, 'title')}</span><span className="record-meta">{bits.filter(Boolean).join(' · ')}</span>{row.description && <p className="record-note">{String(row.description)}</p>}{Array.isArray(row.links) && <ul className="external-links">{row.links.map(link => <li key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></li>)}</ul>}</>
+      }} />
+    </>}
+  </>
+}
