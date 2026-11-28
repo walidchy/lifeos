@@ -226,6 +226,9 @@ const french: Record<string, string> = {
   Budget: 'Budget', min: 'min',
   'Search accounts': 'Rechercher des comptes', 'Search transactions': 'Rechercher des transactions',
   'Search courses': 'Rechercher des cours', 'Search journal entries': 'Rechercher des entrées du journal',
+  'Suggested task priorities': 'Priorités suggérées',
+  'Review currencies where expenses exceeded income this week.': 'Examinez les devises dont les dépenses ont dépassé les revenus cette semaine.',
+  'Check monthly budgets that reached at least 80 percent of their limit.': 'Vérifiez les budgets mensuels qui ont atteint au moins 80 % de leur limite.',
 }
 
 const recordNames: Record<string, [string, string]> = {

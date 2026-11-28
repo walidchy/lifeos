@@ -68,7 +68,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | GET | `/focus?page=1` | Server time, the current timer, paginated history, and today's and this week's focus and study seconds in the account time zone |
 | POST | `/focus/sessions` | Start a `focus`, `short_break`, or `long_break` timer with a duration in `minutes`. Focus sessions accept optional owned `task_id`, `course_id`, and `study` fields. |
 | PATCH | `/focus/sessions/{id}` | Pause, resume, or cancel your timer using `action`. An active timer remains available across browser reloads and devices. |
-| GET | `/planning/day?date=YYYY-MM-DD` | Saved entry, timeline, due tasks, scheduled habits and deadlines over the following seven days |
+| GET | `/planning/day?date=YYYY-MM-DD` | Saved entry, timeline, due tasks, scheduled habits, deadlines over the following seven days, and today's suggested next tasks |
 | PUT | `/planning/day?date=YYYY-MM-DD` | Replace the selected day's private entry with up to three `priorities`, `notes` and `reflection` |
 | GET | `/planning/week?date=YYYY-MM-DD` | Week boundaries, reflection, tasks completed or finished late, habits, logged and timed study, currency-specific totals, goals, and suggestions |
 | PUT | `/planning/week?date=YYYY-MM-DD` | Save a `reflection` to the Monday-starting week containing the selected day |
@@ -83,6 +83,8 @@ Analytics CSV uses a single header and section-specific rows. Summary rows conta
 Each account can have one running or paused timer. When accessed after its deadline, an elapsed timer is recorded as completed at its original deadline. Breaks and cancelled sessions are excluded from focus totals. Timed study totals on the Focus page are separate from manually logged study sessions.
 
 Planning dates default to today in the account's time zone. Past dates are supported. Planning summaries are calculated from available records and retained completion dates. Planner entries are included in the personal data export.
+
+Daily suggestions select up to three open tasks due within two days or overdue, ordered by overdue status, priority, then due date. Weekly recommendations use saved tasks, habits, study sessions, currency-specific cash flow, and exact monthly budget utilization. These rules run locally in Laravel.
 
 Categories for knowledge notes use `module=notes`. Note exports include Markdown, category and relationship IDs, and associated tag IDs. The browser renders Markdown with raw HTML and remote images disabled.
 
