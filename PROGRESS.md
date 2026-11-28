@@ -6,7 +6,7 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 46 tests, 950 assertions passed, including Unicode search and planning insight regressions |
+| Laravel | 50 tests, 1,026 assertions passed, including the six timezone-specific history and scheduler cases |
 | Live REST API | 62 checks passed across 25 generic resources, including private response cache headers and oversized integer IDs. |
 | Frontend components and localization | 5 tests passed |
 | Desktop and mobile Chromium | The private-API production suite passed 27 tests with one desktop duplicate skipped by design. The populated layout suite covers all seven requested widths. The French and planning insight workflows subsequently passed on both browser projects. |
@@ -18,6 +18,12 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 | PWA | The Chromium manifest and installability checks passed in an isolated browser profile. An updated worker prompted for reload, activated, and removed the previous cache. Both browser projects verified that private API responses were absent from Cache Storage and that reconnection opens the workspace again. |
 
 The regression inventory and list of reliability-pass files are in [docs/status.md](docs/status.md). Database tests used disposable databases. The native development service was checked for readiness.
+
+## CI timezone correction
+
+The two failed fixtures encoded Casablanca wall times as fixed UTC+1 timestamps in November 2026. Windows XAMPP PHP reported tzdata 2023.3. IANA 2026c moved Morocco to UTC effective September 20, 2026. Replaying the original tests with the new offset reproduced both counts, 31 goal entries instead of 32 and zero notices instead of three. The production date filter and quiet-hours checks already used the account's timezone.
+
+The tests now create instants from explicit local dates and times. They exercise both ends of the history range and both ends of overnight quiet hours in Casablanca, UTC and Kathmandu. Repeated scheduler runs must still persist exactly three delivery receipts. The hosted workflow will verify the correction on Linux. [IANA tzdata 2026c announcement](https://lists.iana.org/hyperkitty/list/tz-announce%40iana.org/thread/NVHSX2PAQIT44U5FCCEVNJJYXQMMTJSA/)
 
 ## Current checkpoint
 

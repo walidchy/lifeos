@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SchedulerTest extends TestCase
@@ -86,13 +87,14 @@ class SchedulerTest extends TestCase
         $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.data.title', 'Partial reading');
     }
 
-    public function test_weekly_reviews_and_project_and_budget_alerts_respect_quiet_hours_and_deduplicate(): void
+    #[DataProvider('schedulerTimezones')]
+    public function test_weekly_reviews_and_project_and_budget_alerts_respect_quiet_hours_and_deduplicate(string $timezone): void
     {
         config(['lifeos.mail_enabled' => false]);
-        $this->travelTo(CarbonImmutable::parse('2026-11-20T14:00:00Z'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 14:00:00', $timezone));
         $owner = User::factory()->create();
         $owner->preference()->create([
-            'timezone' => 'Africa/Casablanca', 'quiet_start' => '22:00', 'quiet_end' => '10:00',
+            'timezone' => $timezone, 'quiet_start' => '22:00', 'quiet_end' => '10:00',
             'reminders_enabled' => true, 'email_notifications' => true,
         ]);
         Sanctum::actingAs($owner);
@@ -108,10 +110,13 @@ class SchedulerTest extends TestCase
         $idle->preference()->create(['reminders_enabled' => true]);
 
         $scheduler = app(DispatchScheduledWork::class);
-        $this->travelTo(CarbonImmutable::parse('2026-11-23T08:30:00Z'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-22 22:00:00', $timezone));
         $this->assertSame(0, $scheduler->run());
         $this->assertDatabaseCount('notifications', 0);
-        $this->travelTo(CarbonImmutable::parse('2026-11-23T09:05:00Z'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-23 09:59:59', $timezone));
+        $this->assertSame(0, $scheduler->run());
+        $this->assertDatabaseCount('notifications', 0);
+        $this->travelTo(CarbonImmutable::parse('2026-11-23 10:00:00', $timezone));
         $this->assertSame(0, $scheduler->run());
         $this->assertSame(0, $scheduler->run());
 
@@ -120,8 +125,18 @@ class SchedulerTest extends TestCase
         $this->assertSame($budget, $notices['budgets']['record_id']);
         $this->assertSame('2026-11-16', $notices['weekly-review']['week_start']);
         $this->assertSame(1, $notices['weekly-review']['summary']['tasks']);
+        $this->assertDatabaseCount('reminders', 3);
         $this->assertDatabaseCount('jobs', 0);
         $this->assertSame(0, $idle->notifications()->count());
+    }
+
+    public static function schedulerTimezones(): array
+    {
+        return [
+            'Morocco' => ['Africa/Casablanca'],
+            'UTC' => ['UTC'],
+            'quarter-hour offset' => ['Asia/Kathmandu'],
+        ];
     }
 
     public function test_recurrence_reads_are_batched_for_an_owner(): void
