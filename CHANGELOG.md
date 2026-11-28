@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+- Preserve dashboard task tags and partial habit progress. Ignore repeated uploads of the same finance CSV and display each transaction in its account currency.
+- Validate project, academic-year, and semester dates against the effective stored range. Fix the original migration rollback order and verify upgrades with synthetic records.
+- Use Argon2id for new passwords, upgrade compatible bcrypt hashes on login, verify single-use resets, and keep personal text out of queued reminder payloads. Test ownership and server-managed fields on all 24 generic resources.
+- Bound recurring classes by semester, preview recurring tasks, apply calendar filters to ICS, skip completed habit reminders, and link notices to records.
+- Keep completion history stable across ordinary edits and include the selected report figures in CSV. Batch dashboard queries and split the frontend bundle.
+- Extend French coverage and themes to public pages. Add searchable relationship selectors, a journal month view, and populated mobile and keyboard regression checks.
+- Make native Windows PostgreSQL on port 5432 the default and retain an optional Compose database. Add an independent Git checkpoint with exclusions for local secrets, database files, artifacts, and exports.
