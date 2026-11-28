@@ -9,7 +9,7 @@ class PersonalRecord extends Model
 {
     protected $guarded = ['*'];
 
-    protected $hidden = ['user_id', 'ics_uid_hash'];
+    protected $hidden = ['user_id', 'ics_uid_hash', 'charges_resume_on'];
 
     protected function casts(): array
     {

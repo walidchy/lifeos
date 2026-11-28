@@ -81,6 +81,8 @@ Finance CSV headers are `date,kind,title,amount,account,destination,category`. U
 
 The monthly finance report defaults to the current local month through today. A past month uses its last calendar day. Budget indicators show when spending reaches 80 percent, reaches the limit, or exceeds it. `GET /finance/csv?month=YYYY-MM` exports that period's ledger, including transfers. Income and expense charts exclude transfers. The upcoming list shows up to 20 unpaid scheduled occurrences per currency in the next 30 days, including today when a charge is still pending.
 
+Set a subscription's `active` field to `false` to pause posting. Reactivating resumes the existing schedule on or after the account's local reactivation date. Charges that fell during the pause are skipped.
+
 Analytics CSV uses a single header and section-specific rows. Summary rows contain interval totals, including habit and goal counts. Activity rows contain time-series values, finance rows contain per-currency integer minor units, and budget rows contain each budget and its actual spending.
 
 Each account can have one running or paused timer. When accessed after its deadline, an elapsed timer is recorded as completed at its original deadline. Breaks and cancelled sessions are excluded from focus totals. Timed study totals on the Focus page are separate from manually logged study sessions.

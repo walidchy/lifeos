@@ -55,6 +55,29 @@ class FinanceTest extends TestCase
         $this->assertSame(975, $payments[20]['amount_minor']);
     }
 
+    public function test_resuming_a_subscription_does_not_charge_paused_days(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-28T12:00:00Z'));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->postJson('/api/v1/accounts', ['title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD'])->assertCreated()->json('data.id');
+        $fields = ['title' => 'Daily subscription', 'account_id' => $account, 'amount_minor' => 845, 'due_on' => '2026-11-28', 'recurrence' => 'daily'];
+        $id = $this->postJson('/api/v1/subscriptions', $fields)->assertCreated()->json('data.id');
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-29T12:00:00Z'));
+        $this->putJson('/api/v1/subscriptions/'.$id, $fields + ['active' => false])->assertOk();
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-02T12:00:00Z'));
+        $this->putJson('/api/v1/subscriptions/'.$id, $fields + ['active' => true])->assertOk();
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+        $transactions = $this->getJson('/api/v1/transactions')->assertOk()->json('data');
+        $this->assertSame(['2026-12-02', '2026-11-28'], array_column($transactions, 'occurred_on'));
+        $this->assertSame([845, 845], array_column($transactions, 'amount_minor'));
+    }
+
     public function test_csv_import_is_exact_and_atomic(): void
     {
         Sanctum::actingAs(User::factory()->create());
