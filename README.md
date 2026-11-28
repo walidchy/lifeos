@@ -1,0 +1,144 @@
+# LifeOS
+
+LifeOS is a private personal workspace for tasks, schedules, money, habits, projects, studies, goals, and journaling. The dashboard reads your own PostgreSQL records.
+
+## Windows setup
+
+Run these commands from PowerShell. The primary setup uses PHP CLI 8.2 or newer with PDO PostgreSQL and Argon2id, Composer 2, an LTS Node.js release accepted by `frontend/package.json`, and the native PostgreSQL service on `127.0.0.1:5432`. Node.js 26.13.1 LTS and PostgreSQL 18.3 were used for local verification. XAMPP provides PHP CLI. Start the API and frontend with the commands below.
+
+Check `node --version` and `npm.cmd --version`. If PowerShell cannot find a standard Node.js installation, run `$env:Path = "$env:ProgramFiles\nodejs;$env:Path"` in the current window and check again. If Node.js is missing or older than required, run `winget install --id OpenJS.NodeJS.LTS --exact` and open a new PowerShell window. [Node.js downloads](https://nodejs.org/en/download/)
+
+### 1. Prepare PostgreSQL and PHP
+
+Use the existing PostgreSQL service on port 5432. Run each `CREATE` command only if its role or database is missing. Enter the PostgreSQL administrator password when prompted. For a newly created role, `\password` prompts separately for its local password. For an existing role, use its current credentials in `backend/.env`. Replace `18` in the binary path if you installed a different major version.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS'
+$psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
+& $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c 'CREATE ROLE lifeos LOGIN;'
+& $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c '\password lifeos'
+& $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c "CREATE DATABASE lifeos OWNER lifeos;"
+```
+
+Check the CLI PHP configuration with `php --ini`. On XAMPP, open the listed `php.ini` and enable `extension=pdo_pgsql` and `extension=zip` by removing the leading comment marker. PDO PostgreSQL connects to the database and ZIP lets Composer install release archives. Verify with `php --ri pdo_pgsql` and `php --ri zip`. [PHP extensions on Windows](https://www.php.net/manual/en/install.pecl.windows.php)
+
+Verify Argon2id with `php -r "print_r(password_algos());"`. Its output should include `argon2id`. PHP 8.2.12 through XAMPP has it. Use a patched, supported runtime if you expose the application beyond your machine.
+
+If PHP prefixes CSV upload responses with a temporary-directory notice, set `upload_tmp_dir` in the same `php.ini` to a directory your Windows account can write to. Set `display_errors=Off` and `log_errors=On` so PHP startup notices go to the log. Restart the API after changing PHP settings.
+
+### 2. Install and configure
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS'
+Set-Location backend
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad.exe .env
+```
+
+Set `DB_HOST=127.0.0.1` and `DB_PORT=5432`, including on an older installation that used `5433`. Confirm `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` identify your intended local database. Then run the following from `backend`.
+
+```powershell
+composer install --no-interaction
+if (!(Select-String -Path .env -Pattern '^APP_KEY=.+$' -Quiet)) { php artisan key:generate }
+php artisan config:clear
+php artisan migrate
+
+Set-Location ..\frontend
+$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
+npm.cmd ci
+```
+
+Keep the existing `APP_KEY` when upgrading. Keep `VITE_API_ORIGIN` empty in development so Vite proxies API and Sanctum requests to Laravel. If optional mail delivery was running before an upgrade, stop the scheduler and mail worker during migration, then restart them. The migration purges legacy reminder mail payloads containing personal data. Their corresponding in-app notifications remain available.
+
+### 3. Run LifeOS
+
+Open two PowerShell windows.
+
+```powershell
+# API
+Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+```powershell
+# Frontend
+Set-Location 'C:\Users\HP\Desktop\LifeOS\frontend'
+$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
+npm.cmd run dev -- --port 5173 --strictPort
+```
+
+Open [LifeOS](http://127.0.0.1:5173/) and create your account. Keep using `127.0.0.1` for this session so the configured cookie and origin settings agree.
+
+For recurring tasks, recurring expenses, and in-app reminders, run the scheduler in a third window.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
+php artisan schedule:work
+```
+
+You can run one pass with `php artisan lifeos:scheduled-work`. Local finances, reminders, and the rest of the workspace work without a mail provider. To enable password reset emails and optional reminder emails, configure Laravel SMTP in `backend/.env`, set `LIFEOS_MAIL_ENABLED=true`, and run `php artisan queue:work database --tries=1` for reminder delivery.
+
+### Run without editing XAMPP’s PHP configuration
+
+If you want to enable the PHP extensions per command, use these equivalent commands. Adjust the Composer path if your installation is elsewhere.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
+php -d extension=zip 'C:\ProgramData\ComposerSetup\bin\composer.phar' install --no-interaction
+if (!(Select-String -Path .env -Pattern '^APP_KEY=.+$' -Quiet)) { php -d extension=pdo_pgsql artisan key:generate }
+php -d extension=pdo_pgsql artisan migrate
+Set-Location public
+php -d extension=pdo_pgsql -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+```
+
+For scheduled work with extensions enabled per command, run `php -d extension=pdo_pgsql artisan lifeos:scheduled-work` from `backend`, or enable the extension in `php.ini` for the automatic scheduler and its child processes.
+
+### Optional Docker database
+
+From the project root, choose a local password and start the optional database. If you already initialized the container’s volume, enter its existing password.
+
+```powershell
+$env:LIFEOS_POSTGRES_PASSWORD = Read-Host 'Local Compose PostgreSQL password'
+docker compose up -d postgres
+```
+
+Set `DB_PORT=5433` and `DB_PASSWORD` to that password in `backend/.env`. The container’s published port is loopback-only. PHP and Vite still run natively.
+
+## Verification
+
+Use a separate database named `lifeos_test` for PHPUnit. Create it with the same PostgreSQL administrator command as above. The test runner migrates that database and isolates test records. Set the PowerShell database environment variables to your local values before running PHPUnit. The following example uses the existing Windows service.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -c "CREATE DATABASE lifeos_test OWNER lifeos;"
+$env:DB_PORT = '5432'
+$env:DB_DATABASE = 'lifeos_test'
+composer lint
+composer test
+Remove-Item Env:DB_PORT, Env:DB_DATABASE
+
+Set-Location ..\frontend
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+For browser tests, leave both development servers running and run these commands from `frontend`. Use a local test installation because the suite creates accounts and records. The suite checks core workflows on desktop and mobile Chromium and measures page width at 320 and 768 pixels.
+
+```powershell
+npx.cmd playwright install chromium
+npm.cmd run e2e
+npm.cmd run test:api
+```
+
+For rollback verification, create a second empty disposable database such as `lifeos_migration_test`. In a dedicated PowerShell window, set `DB_DATABASE` to that database, clear any `DB_URL` override, and set `DB_PORT=5432`. Run `php artisan migrate`, `php artisan migrate:rollback`, and `php artisan migrate` from `backend`. Close that test window before returning to the normal database.
+
+To use an installed Chromium browser on Windows, set `$env:LIFEOS_BROWSER_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'` and run `npm.cmd run e2e`.
+
+## Architecture and scope
+
+- [Data model and architecture](docs/architecture.md)
+- [REST API reference](docs/api.md)
+- [Vercel, Laravel hosting, and managed PostgreSQL](docs/deployment.md)
+- [MVP coverage and known limitations](docs/status.md)

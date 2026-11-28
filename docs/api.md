@@ -1,0 +1,67 @@
+# LifeOS REST API
+
+The API prefix is `/api/v1`. Send `Accept: application/json`. Send `Accept-Language: fr` for French messages. The first-party app uses Sanctum sessions. Initialize a CSRF cookie with `GET /sanctum/csrf-cookie`, include credentials, and send the URL-decoded `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on writes. The browser supplies its origin or referrer. [Laravel Sanctum](https://laravel.com/docs/12.x/sanctum#spa-authentication)
+
+A single record response has a `data` member. Collections return `data` and pagination information. A successful creation returns 201 and deletes return 204. Validation errors use 422 with an `errors` object keyed by field. Resources outside the authenticated owner’s workspace return 404. An unauthenticated request returns 401 and a stale CSRF token returns 419.
+
+## Account and workspace
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/register`, `/auth/login`, `/auth/logout` | Manage the session |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | Request and redeem an email reset token |
+| GET | `/me`, `/me/export` | Current account and private JSON export |
+| PUT | `/me/preferences`, `/me/profile`, `/me/password` | Update preferences, identity, or password |
+| DELETE | `/me` | Delete account and data with current password |
+| GET | `/dashboard`, `/search?q=term` | Dashboard summaries and owner-scoped search |
+| GET | `/notifications` | Paginated inbox |
+| PUT | `/notifications/read`, `/notifications/{id}/read` | Mark all or one as read |
+
+## Personal records
+
+Each resource below exposes `GET /{resource}`, `POST /{resource}`, and `GET`, `PUT`, or `DELETE /{resource}/{id}`. Resource queries support `page` and `limit` up to 100. Named records support `q`. Projects, academic years, and semesters accept partial `PUT` updates and validate the result against the stored dates. Other resources require fields marked required on creation. Omit `tag_ids` to preserve relationships, or send an empty array to clear them.
+
+Relationship selectors can set `options=1` for a compact paginated response. Use `q` to search, `module` to filter categories, `ids` for up to 25 comma-separated selected IDs, and `exclude` to omit one candidate. All lookup results are owner scoped. `GET /journal` accepts `from` and `to` for month navigation. `GET /exams?upcoming=1` returns the earliest open exams first.
+
+| Area | Resources |
+|---|---|
+| Organization | `tasks`, `events`, `projects`, `milestones`, `categories`, `tags` |
+| Finance | `accounts`, `transactions`, `budgets`, `subscriptions`, `savings` |
+| Habits | `habits` |
+| Education | `academic-years`, `semesters`, `professors`, `courses`, `classes`, `assignments`, `exams`, `grades`, `study-sessions` |
+| Goals and journal | `goals`, `goal-milestones`, `journal` |
+
+Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar events accept an ISO 8601 timestamp or a wall-clock datetime paired with an IANA timezone. Money writes use integer minor units. A transfer requires two different accounts with the same currency.
+
+```json
+{
+  "title": "Library groceries",
+  "kind": "expense",
+  "account_id": 1,
+  "amount_minor": 2735,
+  "occurred_on": "2026-11-27"
+}
+```
+
+## Module actions and exports
+
+| Method | Path | Details |
+|---|---|---|
+| GET | `/tasks?view=today` | Also supports all, upcoming, overdue, completed, archived, priority, tag, category, project, course, and goal filters |
+| POST | `/tasks/bulk` | Up to 100 IDs with complete, archive, restore, delete, or move |
+| PUT | `/tasks/order` | Ordered list of up to 100 task IDs |
+| GET | `/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` | Unified calendar for a bounded date range. Supports `source` and title search `q`. Projected task occurrences have `projected: true` and retain their calendar UID when materialized. |
+| GET | `/calendar/ics?from=YYYY-MM-DD&to=YYYY-MM-DD` | ICS download uses the same module, search, and source filtering as the calendar. |
+| GET | `/finance` | Balances, totals by currency, category spending, budget usage, and scheduled expenses |
+| GET, POST | `/finance/csv` | Download or import CSV. Import uses a multipart `file` field |
+| GET | `/habit-summary` | Habit schedule, check-ins, streaks, totals, and heatmap |
+| PUT | `/habits/{id}/completion` | Upsert a scheduled check-in using `date` and `value`. Send null to clear |
+| GET | `/grade-summary` | Weighted averages at the configured grading scale |
+| GET | `/goal-progress/{id}` | Goal progress ordered newest first. Optional `period=week|month|year` covers the last 7, 30, or 365 local dates inclusive of today. Use `page` to navigate the results. Timestamps are ISO 8601. |
+| GET | `/journal/export` | Private journal JSON download |
+| DELETE | `/journal/all` | Delete all journal entries using the current password |
+| GET | `/analytics`, `/analytics/csv` | Report or CSV with `period=week|month|year` and optional anchor `date`. CSV accepts `section=all|productivity|finance|budgets`. |
+
+Finance CSV headers are `date,kind,title,amount,account,destination,category`. Use account titles that uniquely identify each account and finance category names that already exist. Import accepts up to 1,000 rows, applies the same rules as manual entry, and rejects the entire file if a row is invalid. The first successful upload returns `201` with `data.imported` and `data.duplicate: false`. An identical file returns `200` with `data.imported: 0` and `data.duplicate: true`. Transaction records include the source account’s `currency` and the linked account titles.
+
+Analytics CSV uses a single header and section-specific rows. Summary rows contain interval totals, including habit and goal counts. Activity rows contain time-series values, finance rows contain per-currency integer minor units, and budget rows contain each budget and its actual spending.
