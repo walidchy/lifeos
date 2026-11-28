@@ -87,6 +87,7 @@ const factories = {
   grades: () => ({ ...name('Fixture Grade'), course_id: ids.courses, score: 16, maximum: 20 }),
   'study-sessions': () => ({ ...name('Fixture Study'), course_id: ids.courses, minutes: 45, due_on: date }),
   journal: () => ({ ...name('Fixture Journal'), entry_on: date, tag_ids: [ids.tags], description: '**Private test reflection**', mood: 'good' }),
+  notes: () => ({ ...name('Fixture Note'), description: '## Reading', tag_ids: [ids.tags], course_id: ids.courses, project_id: ids.projects, goal_id: ids.goals }),
 };
 const created = [];
 for (const [kind, fields] of Object.entries(factories)) {
@@ -175,6 +176,7 @@ await check('Daily plans and weekly reflections are persisted per account', asyn
   const week = '/planning/week?date=' + date;
   await api(owner, 'PUT', day, plan);
   assert.deepEqual((await api(owner, 'GET', day)).data.entry, plan);
+  await api(outsider, 'PUT', '/me/preferences', { timezone: 'Africa/Casablanca' });
   assert.equal((await api(outsider, 'GET', day)).data.entry.notes, null);
   await api(owner, 'PUT', week, { reflection: 'Start on Monday' });
   assert.equal((await api(owner, 'GET', week)).data.entry.reflection, 'Start on Monday');

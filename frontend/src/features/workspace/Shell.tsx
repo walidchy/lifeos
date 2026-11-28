@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, ClipboardList, Command, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, Wallet, X, CircleCheck, LogOut, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, ClipboardList, Command, FileText, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, Wallet, X, CircleCheck, LogOut, UserRound } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -54,7 +54,7 @@ export function Shell({ user }: { user: User }) {
     { icon: CalendarDays, title: 'New event', module: 'calendar', resource: 'events' },
     { icon: CircleCheck, title: 'New habit', module: 'habits', resource: 'habits' },
     { icon: Wallet, title: 'Add expense', module: 'finance', resource: 'transactions' },
-  ].filter(item => enabled.includes(item.module))
+  ].filter(item => enabled.includes(item.module)).concat({ icon: FileText, title: 'New note', module: 'notes', resource: 'notes' })
   const signOut = async () => {
     try { await api('/auth/logout', 'POST'); cache.clear(); cache.setQueryData(['/me'], null); navigate('/login', { replace: true }) }
     catch (error) { toast.error(errorText(error)) }
@@ -85,7 +85,7 @@ export function Shell({ user }: { user: User }) {
             <Link to="/notifications" className="icon-action bell" aria-label={t('Notifications')}><Bell size={19} /></Link>
             <div className="quick-wrap">
               <Button type="button" onClick={() => setQuick(!quick)} aria-expanded={quick} aria-label={t('Quick create')} className="quick-button"><Plus size={17} /><span>{t('Quick create')}</span><ChevronDown size={14} className="quick-chevron" /></Button>
-              {quick && <><button className="menu-backdrop" type="button" aria-label={t('Close quick create')} onClick={() => setQuick(false)} /><div className="dropdown quick-dropdown">{quickItems.length === 0 ? <Link to="/settings" onClick={() => setQuick(false)}>{t('Enable a module')}</Link> : quickItems.map(item => <button key={item.resource} type="button" onClick={() => openEditor({ resource: item.resource })}><item.icon size={17} /> {t(item.title)}</button>)}</div></>}
+              {quick && <><button className="menu-backdrop" type="button" aria-label={t('Close quick create')} onClick={() => setQuick(false)} /><div className="dropdown quick-dropdown">{quickItems.map(item => <button key={item.resource} type="button" onClick={() => openEditor({ resource: item.resource })}><item.icon size={17} /> {t(item.title)}</button>)}</div></>}
             </div>
           </div>
         </header>

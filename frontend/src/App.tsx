@@ -14,6 +14,7 @@ const Tasks = lazy(() => import('./features/tasks/Tasks').then(module => ({ defa
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
 const Focus = lazy(() => import('./features/focus/Focus').then(module => ({ default: module.Focus })))
 const Planner = lazy(() => import('./features/planning/Planner').then(module => ({ default: module.Planner })))
+const Notes = lazy(() => import('./features/notes/Notes').then(module => ({ default: module.Notes })))
 const Calendar = lazy(() => import('./features/calendar/Calendar').then(module => ({ default: module.Calendar })))
 const Projects = lazy(() => import('./features/projects/Projects').then(module => ({ default: module.Projects })))
 const Project = lazy(() => import('./features/projects/Projects').then(module => ({ default: module.Project })))
@@ -60,6 +61,7 @@ export function App() {
       <Route path="/focus" element={<Focus />} />
       <Route path="/planner" element={<Planner period="day" />} />
       <Route path="/planner/review" element={<Planner period="week" />} />
+      <Route path="/notes" element={<Notes />} />
       <Route path="/tasks" element={modulePage('tasks', <Tasks />)} />
       <Route path="/calendar" element={modulePage('calendar', <Calendar />)} />
       <Route path="/projects" element={modulePage('projects', <Projects />)} />

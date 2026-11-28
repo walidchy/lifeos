@@ -14,10 +14,11 @@ final class Resources
         'semesters' => 'semesters', 'professors' => 'professors', 'courses' => 'courses',
         'classes' => 'class_schedules', 'assignments' => 'assignments', 'exams' => 'exams',
         'grades' => 'grades', 'study-sessions' => 'study_sessions', 'goals' => 'goals',
-        'goal-milestones' => 'goal_milestones', 'journal' => 'journal_entries',
+        'goal-milestones' => 'goal_milestones', 'journal' => 'journal_entries', 'notes' => 'knowledge_notes',
     ];
 
     public const MODULES = ['tasks', 'calendar', 'projects', 'finance', 'habits', 'education', 'goals', 'journal', 'analytics'];
+    public const CATEGORY_MODULES = ['tasks', 'calendar', 'projects', 'finance', 'habits', 'goals', 'notes'];
     public const WIDGETS = ['tasks', 'habits', 'calendar', 'finance', 'projects', 'education', 'goals', 'activity'];
     public const TASK_STATUSES = ['todo', 'in_progress', 'completed', 'cancelled'];
     public const CURRENCIES = ['MAD', 'EUR', 'USD'];
@@ -45,7 +46,7 @@ final class Resources
         $course = ['course_id' => $link('courses', true)];
         $deadline = $named + $course + ['due_on' => $requiredDate, 'due_time' => $time, 'completed' => 'sometimes|boolean', 'remind_minutes' => $reminder];
         return match ($resource) {
-            'categories' => ['name' => ['required', 'string', 'max:80', $unique('name')->where('module', request('module'))], 'module' => 'required|in:tasks,calendar,projects,finance,habits,goals', 'color' => 'sometimes|regex:/^#[a-fA-F0-9]{6}$/'],
+            'categories' => ['name' => ['required', 'string', 'max:80', $unique('name')->where('module', request('module'))], 'module' => 'required|in:'.implode(',', self::CATEGORY_MODULES), 'color' => 'sometimes|regex:/^#[a-fA-F0-9]{6}$/'],
             'tags' => ['name' => ['required', 'string', 'max:80', $unique('name')], 'color' => 'sometimes|regex:/^#[a-fA-F0-9]{6}$/'],
             'tasks' => $named + $due + $tags + [
                 'category_id' => $category('tasks'), 'project_id' => $link('projects'), 'course_id' => $link('courses'),
@@ -107,6 +108,10 @@ final class Resources
             'journal' => $named + $tags + [
                 'entry_on' => ['required', 'date_format:Y-m-d', $unique('entry_on')],
                 'mood' => 'nullable|in:great,good,neutral,low,difficult', 'achievements' => 'nullable|string|max:10000',
+            ],
+            'notes' => $named + $tags + [
+                'category_id' => $category('notes'), 'course_id' => $link('courses'),
+                'project_id' => $link('projects'), 'goal_id' => $link('goals'),
             ],
         };
     }

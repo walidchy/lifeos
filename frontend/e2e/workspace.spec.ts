@@ -217,9 +217,10 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
   await create('study-sessions', { title: 'Exam preparation', course_id: course, due_on: date, minutes: 45 })
   await create('goals', { title: 'LongGoalReference'.repeat(4) })
   await create('journal', { title: 'LongJournalReference'.repeat(4), entry_on: date })
+  await create('notes', { title: 'LongKnowledgeNoteReference'.repeat(4), course_id: course, description: '**Practice reading**' })
   for (const [path, label] of [
     ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'], ['/focus', 'Focus timer'],
-    ['/planner', 'Daily planner'], ['/planner/review', 'Weekly review'],
+    ['/planner', 'Daily planner'], ['/planner/review', 'Weekly review'], ['/notes', 'Knowledge notes'],
     ['/projects', 'Projects'], ['/projects/' + project, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
     ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
     ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
@@ -390,5 +391,33 @@ test('daily plans and weekly reflections reload with real schedule and review re
   await expect(page.getByText('Plan saved.', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('What will you do differently next week?')).toHaveValue('Start reading on Monday.')
+  await expectPageFits(page)
+})
+
+test('knowledge notes save, search, render Markdown and link to a course', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const newCourse = await page.request.post('/api/v1/courses', { headers, data: { title: 'Literature seminar' } })
+  expect(newCourse.status()).toBe(201)
+  const { data: { id: course } } = await newCourse.json()
+  await page.goto('/education/courses')
+  await page.getByRole('link', { name: 'Course notes' }).click()
+  await expect(page).toHaveURL(new RegExp('/notes\\?course_id=' + course + '$'))
+  await page.getByRole('button', { name: 'New note' }).first().click()
+  const editor = page.getByRole('dialog', { name: 'New note' })
+  await editor.getByLabel('Title').fill('Chapter review')
+  await editor.getByLabel('Note (Markdown)').fill('## Narrative structure\n\nA **different viewpoint**.\n\n![Outside image](https://example.test/pixel.png)')
+  await expect(editor.getByLabel('Course', { exact: true })).toHaveValue(String(course))
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect(editor).not.toBeVisible()
+  await page.reload()
+  await page.getByRole('searchbox', { name: 'Search notes' }).fill('different viewpoint')
+  await page.getByRole('button', { name: 'Chapter review', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: 'Chapter review' })
+  await expect(detail.getByRole('heading', { name: 'Narrative structure' })).toBeVisible()
+  await expect(detail.locator('strong')).toHaveText('different viewpoint')
+  await expect(detail.locator('img')).toHaveCount(0)
+  await expect(detail.getByRole('link', { name: 'Literature seminar' })).toHaveAttribute('href', '/education/courses?resource=courses&record=' + course)
   await expectPageFits(page)
 })

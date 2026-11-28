@@ -58,6 +58,8 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | PUT | `/habits/{id}/completion` | Upsert a scheduled check-in using `date` and `value`. Send null to clear |
 | GET | `/grade-summary` | Weighted averages at the configured grading scale |
 | GET | `/goal-progress/{id}` | Goal progress ordered newest first. Optional `period=week|month|year` covers the last 7, 30, or 365 local dates inclusive of today. Use `page` to navigate the results. Timestamps are ISO 8601. |
+| GET, POST | `/notes` | List or create notes. The list supports `q` across title and Markdown, plus `category_id`, `tag_id`, `course_id`, `project_id`, and `goal_id`. |
+| GET, PUT, DELETE | `/notes/{id}` | Read, update, or delete an owned note. Write fields include `title`, `description` as Markdown, `tag_ids`, and optional owned category, course, project, and goal IDs. |
 | GET | `/journal/export` | Private journal JSON download |
 | DELETE | `/journal/all` | Delete all journal entries using the current password |
 | GET | `/analytics`, `/analytics/csv` | Report or CSV with `period=week|month|year` and optional anchor `date`. CSV accepts `section=all|productivity|finance|budgets`. |
@@ -76,3 +78,5 @@ Analytics CSV uses a single header and section-specific rows. Summary rows conta
 Each account can have one running or paused timer. When accessed after its deadline, an elapsed timer is recorded as completed at its original deadline. Breaks and cancelled sessions are excluded from focus totals. Timed study totals on the Focus page are separate from manually logged study sessions.
 
 Planning dates default to today in the account's time zone. Past dates are supported. Planning summaries are calculated from available records and retained completion dates. Planner entries are included in the personal data export.
+
+Categories for knowledge notes use `module=notes`. Note exports include Markdown, category and relationship IDs, and associated tag IDs. The browser renders Markdown with raw HTML and remote images disabled.

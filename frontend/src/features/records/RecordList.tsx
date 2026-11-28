@@ -28,7 +28,7 @@ export function RecordList({ resource, fixed = {}, createDefaults = {}, title, s
   }
   return <section className="panel record-panel">
     <div className="record-toolbar"><h2>{t(title ?? schema.plural)}</h2><div className="heading-actions">
-      {search && <label className="inline-search"><Search size={16} /><input type="search" aria-label={'Search ' + schema.plural.toLowerCase()} placeholder={t('Search') + '…'} value={q} onChange={e => searchChange(e.target.value)} /></label>}
+      {search && <label className="inline-search"><Search size={16} /><input type="search" aria-label={t('Search ' + schema.plural.toLowerCase())} placeholder={t('Search') + '…'} maxLength={120} value={q} onChange={e => searchChange(e.target.value)} /></label>}
       <Button size="sm" onClick={add}><Plus size={16} /> {t('New ' + schema.singular)}</Button>
     </div></div>
     {list.isPending ? <Loading /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : list.data.data.length ? <>

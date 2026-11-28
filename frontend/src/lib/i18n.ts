@@ -203,6 +203,10 @@ const french: Record<string, string> = {
   'Pick a consistent time for the habit you missed most often.': 'Choisissez un horaire régulier pour l’habitude que vous avez le plus souvent manquée.',
   'Set aside one study session for next week.': 'Prévoyez une séance d’étude pour la semaine prochaine.',
   'Use your reflection to choose a priority for next week.': 'Choisissez une priorité pour la semaine prochaine à partir de votre bilan.',
+  'Knowledge notes': 'Carnet de notes',
+  'Capture ideas, reading notes, and material for your courses or projects.': 'Consignez vos idées, vos notes de lecture et vos documents de cours ou de projet.',
+  'Note (Markdown)': 'Note (Markdown)', 'Search notes': 'Rechercher des notes',
+  'Filter by category': 'Filtrer par catégorie', 'Filter by course': 'Filtrer par cours', 'All courses': 'Tous les cours', 'Course notes': 'Notes de cours',
 }
 
 const recordNames: Record<string, [string, string]> = {
@@ -215,7 +219,7 @@ const recordNames: Record<string, [string, string]> = {
   assignment: ['Nouveau devoir', 'le devoir'], exam: ['Nouvel examen', 'l’examen'], grade: ['Nouvelle note', 'la note'],
   'study session': ['Nouvelle séance d’étude', 'la séance d’étude'], goal: ['Nouvel objectif', 'l’objectif'],
   'goal milestone': ['Nouveau jalon d’objectif', 'le jalon d’objectif'], 'journal entry': ['Nouvelle entrée du journal', 'l’entrée du journal'],
-  category: ['Nouvelle catégorie', 'la catégorie'], tag: ['Nouvelle étiquette', 'l’étiquette'],
+  category: ['Nouvelle catégorie', 'la catégorie'], tag: ['Nouvelle étiquette', 'l’étiquette'], note: ['Nouvelle note', 'la note'],
 }
 
 export function translate(language: string, value: string) {

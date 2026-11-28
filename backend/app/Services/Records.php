@@ -13,6 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class Records
 {
+    public const TAG_PIVOTS = [
+        'tasks' => ['task_tag', 'task_id'],
+        'journal_entries' => ['journal_entry_tag', 'journal_entry_id'],
+        'knowledge_notes' => ['knowledge_note_tag', 'knowledge_note_id'],
+    ];
+
     public function query(string $resource, int $user): Builder
     {
         abort_unless(isset(Resources::MAP[$resource]), 404);
@@ -37,11 +43,22 @@ class Records
         $table = $first->getTable();
         $user = $first->user_id;
         $ids = $records->pluck('id');
-        $pivot = $this->pivot($table);
+        $pivot = self::TAG_PIVOTS[$table] ?? null;
         if ($pivot) {
-            $tags = DB::table($pivot[0])->whereIn($pivot[1], $ids)->orderBy('tag_id')->get()->groupBy($pivot[1]);
+            $tags = DB::table($pivot[0])->whereIn($pivot[1], $ids)
+                ->when($table === 'knowledge_notes', fn ($q) => $q->where('user_id', $user))
+                ->orderBy('tag_id')->get()->groupBy($pivot[1]);
             foreach ($records as $record) {
                 $record->setAttribute('tag_ids', isset($tags[$record->id]) ? $tags[$record->id]->pluck('tag_id')->all() : []);
+            }
+        }
+        if ($table === 'knowledge_notes') {
+            foreach (['categories' => 'category', 'courses' => 'course', 'projects' => 'project', 'goals' => 'goal'] as $resource => $link) {
+                $linked = $records->pluck($link.'_id')->filter()->unique()->all();
+                $names = $linked ? $this->query($resource, $user)->whereKey($linked)->pluck($resource === 'categories' ? 'name' : 'title', 'id') : collect();
+                foreach ($records as $record) {
+                    $record->setAttribute($link.'_title', $names->get($record->{$link.'_id'}));
+                }
             }
         }
         if ($table === 'habits') {
@@ -116,12 +133,11 @@ class Records
                     ]], ['habit_id', 'effective_on'], ['start_on', 'frequency', 'weekdays', 'target', 'active']);
                 }
             }
-            $pivot = $this->pivot($record->getTable());
+            $pivot = self::TAG_PIVOTS[$record->getTable()] ?? null;
             if ($pivot && array_key_exists('tag_ids', $input)) {
                 DB::table($pivot[0])->where($pivot[1], $record->id)->delete();
-                foreach ($input['tag_ids'] as $tag) {
-                    DB::table($pivot[0])->insert([$pivot[1] => $record->id, 'tag_id' => $tag]);
-                }
+                $owner = $resource === 'notes' ? ['user_id' => $user] : [];
+                DB::table($pivot[0])->insert(array_map(fn ($tag) => [$pivot[1] => $record->id, 'tag_id' => $tag] + $owner, $input['tag_ids']));
             }
             if ($resource === 'goals' && ($changed || ! $id)) {
                 DB::table('goal_progress')->insert([
@@ -234,17 +250,8 @@ class Records
     {
         DB::table('activity_logs')->insert([
             'user_id' => $user, 'resource' => $resource, 'resource_id' => $record->id,
-            'action' => $action, 'title' => in_array($resource, ['journal', 'transactions', 'accounts'], true) ? null : ($record->title ?? $record->name),
+            'action' => $action, 'title' => in_array($resource, ['journal', 'notes', 'transactions', 'accounts'], true) ? null : ($record->title ?? $record->name),
             'created_at' => now(), 'updated_at' => now(),
         ]);
-    }
-
-    private function pivot(string $table): ?array
-    {
-        return match ($table) {
-            'tasks' => ['task_tag', 'task_id'],
-            'journal_entries' => ['journal_entry_tag', 'journal_entry_id'],
-            default => null,
-        };
     }
 }

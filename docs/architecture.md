@@ -21,6 +21,7 @@ erDiagram
   USER ||--o{ ACADEMIC_YEAR : owns
   USER ||--o{ GOAL : owns
   USER ||--o{ JOURNAL_ENTRY : owns
+  USER ||--o{ KNOWLEDGE_NOTE : owns
   USER ||--o{ FOCUS_SESSION : owns
   USER ||--o{ PLANNER_ENTRY : owns
   USER ||--o{ CATEGORY : defines
@@ -32,6 +33,11 @@ erDiagram
   TASK o|--o{ TASK : contains
   TASK }o--o{ TAG : tagged
   JOURNAL_ENTRY }o--o{ TAG : tagged
+  KNOWLEDGE_NOTE }o--o{ TAG : tagged
+  CATEGORY o|--o{ KNOWLEDGE_NOTE : classifies
+  PROJECT o|--o{ KNOWLEDGE_NOTE : associates
+  GOAL o|--o{ KNOWLEDGE_NOTE : associates
+  COURSE o|--o{ KNOWLEDGE_NOTE : associates
   GOAL ||--o{ GOAL_MILESTONE : contains
   GOAL ||--o{ GOAL_PROGRESS : records
   GOAL o|--o{ TASK : advances

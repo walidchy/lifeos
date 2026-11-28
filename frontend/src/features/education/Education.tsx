@@ -1,5 +1,5 @@
 import { BookOpen, Clock3, GraduationCap } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { Empty, Loading, PageHeading, QueryError } from '../../components/common'
 import { localDay, niceDay, num, str, toDate, useData, useList } from '../../lib/api'
 import { useWorkspace } from '../workspace/context'
@@ -31,7 +31,7 @@ export function Education({ page = '' }: { page?: string }) {
       <RecordList key={page} resource={page} rowContent={row => {
         const day = str(row, 'due_on')
         const bits = [str(row, 'course_title'), day && niceDay(day, locale), row.completed != null ? t(row.completed ? 'Completed' : 'Planned') : '', page === 'exams' && day && !row.completed && countdown(day) >= 0 && countdown(day) + ' ' + t('days to go'), page === 'classes' && t(dayNames[num(row, 'weekday') - 1]) + ' ' + str(row, 'starts_time').slice(0, 5) + '–' + str(row, 'ends_time').slice(0, 5), page === 'grades' && str(row, 'score') + ' / ' + str(row, 'maximum'), row.minutes && row.minutes + ' min', row.location]
-        return <><span className="record-title">{str(row, 'title')}</span><span className="record-meta">{bits.filter(Boolean).join(' · ')}</span>{row.description && <p className="record-note">{String(row.description)}</p>}{Array.isArray(row.links) && <ul className="external-links">{row.links.map(link => <li key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></li>)}</ul>}</>
+        return <><span className="record-title">{str(row, 'title')}</span><span className="record-meta">{bits.filter(Boolean).join(' · ')}</span>{row.description && <p className="record-note">{String(row.description)}</p>}{Array.isArray(row.links) && <ul className="external-links">{row.links.map(link => <li key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></li>)}</ul>}{page === 'courses' && <Link className="text-link" to={'/notes?course_id=' + row.id}>{t('Course notes')}</Link>}</>
       }} />
     </>}
   </>

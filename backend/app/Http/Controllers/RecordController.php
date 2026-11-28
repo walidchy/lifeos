@@ -25,7 +25,7 @@ class RecordController extends Controller
             'tag_id' => 'nullable|integer', 'category_id' => 'nullable|integer', 'priority' => 'nullable|in:low,medium,high,urgent',
             'entry_on' => 'nullable|date_format:Y-m-d',
             'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
-            'module' => 'nullable|in:tasks,calendar,projects,finance,habits,goals',
+            'module' => 'nullable|in:'.implode(',', Resources::CATEGORY_MODULES),
             'options' => 'sometimes|boolean', 'exclude' => 'nullable|integer|min:1',
             'upcoming' => 'sometimes|boolean',
             'ids' => ['nullable', 'string', 'max:524', 'regex:/^[1-9][0-9]{0,17}(,[1-9][0-9]{0,17}){0,24}$/D'],
@@ -42,13 +42,16 @@ class RecordController extends Controller
         if ($resource === 'categories' && isset($filters['module'])) {
             $query->where('module', $filters['module']);
         }
-        if (! empty($filters['q']) && $resource !== 'budgets') {
+        if (isset($filters['q']) && $filters['q'] !== '' && $resource !== 'budgets') {
             $text = '%'.mb_strtolower($filters['q']).'%';
             $column = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
             $query->where(function ($q) use ($column, $text, $resource) {
                 $q->whereRaw("lower($column) like ?", [$text]);
+                if (in_array($resource, ['journal', 'notes'], true)) {
+                    $q->orWhereRaw('lower(description) like ?', [$text]);
+                }
                 if ($resource === 'journal') {
-                    $q->orWhereRaw('lower(description) like ?', [$text])->orWhereRaw('lower(achievements) like ?', [$text]);
+                    $q->orWhereRaw('lower(achievements) like ?', [$text]);
                 }
             });
         }
@@ -69,10 +72,17 @@ class RecordController extends Controller
             }
             $query->orderBy('position');
         }
-        if (isset($filters['tag_id']) && in_array($resource, ['tasks', 'journal'], true)) {
-            $table = $resource === 'tasks' ? 'task_tag' : 'journal_entry_tag';
-            $foreign = $resource === 'tasks' ? 'task_id' : 'journal_entry_id';
+        $pivot = Records::TAG_PIVOTS[Resources::MAP[$resource]] ?? null;
+        if (isset($filters['tag_id']) && $pivot) {
+            [$table, $foreign] = $pivot;
             $query->whereIn('id', DB::table($table)->select($foreign)->where('tag_id', $filters['tag_id']));
+        }
+        if ($resource === 'notes') {
+            foreach (['category_id', 'course_id', 'project_id', 'goal_id'] as $key) {
+                if (isset($filters[$key])) {
+                    $query->where($key, $filters[$key]);
+                }
+            }
         }
         if ($resource === 'journal') {
             $query->when(isset($filters['entry_on']), fn ($q) => $q->where('entry_on', $filters['entry_on']))
