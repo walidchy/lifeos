@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run the hosted browser checks against a directly managed PHP server with raw server diagnostics.
+
 - Make goal-history and scheduler tests independent of the installed timezone database. Cover local midnight, quiet hours, and reminder deduplication in three time zones.
 
 - Suggest up to three relevant tasks for today and highlight weekly cash-flow and monthly budget signals in the review.
