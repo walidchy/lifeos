@@ -10,7 +10,7 @@ import { Modal } from '../../components/ui/dialog'
 import { useWorkspace } from '../workspace/context'
 import { schemas } from '../records/schema'
 
-const sourceTone: Record<string, string> = { events: 'blue', tasks: 'green', exams: 'violet', assignments: 'violet', 'study-sessions': 'violet', habits: 'teal', classes: 'blue', subscriptions: 'amber', milestones: 'green', 'goal-milestones': 'teal' }
+const sourceTone: Record<string, string> = { events: 'blue', tasks: 'green', exams: 'violet', assignments: 'violet', 'study-sessions': 'violet', habits: 'teal', classes: 'blue', subscriptions: 'amber', projects: 'green', milestones: 'green', 'goal-milestones': 'teal' }
 const getMonth = (day: string, offset = 0) => new Date(Date.UTC(toDate(day).getUTCFullYear(), toDate(day).getUTCMonth() + offset, 1, 12)).toISOString().slice(0, 10)
 const emptyItems: CalendarItem[] = []
 

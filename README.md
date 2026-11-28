@@ -76,7 +76,7 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 Open [LifeOS](http://127.0.0.1:5173/) and create your account. Keep using `127.0.0.1` for this session so the configured cookie and origin settings agree.
 
-For recurring tasks, recurring expenses, and in-app reminders, run the scheduler in a third window.
+For recurring tasks, recurring expenses, in-app reminders, and weekly summaries, run the scheduler in a third window.
 
 ```powershell
 Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'

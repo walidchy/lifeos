@@ -41,7 +41,7 @@ class Planning
         $modules = $user->preference?->modules ?? Resources::MODULES;
         $enabled = array_keys(array_filter(Calendar::MODULE_BY_SOURCE, fn ($module) => in_array($module, $modules, true)));
         $today = $this->calendar->events($user, $start, $start->endOfDay(), $enabled);
-        $deadlineSources = array_intersect($enabled, ['tasks', 'exams', 'assignments', 'milestones', 'goal-milestones']);
+        $deadlineSources = array_intersect($enabled, ['tasks', 'exams', 'assignments', 'projects', 'milestones', 'goal-milestones']);
         $upcoming = $this->calendar->events($user, $start->addDay(), $start->addDays(7)->endOfDay(), $deadlineSources);
 
         return [

@@ -7,13 +7,14 @@ use App\Models\User;
 use App\Notifications\WorkspaceReminder;
 use App\Support\Resources;
 use Carbon\CarbonImmutable as Date;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DispatchScheduledWork
 {
-    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance) {}
+    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance, private Planning $planning) {}
 
     public function run(): int
     {
@@ -102,7 +103,7 @@ class DispatchScheduledWork
     private function notify(User $user, Date $now): void
     {
         $modules = $user->preference?->modules ?? Resources::MODULES;
-        $types = ['tasks' => 'tasks', 'exams' => 'education', 'assignments' => 'education', 'events' => 'calendar', 'habits' => 'habits', 'subscriptions' => 'finance', 'goal-milestones' => 'goals'];
+        $types = ['tasks' => 'tasks', 'exams' => 'education', 'assignments' => 'education', 'events' => 'calendar', 'habits' => 'habits', 'projects' => 'projects', 'subscriptions' => 'finance', 'goal-milestones' => 'goals'];
         $sources = array_keys(array_filter($types, fn ($module) => in_array($module, $modules, true)));
         foreach ($this->calendar->events($user, $now->subDay()->startOfDay(), $now->addDays(7)->endOfDay(), $sources) as $event) {
             if ($event['completed']) {
@@ -110,7 +111,7 @@ class DispatchScheduledWork
             }
             $from = Date::parse($event['starts_at'])->setTimezone($now->timezone);
             $minutes = $event['remind_minutes'] ?? match ($event['source']) {
-                'exams', 'assignments', 'subscriptions', 'goal-milestones' => 1440,
+                'exams', 'assignments', 'projects', 'subscriptions', 'goal-milestones' => 1440,
                 default => null,
             };
             if ($minutes === null || $now < $from->subMinutes($minutes) || $now > $from->addDay()) {
@@ -118,22 +119,53 @@ class DispatchScheduledWork
             }
             $legacyKey = $event['source'] === 'tasks' && empty($event['projected']) ? 'event:tasks-'.$event['id'].'@lifeos:'.$event['starts_at'] : null;
             $checkInDay = $event['source'] === 'habits' ? $event['local_date'] : null;
-            $this->deliver($user, 'event:'.$event['uid'].':'.$event['starts_at'], $event['title'], $event['source'], $event['id'], $legacyKey, $checkInDay);
+            $this->deliver($user, 'event:'.$event['uid'].':'.$event['starts_at'], [
+                'title' => $event['title'], 'source' => $event['source'], 'record_id' => $event['id'],
+            ], $legacyKey, $checkInDay);
         }
         if (in_array('finance', $modules, true)) {
             foreach ($this->finance->budgetHistory($user->id, $now->startOfMonth(), $now) as $budget) {
                 foreach ([80, 100] as $threshold) {
                     if ($budget['spent_minor'] * 100 >= $budget['amount_minor'] * $threshold) {
-                        $this->deliver($user, "budget:{$budget['id']}:$threshold", $budget['category']." budget reached $threshold%", 'budgets', $budget['id']);
+                        $this->deliver($user, "budget:{$budget['id']}:$threshold", [
+                            'title' => $budget['category']." budget reached $threshold%", 'source' => 'budgets', 'record_id' => $budget['id'],
+                        ]);
                     }
                 }
             }
         }
+        if ($now->hour >= 9) {
+            $this->weeklyReview($user, $now);
+        }
     }
 
-    private function deliver(User $user, string $key, string $title, string $source, int $id, ?string $legacyKey = null, ?string $checkInDay = null): void
+    private function weeklyReview(User $user, Date $now): void
     {
-        DB::transaction(function () use ($user, $key, $title, $source, $id, $legacyKey, $checkInDay) {
+        $start = $now->startOfWeek(CarbonInterface::MONDAY)->subWeek();
+        $next = $start->addWeek();
+        $key = 'weekly-review:'.$start->toDateString();
+        if (DB::table('reminders')->where(['user_id' => $user->id, 'delivery_key' => $key])->exists()) {
+            return;
+        }
+        $activity = DB::table('activity_logs')->where('user_id', $user->id)->where('created_at', '>=', $start->utc())->where('created_at', '<', $next->utc())->exists()
+            || DB::table('habit_completions')->where('user_id', $user->id)->whereBetween('occurrence_on', [$start->toDateString(), $next->subDay()->toDateString()])->exists()
+            || DB::table('focus_sessions')->where('user_id', $user->id)->where('study', true)->where(fn ($q) => $q
+                ->whereBetween('finished_at', [$start->utc(), $next->subSecond()->utc()])->orWhereBetween('ends_at', [$start->utc(), $next->subSecond()->utc()]))->exists();
+        if ($activity) {
+            $report = $this->planning->week($user, $start, $now->startOfDay());
+            $this->deliver($user, $key, [
+                'title' => 'Weekly review ready', 'source' => 'weekly-review', 'week_start' => $start->toDateString(),
+                'summary' => [
+                    'tasks' => $report['completed_count'], 'habits' => $report['habits_done'],
+                    'logged_study' => $report['study_minutes'], 'timed_study' => $report['timed_study_minutes'],
+                ],
+            ]);
+        }
+    }
+
+    private function deliver(User $user, string $key, array $payload, ?string $legacyKey = null, ?string $checkInDay = null): void
+    {
+        DB::transaction(function () use ($user, $key, $payload, $legacyKey, $checkInDay) {
             if (! DB::table('users')->where('id', $user->id)->lockForUpdate()->first()) {
                 return;
             }
@@ -141,13 +173,12 @@ class DispatchScheduledWork
                 return;
             }
             if ($checkInDay && DB::table('habit_completions')->where([
-                'user_id' => $user->id, 'habit_id' => $id, 'occurrence_on' => $checkInDay, 'met_target' => true,
+                'user_id' => $user->id, 'habit_id' => $payload['record_id'], 'occurrence_on' => $checkInDay, 'met_target' => true,
             ])->exists()) {
                 return;
             }
             $added = DB::table('reminders')->insertOrIgnore(['user_id' => $user->id, 'delivery_key' => $key, 'delivered_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
             if ($added) {
-                $payload = ['title' => $title, 'source' => $source, 'record_id' => $id];
                 $notice = new WorkspaceReminder($payload);
                 $notice->id = (string) Str::uuid();
                 $user->notify($notice);

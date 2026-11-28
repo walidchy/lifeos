@@ -10,7 +10,7 @@ class Calendar
 {
     public const MODULE_BY_SOURCE = [
         'events' => 'calendar', 'tasks' => 'tasks', 'exams' => 'education', 'assignments' => 'education',
-        'milestones' => 'projects', 'goal-milestones' => 'goals', 'study-sessions' => 'education',
+        'projects' => 'projects', 'milestones' => 'projects', 'goal-milestones' => 'goals', 'study-sessions' => 'education',
         'classes' => 'education', 'habits' => 'habits', 'subscriptions' => 'finance',
     ];
 
@@ -36,10 +36,13 @@ class Calendar
                 }
             }
         }
-        foreach (array_intersect(['tasks', 'exams', 'assignments', 'milestones', 'goal-milestones', 'study-sessions'], $sources) as $resource) {
+        foreach (array_intersect(['tasks', 'exams', 'assignments', 'projects', 'milestones', 'goal-milestones', 'study-sessions'], $sources) as $resource) {
             $query = $this->records->query($resource, $user->id)->whereBetween('due_on', [$first, $last]);
             if ($resource === 'tasks') {
                 $query->whereNull('archived_at')->where('status', '!=', 'cancelled');
+            }
+            if ($resource === 'projects') {
+                $query->whereIn('status', ['planned', 'active']);
             }
             foreach ($query->get() as $row) {
                 $event = $this->item($resource, $row, Date::parse($row->due_on.' '.($row->due_time ?? '00:00'), $zone), ! $row->due_time);

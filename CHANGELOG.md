@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add project deadlines to Calendar and Planning and send a direct-link reminder. Send one weekly review summary after local quiet hours when the prior week has activity.
+
 - Add an installable LifeOS app with branded icons, a connection indicator, static-only caching, a private offline fallback, and user-controlled updates.
 
 - Add Windows-compatible PostgreSQL backup and recovery commands with archive checksums and restore verification in a newly created database.

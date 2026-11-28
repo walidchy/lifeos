@@ -222,6 +222,7 @@ const french: Record<string, string> = {
   'A LifeOS update is ready.': 'Une mise à jour de LifeOS est prête.', 'Reload to update': 'Recharger pour mettre à jour',
   'Use your browser menu to install LifeOS.': 'Installez LifeOS depuis le menu de votre navigateur.',
   'Install LifeOS': 'Installer LifeOS', 'Not now': 'Plus tard',
+  'Weekly review ready': 'Votre bilan hebdomadaire est prêt',
 }
 
 const recordNames: Record<string, [string, string]> = {

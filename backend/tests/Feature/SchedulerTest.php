@@ -83,4 +83,42 @@ class SchedulerTest extends TestCase
         $this->assertSame(0, $scheduler->run());
         $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.data.title', 'Partial reading');
     }
+
+    public function test_weekly_reviews_and_project_and_budget_alerts_respect_quiet_hours_and_deduplicate(): void
+    {
+        config(['lifeos.mail_enabled' => false]);
+        $this->travelTo(CarbonImmutable::parse('2026-11-20T14:00:00Z'));
+        $owner = User::factory()->create();
+        $owner->preference()->create([
+            'timezone' => 'Africa/Casablanca', 'quiet_start' => '22:00', 'quiet_end' => '10:00',
+            'reminders_enabled' => true, 'email_notifications' => true,
+        ]);
+        Sanctum::actingAs($owner);
+        $save = fn ($path, $body) => $this->postJson('/api/v1/'.$path, $body)->assertCreated()->json('data.id');
+        $save('tasks', ['title' => 'Finished the outline', 'status' => 'completed']);
+        $project = $save('projects', ['title' => 'Submit proposal', 'due_on' => '2026-11-24', 'status' => 'active']);
+        $save('projects', ['title' => 'Old draft', 'due_on' => '2026-11-24', 'status' => 'completed']);
+        $account = $save('accounts', ['title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD']);
+        $category = $save('categories', ['name' => 'Books', 'module' => 'finance']);
+        $budget = $save('budgets', ['category_id' => $category, 'currency' => 'MAD', 'month_on' => '2026-11-01', 'amount_minor' => 1000]);
+        $save('transactions', ['title' => 'Reader', 'account_id' => $account, 'category_id' => $category, 'kind' => 'expense', 'amount_minor' => 800, 'occurred_on' => '2026-11-21']);
+        $idle = User::factory()->create();
+        $idle->preference()->create(['reminders_enabled' => true]);
+
+        $scheduler = app(DispatchScheduledWork::class);
+        $this->travelTo(CarbonImmutable::parse('2026-11-23T08:30:00Z'));
+        $this->assertSame(0, $scheduler->run());
+        $this->assertDatabaseCount('notifications', 0);
+        $this->travelTo(CarbonImmutable::parse('2026-11-23T09:05:00Z'));
+        $this->assertSame(0, $scheduler->run());
+        $this->assertSame(0, $scheduler->run());
+
+        $notices = collect($this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(3, 'data')->json('data'))->pluck('data')->keyBy('source');
+        $this->assertSame($project, $notices['projects']['record_id']);
+        $this->assertSame($budget, $notices['budgets']['record_id']);
+        $this->assertSame('2026-11-16', $notices['weekly-review']['week_start']);
+        $this->assertSame(1, $notices['weekly-review']['summary']['tasks']);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertSame(0, $idle->notifications()->count());
+    }
 }
