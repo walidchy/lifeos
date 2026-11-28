@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\WorkspaceReminder;
+use App\Services\Habits;
 use App\Services\Records;
 use App\Support\Resources;
 use Carbon\CarbonImmutable;
@@ -32,8 +34,9 @@ if (User::where('email', $email)->exists()) {
 $today = CarbonImmutable::now('Europe/Paris')->startOfDay();
 $date = fn (int $offset = 0) => $today->addDays($offset)->toDateString();
 $records = $app->make(Records::class);
+$checkIns = $app->make(Habits::class);
 
-$connection->transaction(function () use ($records, $email, $password, $today, $date) {
+$connection->transaction(function () use ($records, $checkIns, $email, $password, $today, $date) {
     $user = User::create(['name' => 'Camille Morgan', 'email' => $email, 'password' => $password]);
     $user->preference()->create([
         'language' => 'en', 'timezone' => 'Europe/Paris', 'currency' => 'EUR', 'onboarded' => true,
@@ -70,11 +73,28 @@ $connection->transaction(function () use ($records, $email, $password, $today, $
             'category_id' => in_array($offset, [1, 2], true) ? $food->id : null,
             'occurred_on' => $date(-min($offset, $today->day - 1))]);
     }
-    foreach (['Read for twenty minutes', 'Walk outdoors', 'Write a daily reflection'] as $title) {
-        $record('habits', ['title' => $title, 'kind' => 'boolean', 'start_on' => $date(-12), 'frequency' => 'daily']);
+    foreach ([1, 2, 3, 4, 5] as $month) {
+        $postedOn = $today->startOfMonth()->subMonths($month)->day(12)->toDateString();
+        $record('transactions', ['title' => 'Freelance income', 'kind' => 'income', 'amount_minor' => 85000 + $month * 6700,
+            'account_id' => $account->id, 'occurred_on' => $postedOn]);
+        $record('transactions', ['title' => 'Monthly household expenses', 'kind' => 'expense', 'amount_minor' => 57000 + $month * 3350,
+            'account_id' => $account->id, 'occurred_on' => $postedOn]);
+    }
+    foreach (['Read for twenty minutes' => [0, 1, 2, 4, 5, 7, 8], 'Walk outdoors' => [1, 2, 3, 5, 6, 9], 'Write a daily reflection' => [0, 4, 7, 10]] as $title => $days) {
+        $habit = $record('habits', ['title' => $title, 'kind' => 'boolean', 'start_on' => $date(-12), 'frequency' => 'daily']);
+        foreach ($days as $offset) {
+            $checkIns->completion($user, $habit->id, $date(-$offset), 1);
+        }
     }
     $record('journal', ['title' => 'A slower Saturday', 'entry_on' => $date(), 'mood' => 'good', 'description' => 'Made time for a walk and sketched the next portfolio page.']);
     $record('notes', ['title' => 'Studio critique notes', 'description' => 'Clarify the reading order and make feedback easier to find.', 'course_id' => $course->id]);
+    $finished = CarbonImmutable::now('UTC');
+    DB::table('focus_sessions')->insert([
+        'user_id' => $user->id, 'course_id' => $course->id, 'kind' => 'focus', 'state' => 'completed',
+        'study' => true, 'duration_seconds' => 1500, 'finished_at' => $finished,
+        'created_at' => $finished->subMinutes(25), 'updated_at' => $finished,
+    ]);
+    $user->notify(new WorkspaceReminder(['source' => 'projects', 'record_id' => $project->id, 'title' => 'Review your portfolio deadline']));
     DB::table('planner_entries')->insert([
         'user_id' => $user->id, 'period' => 'day', 'starts_on' => $date(),
         'priorities' => json_encode(['Finish the portfolio case study', 'Prepare the studio critique', 'Make time for a walk'], JSON_THROW_ON_ERROR),
