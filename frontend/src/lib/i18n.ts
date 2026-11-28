@@ -225,6 +225,7 @@ const french: Record<string, string> = {
   'Install LifeOS': 'Installer LifeOS', 'Not now': 'Plus tard',
   'Weekly review ready': 'Votre bilan hebdomadaire est prêt',
   Budget: 'Budget', min: 'min',
+  'Add income': 'Ajouter un revenu', 'Transaction type': 'Type de transaction', 'All types': 'Tous les types',
   'Search accounts': 'Rechercher des comptes', 'Search transactions': 'Rechercher des transactions',
   'Search courses': 'Rechercher des cours', 'Search journal entries': 'Rechercher des entrées du journal',
   'Suggested task priorities': 'Priorités suggérées',

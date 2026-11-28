@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add direct income entry and transaction-type filters. Accept decimal commas in money forms and show an upcoming list per currency without already posted subscription charges.
+
 - Search private note and journal text, subscriptions, accounts, savings goals, milestones, and academic deadlines from the workspace search dialog. Label results in the active language and clear outdated matches while typing.
 
 - Run the hosted browser checks against a directly managed PHP server with raw server diagnostics.
