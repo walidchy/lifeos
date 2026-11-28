@@ -11,7 +11,7 @@ import { label } from '../records/schema'
 import { HabitCheckIn } from './HabitCheckIn'
 
 export function Habits() {
-  const { openEditor, t } = useWorkspace()
+  const { openEditor, t, user } = useWorkspace()
   const [params, setParams] = useSearchParams()
   const [page, setPage] = useState(1)
   const [state, setState] = useState('all')
@@ -31,12 +31,13 @@ export function Habits() {
     {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : list.data.data.length ? <div className="dashboard-grid">{list.data.data.map(habit => {
       const done = habit.today_done
       const check = () => habit.kind === 'numeric' ? setEdit({ habit, date: habit.date }) : void update(habit, habit.date, done ? null : 1)
-      return <section className="panel habit-card" key={habit.id}><div className="panel-heading"><span className="tile-icon violet"><CircleCheck size={18} /></span><div className="habit-title"><h2>{habit.title}</h2><span className="record-meta">{label(String(habit.frequency))} · {label(String(habit.status))}</span></div><div className="row-actions"><button className="icon-action" aria-label={'Edit ' + habit.title} type="button" onClick={() => openEditor({ resource: 'habits', row: habit })}><Edit3 size={16} /></button><button className="icon-action" aria-label={'Delete ' + habit.title} type="button" onClick={() => setRemove(habit)}><Trash2 size={16} /></button></div></div>
+      return <section className="panel habit-card" key={habit.id}><div className="panel-heading"><span className="tile-icon violet"><CircleCheck size={18} /></span><div className="habit-title"><h2>{habit.title}</h2><span className="record-meta">{t(label(String(habit.frequency)))} · {t(label(String(habit.status)))}</span></div><div className="row-actions"><button className="icon-action" aria-label={t('Edit') + ' ' + habit.title} type="button" onClick={() => openEditor({ resource: 'habits', row: habit })}><Edit3 size={16} /></button><button className="icon-action" aria-label={t('Delete') + ' ' + habit.title} type="button" onClick={() => setRemove(habit)}><Trash2 size={16} /></button></div></div>
         <div className="habit-content"><div className="habit-metrics"><span><Flame size={17} /><strong>{habit.current_streak}</strong> {t('Current streak')}</span><span><strong>{habit.best_streak}</strong> {t('Best streak')}</span><span><strong>{habit.week.done}/{habit.week.scheduled}</strong> {t('This week')}</span><span><strong>{habit.month.done}/{habit.month.scheduled}</strong> {t('This month')}</span></div>
           <div className="heatmap" aria-label={t('Last 56 days of habit check-ins')}>{Array.from({ length: 56 }, (_, index) => {
             const date = shiftDay(habit.date, index - 55)
             const value = Number(habit.heatmap[date] ?? 0)
-            return <button type="button" key={date} disabled={!habit.editable_dates.includes(date) && !value} className={habit.completed_dates.includes(date) ? 'hit' : value ? 'partial' : ''} title={niceDay(date) + ' · ' + value} aria-label={niceDay(date) + ' · ' + value} onClick={() => setEdit({ habit, date })} />
+            const description = niceDay(date, user.preference?.language) + ' · ' + value
+            return <button type="button" key={date} disabled={!habit.editable_dates.includes(date) && !value} className={habit.completed_dates.includes(date) ? 'hit' : value ? 'partial' : ''} title={description} aria-label={description} onClick={() => setEdit({ habit, date })} />
           })}</div>
           <div className="habit-actions"><span className="muted small">{habit.kind === 'numeric' ? (habit.today_value ?? 0) + ' / ' + habit.target + ' ' + (habit.unit ?? '') : habit.scheduled_today ? t('Scheduled today') : t('No check-in scheduled today')}</span><Button variant={done ? 'outline' : 'default'} size="sm" disabled={!habit.scheduled_today || working === habit.id} onClick={check}>{done && <Check size={15} />}{habit.kind === 'numeric' ? t('Log value') : done ? t('Undo check-in') : t('Check in')}</Button></div>
         </div>
