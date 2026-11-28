@@ -214,6 +214,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
   await create('events', { title: 'LongEventReference'.repeat(4), starts_at: date + 'T12:00:00', timezone: 'Africa/Casablanca' })
   await create('habits', { title: 'LongHabitReference'.repeat(4), start_on: date, frequency: 'daily' })
   await create('exams', { title: 'LongExamReference'.repeat(4), course_id: course, due_on: date })
+  await create('classes', { title: 'LongTimetableReference'.repeat(4), course_id: course, weekday: new Date(date + 'T12:00:00Z').getUTCDay() || 7, starts_time: '09:00', ends_time: '10:00' })
   await create('study-sessions', { title: 'Exam preparation', course_id: course, due_on: date, minutes: 45 })
   await create('goals', { title: 'LongGoalReference'.repeat(4) })
   await create('journal', { title: 'LongJournalReference'.repeat(4), entry_on: date })
@@ -472,5 +473,39 @@ test('finance reports and downloads the selected month and currency', async ({ p
   for await (const chunk of await download.createReadStream()) csv += chunk.toString()
   expect(csv).toContain('Course notebook')
   expect(csv).not.toContain('Current month ticket')
+  await expectPageFits(page)
+})
+
+test('education renders the timetable and plans exam revision for an owned course', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const { data: { date } } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  const create = async (resource: string, data: object) => {
+    const response = await page.request.post('/api/v1/' + resource, { headers, data })
+    expect(response.status(), resource).toBe(201)
+    return (await response.json()).data.id
+  }
+  const course = await create('courses', { title: 'Chemistry' })
+  await create('classes', { title: 'Kinetics tutorial', course_id: course, weekday: new Date(date + 'T12:00:00Z').getUTCDay() || 7,
+    starts_time: '09:00', ends_time: '10:00', location: 'Room 4' })
+  await create('exams', { title: 'Chemical kinetics exam', course_id: course, due_on: date })
+  await page.goto('/education/classes')
+  const timetable = page.getByRole('region', { name: 'Weekly timetable' })
+  await expect(timetable.getByRole('link', { name: 'Kinetics tutorial' })).toBeVisible()
+  await expect(timetable.getByText('Chemistry · Room 4')).toBeVisible()
+  await timetable.getByRole('button', { name: 'Next week' }).click()
+  await expect(timetable.getByRole('link', { name: 'Kinetics tutorial' })).toBeVisible()
+  await expectPageFits(page)
+
+  await page.getByRole('link', { name: 'Exams', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan revision' }).click()
+  const editor = page.getByRole('dialog', { name: 'New study session' })
+  await expect(editor.getByLabel('Course', { exact: true })).toHaveValue(String(course))
+  await expect(editor.getByLabel('Completed', { exact: true })).not.toBeChecked()
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect(editor).not.toBeVisible()
+  await page.getByRole('link', { name: 'Study planner', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Upcoming study sessions' }).getByRole('link', { name: 'Chemical kinetics exam' })).toBeVisible()
   await expectPageFits(page)
 })

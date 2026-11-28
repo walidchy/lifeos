@@ -2,17 +2,21 @@ import { BookOpen, Clock3, GraduationCap } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { Empty, Loading, PageHeading, QueryError } from '../../components/common'
 import { localDay, niceDay, num, str, toDate, useData, useList } from '../../lib/api'
+import { Button } from '../../components/ui/button'
 import { useWorkspace } from '../workspace/context'
+import { recordPath } from '../workspace/navigation'
 import { RecordList } from '../records/RecordList'
 import { dayNames } from '../records/schema'
+import { Timetable } from './Timetable'
 
 const sections = [['Overview', ''], ['Courses', 'courses'], ['Classes', 'classes'], ['Exams', 'exams'], ['Assignments', 'assignments'], ['Grades', 'grades'], ['Study planner', 'study-sessions'], ['Academic years', 'academic-years'], ['Semesters', 'semesters'], ['Professors', 'professors']]
 type GradeSummary = { average: number | null; scale: number; courses: { id: number; title: string; average: number }[] }
 export function Education({ page = '' }: { page?: string }) {
-  const { user, t } = useWorkspace()
+  const { user, t, openEditor } = useWorkspace()
   const grades = useData<GradeSummary>('/grade-summary', page === '' || page === 'grades')
   const study = useData<{ study_minutes: number; series: { date: string; study_minutes: number }[] }>('/analytics?period=week', page === '' || page === 'study-sessions')
   const exams = useList('/exams?upcoming=1&limit=6', page === '')
+  const planned = useList('/study-sessions?upcoming=1&limit=8', page === 'study-sessions')
   const locale = user.preference?.language ?? 'en'
   const today = localDay(user.preference?.timezone ?? 'UTC')
   const countdown = (date: string) => Math.round((toDate(date).getTime() - toDate(today).getTime()) / 86400000)
@@ -27,11 +31,29 @@ export function Education({ page = '' }: { page?: string }) {
       <section className="panel padded"><h2><BookOpen size={19} /> {t('Upcoming exams')}</h2>{exams.isPending ? <Loading count={2} /> : exams.isError ? <QueryError error={exams.error} retry={() => void exams.refetch()} /> : upcoming.length ? <ul className="dashboard-list">{upcoming.map(row => <li key={row.id}><span className="date-chip">{niceDay(str(row, 'due_on'), locale)}</span><span className="item-title">{str(row, 'title')}</span><span className="pill">{countdown(str(row, 'due_on'))} {t('days')}</span></li>)}</ul> : <Empty title={t('No upcoming exams')} />}</section>
     </div> : <>
       {page === 'grades' && <div className="section-gap">{gradePanel}</div>}
-      {page === 'study-sessions' && <div className="section-gap">{studyPanel}</div>}
+      {page === 'classes' && <Timetable />}
+      {page === 'study-sessions' && <div className="dashboard-grid section-gap">{studyPanel}
+        <section className="panel padded" aria-label={t('Upcoming study sessions')}>
+          <h2>{t('Upcoming study sessions')}</h2>
+          {planned.isPending ? <Loading count={2} /> : planned.isError ? <QueryError error={planned.error} retry={() => void planned.refetch()} /> :
+            planned.data.data.length ? <ul className="dashboard-list">{planned.data.data.map(row => <li key={row.id} className="timetable-row">
+              <div className="item-title"><Link to={recordPath('study-sessions', row.id)}>{str(row, 'title')}</Link><span className="record-meta">{str(row, 'course_title')}</span></div>
+              <span className="muted">{niceDay(str(row, 'due_on'), locale)} · {num(row, 'minutes')} {t('min')}</span>
+            </li>)}</ul> : <Empty title={t('No study sessions planned.')} />}
+        </section>
+      </div>}
       <RecordList key={page} resource={page} rowContent={row => {
         const day = str(row, 'due_on')
         const bits = [str(row, 'course_title'), day && niceDay(day, locale), row.completed != null ? t(row.completed ? 'Completed' : 'Planned') : '', page === 'exams' && day && !row.completed && countdown(day) >= 0 && countdown(day) + ' ' + t('days to go'), page === 'classes' && t(dayNames[num(row, 'weekday') - 1]) + ' ' + str(row, 'starts_time').slice(0, 5) + '–' + str(row, 'ends_time').slice(0, 5), page === 'grades' && str(row, 'score') + ' / ' + str(row, 'maximum'), row.minutes && row.minutes + ' min', row.location]
-        return <><span className="record-title">{str(row, 'title')}</span><span className="record-meta">{bits.filter(Boolean).join(' · ')}</span>{row.description && <p className="record-note">{String(row.description)}</p>}{Array.isArray(row.links) && <ul className="external-links">{row.links.map(link => <li key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></li>)}</ul>}{page === 'courses' && <Link className="text-link" to={'/notes?course_id=' + row.id}>{t('Course notes')}</Link>}</>
+        return <>
+          <span className="record-title">{str(row, 'title')}</span><span className="record-meta">{bits.filter(Boolean).join(' · ')}</span>
+          {row.description && <p className="record-note">{String(row.description)}</p>}
+          {Array.isArray(row.links) && <ul className="external-links">{row.links.map(link => <li key={link}><a href={link} target="_blank" rel="noreferrer">{link}</a></li>)}</ul>}
+          {page === 'courses' && <Link className="text-link" to={'/notes?course_id=' + row.id}>{t('Course notes')}</Link>}
+          {page === 'exams' && !row.completed && day >= today && <Button size="sm" variant="outline" onClick={() => openEditor({
+            resource: 'study-sessions', defaults: { title: str(row, 'title'), course_id: num(row, 'course_id'), completed: false },
+          })}>{t('Plan revision')}</Button>}
+        </>
       }} />
     </>}
   </>

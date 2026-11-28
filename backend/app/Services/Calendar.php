@@ -92,6 +92,8 @@ class Calendar
                         $event = $this->item($resource, $row, Date::parse($date.' '.($time ?? '00:00'), $zone), ! $time, $end, $date);
                         if ($resource === 'habits') {
                             $event['completed'] = $completions->get($row->id)?->get($date) ?? false;
+                        } else {
+                            $event += ['course_title' => $row->course_title, 'location' => $row->location];
                         }
                         $events[] = $event;
                     }

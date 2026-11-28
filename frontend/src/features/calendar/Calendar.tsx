@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { api, errorText, localDay, niceDay, query, saveFile, shiftDay, toDate, useData, type CalendarItem, type Row } from '../../lib/api'
+import { api, errorText, localDay, niceDay, query, saveFile, shiftDay, startOfWeek, toDate, useData, type CalendarItem, type Row } from '../../lib/api'
 import { Confirm, Empty, Loading, PageHeading, QueryError } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
@@ -11,7 +11,6 @@ import { useWorkspace } from '../workspace/context'
 import { schemas } from '../records/schema'
 
 const sourceTone: Record<string, string> = { events: 'blue', tasks: 'green', exams: 'violet', assignments: 'violet', 'study-sessions': 'violet', habits: 'teal', classes: 'blue', subscriptions: 'amber', milestones: 'green', 'goal-milestones': 'teal' }
-const monday = (day: string) => shiftDay(day, -((toDate(day).getUTCDay() + 6) % 7))
 const getMonth = (day: string, offset = 0) => new Date(Date.UTC(toDate(day).getUTCFullYear(), toDate(day).getUTCMonth() + offset, 1, 12)).toISOString().slice(0, 10)
 const emptyItems: CalendarItem[] = []
 
@@ -28,8 +27,8 @@ export function Calendar() {
   const cache = useQueryClient()
   const [params, setParams] = useSearchParams()
   const month = getMonth(selected)
-  const from = mode === 'month' ? monday(month) : mode === 'week' ? monday(selected) : selected
-  const to = mode === 'month' ? shiftDay(monday(shiftDay(getMonth(month, 1), -1)), 6) : mode === 'week' ? shiftDay(from, 6) : selected
+  const from = mode === 'month' ? startOfWeek(month) : mode === 'week' ? startOfWeek(selected) : selected
+  const to = mode === 'month' ? shiftDay(startOfWeek(shiftDay(getMonth(month, 1), -1)), 6) : mode === 'week' ? shiftDay(from, 6) : selected
   const q = params.get('q') ?? ''
   const source = params.get('source') ?? undefined
   const range = { from, to, q, source }

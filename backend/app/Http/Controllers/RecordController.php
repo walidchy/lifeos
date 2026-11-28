@@ -103,7 +103,7 @@ class RecordController extends Controller
         if (in_array($resource, ['milestones', 'goal-milestones'], true)) {
             $query->orderByRaw('case when due_on is null then 1 else 0 end')->orderBy('due_on');
         }
-        if ($resource === 'exams' && ! empty($filters['upcoming'])) {
+        if (in_array($resource, ['exams', 'study-sessions'], true) && ! empty($filters['upcoming'])) {
             $query->where('completed', false)->where('due_on', '>=', now($user->preference?->timezone ?? 'UTC')->toDateString())->orderBy('due_on');
         }
         $columns = match ($resource) {

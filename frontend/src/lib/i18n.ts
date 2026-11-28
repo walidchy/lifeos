@@ -215,6 +215,9 @@ const french: Record<string, string> = {
   'Income and expenses over six months': 'Revenus et dépenses sur six mois', 'Spending change from previous month': 'Écart de dépenses par rapport au mois précédent',
   'No expenses in this report month': 'Aucune dépense pour ce mois', 'Near budget limit': 'Limite du budget proche',
   'Budget limit reached': 'Limite du budget atteinte', 'Over budget': 'Budget dépassé',
+  'Weekly timetable': 'Emploi du temps hebdomadaire', 'Previous week': 'Semaine précédente', 'Next week': 'Semaine suivante',
+  'No classes in this week.': 'Aucun cours cette semaine.', 'Plan revision': 'Planifier une révision',
+  'Upcoming study sessions': 'Prochaines séances d’étude', 'No study sessions planned.': 'Aucune séance d’étude prévue.',
 }
 
 const recordNames: Record<string, [string, string]> = {

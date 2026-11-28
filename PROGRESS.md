@@ -6,13 +6,13 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 40 tests, 857 assertions passed, including the monthly finance ledger and calendar import regressions |
+| Laravel | 41 tests, 879 assertions passed, including the upcoming study queue, finance ledger and calendar import regressions |
 | Live REST API | 60 checks passed across 25 generic resources at the calendar checkpoint. A monthly report check has been added for the next run. |
 | Frontend components | 3 tests passed |
-| Desktop and mobile Chromium | The planner suite passed 17 tests and skipped one desktop duplicate by design. The Notes layout and workflow checks passed at all seven widths. Calendar import and finance reporting workflows passed on both browser projects. |
+| Desktop and mobile Chromium | The planner suite passed 17 tests and skipped one desktop duplicate by design. The Notes layout and workflow checks passed at all seven widths. Calendar import, finance reporting, timetable, and revision creation passed on both browser projects. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
 | Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
-| Lint, type check, build | Passed. PHP syntax checked 81 files. The build reported Zod annotation warnings and a 507 kB entry chunk before gzip. |
+| Lint, type check, build | Passed. PHP syntax checked 82 files. The build reported Zod annotation warnings and a 508 kB entry chunk before gzip. |
 | Dependency audits | Composer and npm reported zero known advisories in the locked dependencies. |
 
 The regression inventory and list of reliability-pass files are in [docs/status.md](docs/status.md). Database tests used disposable databases. The native development service was checked for readiness.
@@ -27,7 +27,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Improve the education timetable and revision workflows. Test them with stored courses, class times and upcoming exams.
+1. Add Windows PostgreSQL backup and verify a restore into a new disposable database.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 3. Implement and verify backup/restore against disposable PostgreSQL, then add a PWA with static-only caching.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
@@ -41,7 +41,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 3 · UI and accessibility | Both browser projects passed the production layout matrix after fixing long habit names. Covered public and populated workspace routes at 320, 375, 390, 430, 768, 1024 and 1440 px. |
 | 4 · Productivity | Focus controls, history, and study totals passed. Daily planning and weekly review passed desktop and mobile save/reload tests. The review lists up to 12 recent completed tasks, missed task deadlines, and goal updates while retaining full task counts. Knowledge notes passed creation, Markdown rendering, search and course links on desktop and mobile. Calendar imports preserve timed and all-day events, skip repeated UIDs, and reject unsupported recurrence atomically. Both calendar import browser tests passed. |
 | 5 · Finance | Monthly selection, six-month per-currency trends, budget limit indicators and selected-month ledger export passed backend and desktop/mobile workflows. Account balances, savings, and upcoming payments remain current. Scheduled budget notifications are tracked under Phase 9. |
-| 6 · Education | Course notes now open directly from Education. Next are a week view and revision scheduling from exams. |
+| 6 · Education | Course notes link to linked notes. The weekly timetable shows semester-bounded classes and their rooms. Upcoming exams can prefill an incomplete study session, which appears in the study queue until marked complete. Both browser projects and the backend scheduling regressions passed. |
 | 7–8 · Recovery and PWA | Verify a Windows backup/restore round trip on disposable PostgreSQL. Verify installation, static-only caching and offline behavior in a separate build. |
 | 9–14 · Automation, engineering and localization | Extend reminders, profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |
