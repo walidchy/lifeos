@@ -1,4 +1,8 @@
 const french: Record<string, string> = {
+  'Sort records': 'Trier les éléments', 'Default order': 'Ordre par défaut', 'Newest first': 'Plus récents', 'Oldest first': 'Plus anciens', 'Name A–Z': 'Nom de A à Z',
+  'Permanently remove “{name}” and any records that depend on it?': 'Supprimer définitivement « {name} » et les éléments qui en dépendent ?',
+  'Discard changes?': 'Abandonner les modifications ?', 'Discard changes': 'Abandonner les modifications',
+  'You have unsaved changes in this form.': 'Ce formulaire contient des modifications non enregistrées.', 'Keep editing': 'Continuer la modification',
   'Setup progress': 'Progression de la configuration', Details: 'Coordonnées', Modules: 'Modules', Continue: 'Continuer', Back: 'Retour',
   'Choose your modules': 'Choisissez vos modules',
   'Keep the tools you want to see. You can change them later in Settings.': 'Gardez les outils qui vous intéressent. Vous pourrez les modifier dans les paramètres.',

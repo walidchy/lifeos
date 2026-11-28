@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { Confirm } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import { api, ApiError, errorText, localDay, type Row } from '../../lib/api'
@@ -50,6 +51,7 @@ export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close
   const queryClient = useQueryClient()
   const [failure, setFailure] = useState('')
   const [addingAccount, setAddingAccount] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const defaults = Object.fromEntries(fields.map(field => {
     if (spec.row && Object.hasOwn(spec.row, field.key)) return [field.key, toInput(field, spec.row[field.key], zone)]
     const value = spec.defaults?.[field.key]
@@ -76,13 +78,13 @@ export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close
   }), [fields, t])
   const form = useForm<Values>({ defaultValues: defaults, resolver: zodResolver(rules) })
   const values = form.watch()
-  const tagsChanged = form.formState.dirtyFields.tag_ids
+  const { dirtyFields, isDirty, isSubmitting } = form.formState
   const submit = form.handleSubmit(async data => {
     setFailure('')
     const body: Record<string, unknown> = {}
     for (const field of fields) {
       if (field.when && data[field.when[0]] !== field.when[1]) continue
-      if (field.type === 'tags' && spec.row && !tagsChanged) continue
+      if (field.type === 'tags' && spec.row && !dirtyFields.tag_ids) continue
       const value = data[field.key]
       if (value === '') { body[field.key] = null; continue }
       body[field.key] = field.type === 'money' ? minorUnits(String(value))
@@ -102,17 +104,24 @@ export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close
       setFailure(errorText(error))
     }
   })
-  return <><Modal title={t((spec.row ? 'Edit' : 'New') + ' ' + schema.singular)} open onClose={close}>
+
+  function requestClose() {
+    if (isSubmitting) return
+    if (isDirty) setConfirmDiscard(true)
+    else close()
+  }
+
+  return <><Modal title={t((spec.row ? 'Edit' : 'New') + ' ' + schema.singular)} open drawer={spec.resource !== 'accounts' && fields.length > 4} onClose={requestClose}>
     <form className="editor-form" onSubmit={submit}>
       <div className="form-grid">
         {fields.filter(field => !field.when || values[field.when[0]] === field.when[1]).map(field => <EditorField key={field.key} field={field} control={form.control} resource={spec.resource} exclude={spec.row?.id} existing={Boolean(spec.row)} onAddAccount={field.key === 'account_id' ? () => setAddingAccount(true) : undefined} />)}
       </div>
       {failure && <p role="alert" className="form-error">{failure}</p>}
-      <div className="form-footer"><Button type="button" variant="outline" onClick={close}>{t('Cancel')}</Button><Button disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? t('Saving…') : t('Save')}</Button></div>
+      <div className="form-footer"><Button type="button" variant="outline" disabled={isSubmitting} onClick={requestClose}>{t('Cancel')}</Button><Button disabled={isSubmitting}>{isSubmitting ? t('Saving…') : t('Save')}</Button></div>
     </form>
   </Modal>{addingAccount && <RecordEditor spec={{ resource: 'accounts' }} close={() => setAddingAccount(false)} onSaved={account => {
     form.setValue('account_id', String(account.id), { shouldDirty: true, shouldValidate: true })
-  }} />}</>
+  }} />}{confirmDiscard && <Confirm title={t('Discard changes?')} description={t('You have unsaved changes in this form.')} cancelLabel="Keep editing" confirmLabel="Discard changes" close={() => setConfirmDiscard(false)} action={async () => close()} />}</>
 }
 
 function EditorField({ field, control, resource, exclude, existing, onAddAccount }: { field: Field; control: Control<Values>; resource: string; exclude?: number; existing: boolean; onAddAccount?: () => void }) {

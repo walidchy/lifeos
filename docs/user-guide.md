@@ -11,7 +11,7 @@ Open [LifeOS](http://127.0.0.1:5173/) after starting the local services. The [Wi
 
 ## Work with lists and forms
 
-Select **New** to add a record. Select its title where available, or the pencil icon, to view or edit it. The trash icon asks you to confirm deletion. Most lists offer search and pagination. Searchable relationship fields have a **Search options** control for searching or paging through records before selecting one. Keep the form open if a validation message appears, correct the highlighted fields, and save again.
+Select **New** to add a record. Select its title where available, or the pencil icon, to view or edit it. The trash icon asks you to confirm deletion. Shared record lists offer sorting, search, and pagination. Searchable relationship fields have a **Search options** control for searching or paging through records before selecting one. If you close a modified form, choose **Keep editing** to return to your draft or **Discard changes** to leave. Keep the form open if a validation message appears, correct the highlighted fields, and save again.
 
 ## Plan and focus
 

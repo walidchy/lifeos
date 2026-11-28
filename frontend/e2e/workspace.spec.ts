@@ -72,6 +72,36 @@ test('onboarding preserves details and the command palette creates and finds a n
   await expect(editor.getByLabel('Title')).toHaveValue('Field research')
 })
 
+test('record editors protect drafts and generic lists sort owned records', async ({ page }) => {
+  await register(page)
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: 'New task', exact: true }).first().click()
+  const editor = page.getByRole('dialog', { name: 'New task' })
+  await expect(editor).toHaveClass(/record-editor/)
+  await editor.getByLabel('Title').fill('Draft changes')
+  await editor.getByRole('button', { name: 'Cancel' }).click()
+  const discard = page.getByRole('dialog', { name: 'Discard changes?' })
+  await discard.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(editor.getByLabel('Title')).toHaveValue('Draft changes')
+  await editor.getByRole('button', { name: 'Cancel' }).click()
+  await discard.getByRole('button', { name: 'Discard changes', exact: true }).click()
+  await expect(editor).toHaveCount(0)
+  await expect(page.getByText('Draft changes', { exact: true })).toHaveCount(0)
+
+  const headers = await workspaceHeaders(page)
+  for (const name of ['Zulu', 'alpha', 'Bravo']) {
+    expect((await page.request.post('/api/v1/tags', { headers, data: { name } })).status()).toBe(201)
+  }
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Tags', exact: true }).click()
+  await page.getByLabel('Sort records').selectOption('name')
+  await expect(page.locator('.record-title')).toHaveText(['alpha', 'Bravo', 'Zulu'])
+  await page.getByLabel('Sort records').selectOption('oldest')
+  await expect(page.locator('.record-title')).toHaveText(['Zulu', 'alpha', 'Bravo'])
+  await page.getByRole('button', { name: 'Delete Bravo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Delete tag?' })).toContainText('Bravo')
+})
+
 test('registration, tasks, events, finance and habits update the real dashboard', async ({ page }, info) => {
   test.setTimeout(180_000)
   await page.goto('/tasks')
