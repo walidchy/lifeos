@@ -1,4 +1,4 @@
-import { Activity, CalendarDays, CalendarRange, CircleCheck, ClipboardList, FolderKanban, GraduationCap, LayoutDashboard, NotebookPen, Settings, Target, Timer, Wallet, type LucideIcon } from 'lucide-react'
+import { Activity, CalendarDays, CalendarRange, CircleCheck, ClipboardList, FileText, FolderKanban, GraduationCap, LayoutDashboard, NotebookPen, Settings, Target, Timer, Wallet, type LucideIcon } from 'lucide-react'
 
 export type NavItem = { key: string; label: string; to: string; icon: LucideIcon; description: string }
 export const nav: NavItem[] = [
@@ -7,6 +7,7 @@ export const nav: NavItem[] = [
   { key: 'calendar', label: 'Calendar', to: '/calendar', icon: CalendarDays, description: 'See what’s on your schedule' },
   { key: 'focus', label: 'Focus timer', to: '/focus', icon: Timer, description: 'Make time for one task at a time.' },
   { key: 'planner', label: 'Daily planner', to: '/planner', icon: CalendarRange, description: 'Put your priorities, schedule, and notes in one place.' },
+  { key: 'notes', label: 'Knowledge notes', to: '/notes', icon: FileText, description: 'Capture ideas, reading notes, and material for your courses or projects.' },
   { key: 'projects', label: 'Projects', to: '/projects', icon: FolderKanban, description: 'Move your projects forward' },
   { key: 'finance', label: 'Finance', to: '/finance', icon: Wallet, description: 'Keep track of where your money goes' },
   { key: 'habits', label: 'Habits', to: '/habits', icon: CircleCheck, description: 'Build routines that stick' },
@@ -16,7 +17,7 @@ export const nav: NavItem[] = [
   { key: 'analytics', label: 'Analytics', to: '/analytics', icon: Activity, description: 'Review your progress over time' },
 ]
 export const settings = { key: 'settings', label: 'Settings', to: '/settings', icon: Settings, description: 'Make LifeOS work for you' }
-export const moduleKeys = nav.filter(item => !['dashboard', 'focus', 'planner'].includes(item.key)).map(item => item.key)
+export const moduleKeys = nav.filter(item => !['dashboard', 'focus', 'planner', 'notes'].includes(item.key)).map(item => item.key)
 export const widgetLabels: Record<string, string> = { tasks: 'Today’s tasks', habits: 'Habit check-in', calendar: 'Upcoming events', finance: 'Monthly finances', projects: 'Active projects', education: 'Academic deadlines', goals: 'Long-term goals', activity: 'Recent activity' }
 export const searchLinks: Record<string, string> = { tasks: '/tasks', events: '/calendar', projects: '/projects', transactions: '/finance/transactions', habits: '/habits', courses: '/education/courses', goals: '/goals', journal: '/journal', exams: '/education/exams', assignments: '/education/assignments', subscriptions: '/finance/subscriptions', budgets: '/finance/budgets', 'goal-milestones': '/goals', milestones: '/projects', classes: '/education/classes', 'study-sessions': '/education/study-sessions' }
 

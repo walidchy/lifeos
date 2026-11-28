@@ -48,6 +48,7 @@ class RecordSecurityTest extends TestCase
             'grades' => function () use (&$ids) { return ['course_id' => $ids['courses'], 'score' => 15, 'maximum' => 20]; },
             'study-sessions' => function () use (&$ids, $day) { return $day + ['course_id' => $ids['courses'], 'minutes' => 30]; },
             'journal' => fn () => ['entry_on' => '2026-05-01'],
+            'notes' => function () use (&$ids) { return ['course_id' => $ids['courses'], 'tag_ids' => [$ids['tags']]]; },
         ];
         $this->assertEqualsCanonicalizing(array_keys(Resources::MAP), array_keys($resources));
         foreach ($resources as $resource => $fields) {
