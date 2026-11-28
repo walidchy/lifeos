@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+const origin = process.env.LIFEOS_E2E_URL ?? 'http://127.0.0.1:5173';
+class Client {
+  cookies = new Map();
+  async request(path, method = 'GET', data, csrf = true) {
+    const headers = { Accept: 'application/json', Origin: origin };
+    if (this.cookies.size) headers.Cookie = [...this.cookies].map(([name, value]) => name + '=' + value).join('; ');
+    if (csrf && this.cookies.has('XSRF-TOKEN')) headers['X-XSRF-TOKEN'] = decodeURIComponent(this.cookies.get('XSRF-TOKEN'));
+    if (data !== undefined && !(data instanceof FormData)) headers['Content-Type'] = 'application/json';
+    const body = data === undefined || data instanceof FormData ? data : JSON.stringify(data);
+    const res = await fetch(origin + path, { method, headers, body, signal: AbortSignal.timeout(45000) });
+    for (const header of res.headers.getSetCookie()) {
+      const pair = header.split(';')[0];
+      const at = pair.indexOf('=');
+      this.cookies.set(pair.slice(0, at), pair.slice(at + 1));
+    }
+    const raw = await res.text();
+    let value = raw;
+    if (raw && res.headers.get('content-type')?.includes('json')) {
+      try { value = JSON.parse(raw); }
+      catch { throw new Error(method + ' ' + path + ' returned malformed JSON. Check PHP startup errors and upload_tmp_dir.'); }
+    }
+    return { status: res.status, value };
+  }
+}
+const checks = [];
+async function check(label, fn) {
+  try { await fn(); checks.push({ label, pass: true }); }
+  catch (error) { checks.push({ label, pass: false, reason: error.message }); }
+}
+async function api(client, method, path, data, expected = 200, csrf = true) {
+  const { status, value } = await client.request('/api/v1' + path, method, data, csrf);
+  assert.equal(status, expected, method + ' ' + path + (value?.message ? ' ' + value.message : ''));
+  return value;
+}
+const owner = new Client();
+const outsider = new Client();
+const anon = new Client();
+const password = 'fixture-password-20';
+const email = 'fixture-' + randomUUID() + '@example.test';
+await check('Anonymous API rejection and CSRF on signup', async () => {
+  await api(anon, 'GET', '/me', undefined, 401);
+  assert.equal((await owner.request('/sanctum/csrf-cookie')).status, 204);
+  await api(owner, 'POST', '/auth/register', { name: 'Review Owner', email, password }, 419, false);
+  await api(owner, 'POST', '/auth/register', { name: 'Review Owner', email, password }, 201);
+  assert.equal((await outsider.request('/sanctum/csrf-cookie')).status, 204);
+  await api(outsider, 'POST', '/auth/register', { name: 'Review Second Owner', email: 'fixture-' + randomUUID() + '@example.test', password }, 201);
+});
+await check('Local mail-disabled contract and persisted settings', async () => {
+  const pref = await api(owner, 'PUT', '/me/preferences', { timezone: 'Africa/Casablanca', currency: 'MAD', preferred_name: 'Review', language: 'fr', onboarded: true });
+  assert.equal(pref.data.preference.language, 'fr');
+  const me = await api(owner, 'GET', '/me');
+  assert.equal(me.data.preference.timezone, 'Africa/Casablanca');
+  await api(owner, 'POST', '/auth/forgot-password', { email }, 503);
+});
+const dateAtOwner = (await api(owner, 'GET', '/dashboard')).data.date;
+const date = dateAtOwner;
+const month = date.slice(0, 7) + '-01';
+const ids = {};
+const data = {};
+const name = title => ({ title });
+const dates = { start_on: '2026-09-01', due_on: '2026-10-31' };
+const factories = {
+  categories: () => ({ name: 'Review finance category', module: 'finance', color: '#287555' }),
+  tags: () => ({ name: 'Fixture tag' }),
+  projects: () => ({ ...name('Fixture Project'), ...dates }),
+  goals: () => ({ ...name('Fixture Goal'), target: '100.00', progress: '15.00' }),
+  'academic-years': () => ({ ...name('Fixture Year'), start_on: '2026-09-01', due_on: '2027-08-31' }),
+  semesters: () => ({ ...name('Fixture Semester'), academic_year_id: ids['academic-years'], ...dates }),
+  professors: () => ({ ...name('Fixture Professor'), email: 'professor@example.test' }),
+  courses: () => ({ ...name('Fixture Course'), semester_id: ids.semesters, professor_id: ids.professors, weight: 2 }),
+  accounts: () => ({ ...name('Fixture Account'), kind: 'cash', currency: 'MAD', opening_minor: 100 }),
+  tasks: () => ({ ...name('Fixture Task'), due_on: dateAtOwner, project_id: ids.projects, goal_id: ids.goals, course_id: ids.courses, tag_ids: [ids.tags] }),
+  events: () => ({ ...name('Fixture Event'), starts_at: date + 'T09:00', ends_at: date + 'T10:00', timezone: 'Africa/Casablanca' }),
+  milestones: () => ({ ...name('Fixture Milestone'), project_id: ids.projects, due_on: date }),
+  'goal-milestones': () => ({ ...name('Fixture Goal Milestone'), goal_id: ids.goals, due_on: date }),
+  transactions: () => ({ ...name('Fixture Expense'), account_id: ids.accounts, category_id: ids.categories, kind: 'expense', amount_minor: 257, occurred_on: date }),
+  budgets: () => ({ category_id: ids.categories, currency: 'MAD', month_on: month, amount_minor: 1000 }),
+  subscriptions: () => ({ ...name('Fixture Subscription'), account_id: ids.accounts, category_id: ids.categories, amount_minor: 257, due_on: date, recurrence: 'monthly' }),
+  savings: () => ({ ...name('Fixture Savings'), currency: 'MAD', target_minor: 1000, saved_minor: 600 }),
+  habits: () => ({ ...name('Fixture Habit'), start_on: date, frequency: 'daily', goal_id: ids.goals }),
+  classes: () => ({ ...name('Fixture Class'), course_id: ids.courses, weekday: 1, starts_time: '09:00', ends_time: '10:00' }),
+  assignments: () => ({ ...name('Fixture Assignment'), course_id: ids.courses, due_on: date }),
+  exams: () => ({ ...name('Fixture Exam'), course_id: ids.courses, due_on: date }),
+  grades: () => ({ ...name('Fixture Grade'), course_id: ids.courses, score: 16, maximum: 20 }),
+  'study-sessions': () => ({ ...name('Fixture Study'), course_id: ids.courses, minutes: 45, due_on: date }),
+  journal: () => ({ ...name('Fixture Journal'), entry_on: date, tag_ids: [ids.tags], description: '**Private test reflection**', mood: 'good' }),
+};
+const created = [];
+for (const [kind, fields] of Object.entries(factories)) {
+  await check(kind + ' create, list, read, edit', async () => {
+    const body = fields();
+    const path = '/' + kind;
+    const row = (await api(owner, 'POST', path, body, 201)).data;
+    ids[kind] = row.id;
+    created.push(kind);
+    const listed = await api(owner, 'GET', path);
+    assert(listed.data.some(item => item.id === row.id), 'Created record appears in list');
+    assert.equal((await api(owner, 'GET', path + '/' + row.id)).data.id, row.id);
+    const key = 'name' in body ? 'name' : 'title' in body ? 'title' : 'amount_minor';
+    data[kind] = { ...body, [key]: typeof body[key] === 'number' ? body[key] + 1 : body[key] + ' edited' };
+    assert.equal((await api(owner, 'PUT', path + '/' + row.id, data[kind])).data[key], data[kind][key]);
+  });
+}
+await check('Each private resource rejects another owner', async () => {
+  for (const kind of created) {
+    const path = '/' + kind + '/' + ids[kind];
+    await api(outsider, 'GET', path, undefined, 404);
+    await api(outsider, 'PUT', path, data[kind], 404);
+    await api(outsider, 'DELETE', path, undefined, 404);
+  }
+  await api(outsider, 'POST', '/tasks', { title: 'Fixture forbidden relation', project_id: ids.projects }, 422);
+});
+await check('Database dashboard, finance, budget, grade, habit and exports', async () => {
+  const dashboard = (await api(owner, 'GET', '/dashboard')).data;
+  assert(dashboard.tasks.some(row => row.id === ids.tasks));
+  const summary = (await api(owner, 'GET', '/finance')).data;
+  assert.equal(summary.monthly.MAD.expense, 257);
+  assert.equal(summary.budgets[0].spent_minor, 257);
+  assert.equal(Number(summary.savings.MAD), 600);
+  assert.equal((await api(owner, 'GET', '/grade-summary')).data.average, 16);
+  await api(owner, 'PUT', '/habits/' + ids.habits + '/completion', { date: dateAtOwner, value: 1 });
+  assert.equal((await api(owner, 'GET', '/dashboard')).data.habits_done, 1);
+  assert.match(await api(owner, 'GET', '/calendar/ics?from=' + date + '&to=' + date), /BEGIN:VCALENDAR/);
+  assert.match(await api(owner, 'GET', '/finance/csv'), /Fixture Expense/);
+  assert.match(await api(owner, 'GET', '/analytics/csv'), /study_minutes/);
+  assert.equal((await api(owner, 'GET', '/journal/export')).length, 1);
+  const exported = await api(owner, 'GET', '/me/export');
+  assert.equal(exported.account.password, undefined);
+  assert.equal(exported.journal.length, 1);
+});
+await check('Previously reproduced dashboard, semester, project and analytics issues', async () => {
+  const onDash = (await api(owner, 'GET', '/dashboard')).data.tasks.find(row => row.id === ids.tasks);
+  assert.deepEqual(onDash.tag_ids, [ids.tags]);
+  const afterTerm = (await api(owner, 'GET', '/calendar?from=2026-11-30&to=2026-11-30')).data;
+  assert(!afterTerm.some(event => event.source === 'classes' && event.id === ids.classes));
+  await api(owner, 'PUT', '/projects/' + ids.projects, { start_on: '2026-11-30' }, 422);
+  await api(owner, 'PUT', '/semesters/' + ids.semesters, { due_on: '2027-09-01' }, 422);
+  const report = (await api(owner, 'GET', '/analytics?period=month&date=' + date)).data;
+  assert.equal(report.habits_done, 1);
+  const csv = await api(owner, 'GET', '/analytics/csv?period=month&date=' + date);
+  assert(csv.split('\n')[0].includes('habits_done'));
+  assert(csv.includes('budget,' + month));
+});
+await check('Identical CSV imports are idempotent', async () => {
+  const file = new Blob(['date,kind,title,amount,account,destination,category\n' + date + ',expense,Ticket,1.23,' + data.accounts.title + ',,\n'], { type: 'text/csv' });
+  function upload(name) {
+    const form = new FormData();
+    form.append('file', file, name);
+    return form;
+  }
+  assert.equal((await api(owner, 'POST', '/finance/csv', upload('original.csv'), 201)).data.imported, 1);
+  assert.deepEqual((await api(owner, 'POST', '/finance/csv', upload('renamed.csv'))).data, { imported: 0, duplicate: true });
+  const rows = (await api(owner, 'GET', '/transactions?q=Ticket')).data;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].currency, 'MAD');
+  assert.equal(rows[0].amount_minor, 123);
+  await api(owner, 'DELETE', '/transactions/' + rows[0].id, undefined, 204);
+});
+for (const kind of [...created].reverse()) {
+  await check(kind + ' delete', async () => {
+    const path = '/' + kind + '/' + ids[kind];
+    await api(owner, 'DELETE', path, undefined, 204);
+    await api(owner, 'GET', path, undefined, 404);
+  });
+}
+await check('Profile, password, and session lifecycle', async () => {
+  const next = 'fixture-password-after-change';
+  const otherSession = new Client();
+  await otherSession.request('/sanctum/csrf-cookie');
+  await api(otherSession, 'POST', '/auth/login', { email, password });
+  const profile = await api(owner, 'PUT', '/me/profile', { name: 'Review Owner Updated', email });
+  assert.equal(profile.data.name, 'Review Owner Updated');
+  await api(owner, 'PUT', '/me/password', { current_password: password, password: next, password_confirmation: next }, 204);
+  await api(otherSession, 'GET', '/me', undefined, 401);
+  await api(owner, 'POST', '/auth/logout', undefined, 204);
+  await api(owner, 'GET', '/me', undefined, 401);
+  await owner.request('/sanctum/csrf-cookie');
+  await api(owner, 'POST', '/auth/login', { email, password: next });
+  await api(owner, 'DELETE', '/me', { password: next }, 204);
+  await api(owner, 'GET', '/me', undefined, 401);
+});
+console.log(JSON.stringify({ total: checks.length, passed: checks.filter(c => c.pass).length, failed: checks.filter(c => !c.pass), resources: created.length }, null, 2));
+if (checks.some(c => !c.pass)) process.exitCode = 1;

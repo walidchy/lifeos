@@ -1,0 +1,314 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function register(page: Page) {
+  await page.goto('/register')
+  await page.getByLabel('Full name').fill('LifeOS Tester')
+  const email = 'lifeos-' + crypto.randomUUID() + '@example.test'
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill('local-test-password')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page).toHaveURL(/\/onboarding$/)
+  await page.getByLabel('Timezone').selectOption('Africa/Casablanca')
+  await page.getByRole('button', { name: 'Open workspace' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('heading', { name: /LifeOS\./ })).toBeVisible()
+  return email
+}
+
+async function workspaceHeaders(page: Page) {
+  const token = (await page.context().cookies()).find(cookie => cookie.name === 'XSRF-TOKEN')
+  if (!token) throw new Error('Registration did not establish a CSRF cookie.')
+  return { Origin: new URL(page.url()).origin, 'X-XSRF-TOKEN': decodeURIComponent(token.value) }
+}
+
+async function expectPageFits(page: Page, soft = false) {
+  const viewport = page.viewportSize()
+  if (!viewport) throw new Error('The layout check needs a configured viewport.')
+  const check = expect.configure({ soft })
+  await check.poll(() => page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth)), {
+    message: new URL(page.url()).pathname + ' fits the ' + viewport.width + 'px viewport',
+    timeout: soft ? 2500 : 15000,
+  }).toBeLessThanOrEqual(viewport.width + 1)
+}
+
+test('registration, tasks, events, finance and habits update the real dashboard', async ({ page }, info) => {
+  test.setTimeout(180_000)
+  await page.goto('/tasks')
+  await expect(page).toHaveURL(/\/login$/)
+  const email = await register(page)
+  await expect(page.getByText('No tasks due today')).toBeVisible()
+
+  await page.goto('/tasks')
+  await page.getByRole('button', { name: 'New task' }).first().click()
+  let dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill('Finish the project outline')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Complete Finish the project outline', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Reopen Finish the project outline', exact: true })).toBeVisible()
+
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'New event', exact: true }).click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill('Library appointment')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Library appointment', exact: true })).toBeVisible()
+
+  await page.goto('/finance/accounts')
+  await page.getByRole('button', { name: 'New account' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill('Everyday cash')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Everyday cash', { exact: false })).toBeVisible()
+  await page.goto('/finance/transactions')
+  await page.getByRole('button', { name: 'New transaction' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill('Weekly groceries')
+  await dialog.getByLabel('Amount').fill('27.35')
+  await dialog.getByLabel('Account').selectOption({ label: 'Everyday cash · MAD' })
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Weekly groceries', { exact: false })).toBeVisible()
+
+  await page.goto('/habits')
+  await page.getByRole('button', { name: 'New habit' }).first().click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Title').fill('Read a chapter')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check in', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Undo check-in', exact: true })).toBeVisible()
+
+  await page.goto('/dashboard')
+  await expect(page.getByRole('button', { name: 'Finish the project outline', exact: true })).toBeVisible()
+  await expect(page.getByText('Library appointment', { exact: true })).toBeVisible()
+  await expect(page.getByText('Read a chapter', { exact: true })).toBeVisible()
+  await expect(page.getByText(/27\.35/).first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Customize', exact: true }).click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox', { name: 'Recent activity', exact: true }).uncheck()
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Recent activity', exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByRole('searchbox').fill('project outline')
+  await dialog.getByRole('button', { name: /Finish the project outline/ }).click()
+  await expect(dialog.getByRole('heading', { name: 'Edit task' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill('local-test-password')
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.getByRole('button', { name: 'Finish the project outline', exact: true })).toBeVisible()
+})
+
+test('goal history can be paged and filtered on a narrow screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The narrow viewport is covered by the mobile project.')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const title = 'Reading progress'
+  const created = await page.request.post('/api/v1/goals', { headers, data: { title, target: 100, progress: 1 } })
+  expect(created.status()).toBe(201)
+  const { data } = await created.json()
+  for (let progress = 2; progress <= 31; progress++) {
+    const saved = await page.request.put('/api/v1/goals/' + data.id, { headers, data: { title, progress } })
+    expect(saved.ok()).toBeTruthy()
+  }
+
+  await page.goto('/goals')
+  await page.getByRole('button', { name: title, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Page 1 of 2')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(dialog.getByText('Page 2 of 2')).toBeVisible()
+  await expect(dialog.locator('time')).toHaveCount(1)
+  await dialog.getByLabel('Review period').selectOption('week')
+  await expect(dialog.getByText('Page 1 of 2')).toBeVisible()
+  await expect.poll(() => dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('task order and board status can be changed by buttons', async ({ page }, info) => {
+  const mobile = info.project.name === 'mobile'
+  if (mobile) await page.setViewportSize({ width: 320, height: 720 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  for (const title of ['Read notes', 'Outline chapter', 'Take a break']) {
+    const response = await page.request.post('/api/v1/tasks', { headers, data: { title } })
+    expect(response.status()).toBe(201)
+  }
+  await page.goto('/tasks')
+  const ordered = page.locator('.task-list .item-title')
+  await expect(ordered).toHaveText(['Take a break', 'Outline chapter', 'Read notes'])
+  const moveTask = page.getByRole('button', { name: 'Move Outline chapter', exact: true })
+  if (mobile) await moveTask.tap(); else await moveTask.press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Position 2 of 3 on this page')).toBeVisible()
+  const moveUp = dialog.getByRole('button', { name: 'Move up', exact: true })
+  if (mobile) await moveUp.tap(); else await moveUp.press('Enter')
+  await expect(dialog.getByText('Position 1 of 3 on this page')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.reload()
+  await expect(ordered).toHaveText(['Outline chapter', 'Take a break', 'Read notes'])
+  await page.getByRole('button', { name: 'Kanban board', exact: true }).click()
+  await page.getByRole('button', { name: 'Move Outline chapter', exact: true }).click()
+  await dialog.getByLabel('Move to column').selectOption('in_progress')
+  await expect(dialog).toHaveCount(0)
+  const inProgress = page.locator('.kanban-column').filter({ has: page.getByRole('heading', { name: /^In progress/ }) })
+  await expect(inProgress.getByRole('button', { name: 'Outline chapter', exact: true })).toBeVisible()
+  await expectPageFits(page)
+})
+
+test('workspace routes load without horizontal page overflow', async ({ page }, info) => {
+  test.setTimeout(240_000)
+  const mobile = info.project.name === 'mobile'
+  if (mobile) await page.setViewportSize({ width: 320, height: 720 })
+  for (const [path, title] of [
+    ['/', 'Life, a little more organized.'], ['/login', 'Welcome back'], ['/register', 'Create an account'],
+    ['/forgot-password', 'Reset your password'], ['/reset-password', 'Choose a new password'],
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible()
+    await expectPageFits(page, true)
+  }
+  await register(page)
+  if (mobile) {
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.getByRole('link', { name: 'Tasks', exact: true }).click()
+    await expect(page).toHaveURL(/\/tasks$/)
+  }
+  const projectTitle = 'LongProjectTitle'.repeat(5)
+  const response = await page.request.post('/api/v1/projects', {
+    headers: await workspaceHeaders(page), data: { title: projectTitle },
+  })
+  expect(response.status()).toBe(201)
+  const { data: project } = await response.json()
+  for (const [path, label] of [
+    ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'],
+    ['/projects', 'Projects'], ['/projects/' + project.id, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
+    ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
+    ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
+    ['/education', 'Education'], ['/education/courses', 'Education'], ['/education/exams', 'Education'], ['/education/grades', 'Education'],
+    ['/education/classes', 'Education'], ['/education/assignments', 'Education'], ['/education/study-sessions', 'Education'],
+    ['/education/academic-years', 'Education'], ['/education/semesters', 'Education'], ['/education/professors', 'Education'],
+    ['/goals', 'Goals'], ['/journal', 'Journal'], ['/analytics', 'Analytics'],
+    ['/notifications', 'Notifications'], ['/settings', 'Settings'], ['/profile', 'Profile'],
+  ] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: label, exact: true, level: 1 })).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
+    await expect(page.getByText('Could not load this page', { exact: true })).toHaveCount(0)
+    await expectPageFits(page, true)
+    if (mobile) {
+      await page.setViewportSize({ width: 768, height: 900 })
+      await expectPageFits(page, true)
+      await page.setViewportSize({ width: 320, height: 720 })
+    }
+  }
+})
+
+test('dashboard edits preserve tags and partial numeric check-ins', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 720 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const { data: dashboard } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  async function create(resource: string, data: object) {
+    const response = await page.request.post('/api/v1/' + resource, { headers, data })
+    expect(response.status()).toBe(201)
+    return (await response.json()).data.id as number
+  }
+  const tag = await create('tags', { name: 'Read and review' })
+  const task = await create('tasks', { title: 'Study today', due_on: dashboard.date, tag_ids: [tag] })
+  const habit = await create('habits', { title: 'Read pages', start_on: dashboard.date, frequency: 'daily', kind: 'numeric', target: 8 })
+  expect((await page.request.put(`/api/v1/habits/${habit}/completion`, { headers, data: { date: dashboard.date, value: 3 } })).ok()).toBeTruthy()
+
+  await page.reload()
+  const edit = page.getByRole('button', { name: 'Study today', exact: true })
+  await edit.press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Read and review' })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByLabel('Title').fill('Study today and review notes')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  const { data: updated } = await (await page.request.get(`/api/v1/tasks/${task}`, { headers })).json()
+  expect(updated.tag_ids).toEqual([tag])
+
+  const checkIn = page.getByRole('button', { name: 'Log habit Read pages' })
+  await checkIn.press('Enter')
+  await expect(dialog.getByLabel('Value')).toHaveValue(/^3(?:\.00)?$/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(checkIn).toBeFocused()
+  const { data: current } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  expect(Number(current.habits.find((row: { id: number }) => row.id === habit).today_value)).toBe(3)
+  await expectPageFits(page)
+
+  const detailUrl = `/api/v1/tasks/${task}`
+  await page.route('**' + detailUrl, route => route.fulfill({ status: 500, json: { message: 'Temporary test error' } }), { times: 2 })
+  await page.goto(`/tasks?resource=tasks&record=${task}`)
+  await expect(dialog.getByText('Could not load this page')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Try again' }).click()
+  await expect(dialog.getByRole('heading', { name: 'Study today and review notes' })).toBeVisible()
+})
+
+test('searchable relationships and the journal calendar work with populated data', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 720 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const { data: dashboard } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  const special = 'Early account ' + 'X'.repeat(45)
+  for (const [index, title] of [special, ...Array.from({ length: 13 }, (_, i) => 'Newer account ' + i)].entries()) {
+    const response = await page.request.post('/api/v1/accounts', { headers, data: { title, kind: 'cash', currency: index ? 'MAD' : 'EUR' } })
+    expect(response.status()).toBe(201)
+  }
+  const journal = await page.request.post('/api/v1/journal', { headers, data: { title: 'A private entry', entry_on: dashboard.date, description: '**A reflection**' } })
+  expect(journal.status()).toBe(201)
+  await page.goto('/finance/transactions')
+  await page.getByRole('button', { name: 'New transaction', exact: true }).first().click()
+  const dialog = page.getByRole('dialog')
+  const account = dialog.getByLabel('Account', { exact: true })
+  await expect(account.locator('option').filter({ hasText: special })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Search options', exact: true }).first().click()
+  await dialog.getByRole('searchbox', { name: /Search options · Account/ }).fill('Early account')
+  await account.selectOption({ label: special + ' · EUR' })
+  await dialog.getByLabel('Title').fill('A euro expense ' + 'longword'.repeat(9))
+  await dialog.getByLabel('Amount').fill('12.34')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText(/€12\.34/)).toBeVisible()
+  await expectPageFits(page)
+
+  await page.goto('/journal')
+  const calendar = page.getByRole('region', { name: 'Journal calendar' })
+  await calendar.getByRole('button', { name: /Journal entry/ }).click()
+  await page.getByRole('button', { name: 'A private entry', exact: true }).click()
+  await expect(dialog.getByText('A reflection')).toBeVisible()
+  await expectPageFits(page)
+})
+
+test('language and theme work on public and sign-in routes', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  await page.getByLabel('Language', { exact: true }).selectOption('fr')
+  await page.getByRole('button', { name: 'Mode sombre' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.getByRole('heading', { name: 'Une vie un peu mieux organisée.' })).toBeVisible()
+  await expectPageFits(page)
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { name: 'Bon retour' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('button', { name: 'Mode clair' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expectPageFits(page)
+})

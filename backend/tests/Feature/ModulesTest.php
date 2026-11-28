@@ -1,0 +1,118 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ModulesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_dashboard_related_queries_do_not_grow_with_multiple_habits_and_projects(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $seed = function (int $count) {
+            for ($index = 0; $index < $count; $index++) {
+                $this->postJson('/api/v1/projects', ['title' => 'Project '.$index])->assertCreated();
+                $this->postJson('/api/v1/habits', ['title' => 'Habit '.$index, 'frequency' => 'daily', 'start_on' => now('UTC')->toDateString()])->assertCreated();
+            }
+        };
+        $measure = function (): int {
+            \Illuminate\Support\Facades\DB::enableQueryLog();
+            try {
+                $this->getJson('/api/v1/dashboard')->assertOk();
+
+                return count(\Illuminate\Support\Facades\DB::getQueryLog());
+            } finally {
+                \Illuminate\Support\Facades\DB::disableQueryLog();
+                \Illuminate\Support\Facades\DB::flushQueryLog();
+            }
+        };
+
+        $seed(1);
+        $baseline = $measure();
+        $seed(5);
+        $this->assertLessThanOrEqual($baseline, $measure());
+    }
+
+    private function createRecord(string $resource, array $fields): int
+    {
+        return $this->postJson('/api/v1/'.$resource, $fields)->assertCreated()->json('data.id');
+    }
+
+    public function test_project_milestone_appears_in_calendar_and_cascades_with_project(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $id = $this->createRecord('projects', ['title' => 'Portfolio']);
+        $milestone = $this->createRecord('milestones', ['title' => 'Draft ready', 'project_id' => $id, 'due_on' => '2026-11-28']);
+        $this->getJson('/api/v1/calendar?from=2026-11-28&to=2026-11-28')->assertJsonPath('data.0.title', 'Draft ready');
+        $this->deleteJson('/api/v1/projects/'.$id)->assertNoContent();
+        $this->getJson('/api/v1/milestones/'.$milestone)->assertNotFound();
+    }
+
+    public function test_course_coefficients_control_weighted_grade_and_study_minutes_are_reported(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $a = $this->createRecord('courses', ['title' => 'Algorithms', 'weight' => 3]);
+        $b = $this->createRecord('courses', ['title' => 'Design', 'weight' => 1]);
+        $this->createRecord('grades', ['title' => 'Midterm', 'course_id' => $a, 'score' => 15, 'maximum' => 20]);
+        $this->createRecord('grades', ['title' => 'Project', 'course_id' => $b, 'score' => 90, 'maximum' => 100]);
+        $this->getJson('/api/v1/grade-summary')->assertOk()->assertJsonPath('data.average', 15.75)->assertJsonPath('data.scale', 20);
+        $this->createRecord('study-sessions', ['title' => 'Revision', 'course_id' => $a, 'due_on' => '2026-11-27', 'minutes' => 75]);
+        $this->getJson('/api/v1/analytics?period=week&date=2026-11-27')->assertOk()->assertJsonPath('data.study_minutes', 75);
+    }
+
+    public function test_goal_history_records_real_changes_and_keeps_its_links(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $id = $this->createRecord('goals', ['title' => 'Read 10 books', 'target' => 10, 'progress' => 2]);
+        $this->putJson('/api/v1/goals/'.$id, ['title' => 'Read 10 books', 'progress' => 3])->assertOk();
+        $this->getJson('/api/v1/goal-progress/'.$id)->assertJsonCount(2, 'data');
+        $this->createRecord('habits', ['title' => 'Read', 'goal_id' => $id, 'frequency' => 'daily', 'start_on' => '2026-11-01']);
+        $this->getJson('/api/v1/habits?goal_id='.$id)->assertJsonPath('data.0.goal_id', $id);
+    }
+
+    public function test_goal_history_filters_in_the_owners_timezone_before_paginating(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-27T12:00:00Z'));
+        $owner = User::factory()->create();
+        $owner->preference()->create(['timezone' => 'Africa/Casablanca']);
+        Sanctum::actingAs($owner);
+        $goal = $this->createRecord('goals', ['title' => 'Daily reading', 'progress' => 1]);
+        $history = fn (string $parameters) => $this->getJson('/api/v1/goal-progress/'.$goal.$parameters);
+
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-20T22:59:00Z'));
+        $this->putJson('/api/v1/goals/'.$goal, ['title' => 'Daily reading', 'progress' => 88])->assertOk();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-20T23:00:00Z'));
+        $this->putJson('/api/v1/goals/'.$goal, ['title' => 'Daily reading', 'progress' => 89])->assertOk();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-27T12:10:00Z'));
+        DB::table('goal_progress')->insert(array_map(fn (int $value) => [
+            'user_id' => $owner->id, 'goal_id' => $goal, 'value' => $value,
+            'created_at' => now(), 'updated_at' => now(),
+        ], range(2, 31)));
+
+        $history('?period=week')->assertOk()->assertJsonPath('total', 32)->assertJsonCount(30, 'data');
+        $history('?period=week&page=2')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.1.created_at', '2026-11-20T23:00:00+00:00');
+        $history('?period=month')->assertOk()->assertJsonPath('total', 33);
+        $history('?period=invalid')->assertUnprocessable();
+        Sanctum::actingAs(User::factory()->create());
+        $history('?period=week')->assertNotFound();
+    }
+
+    public function test_journal_search_and_exports_are_private(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $id = $this->createRecord('journal', ['title' => 'Reflection', 'description' => 'A **quiet** day.', 'entry_on' => '2026-11-27']);
+        $this->getJson('/api/v1/journal?q=quiet')->assertJsonPath('data.0.id', $id);
+        $this->getJson('/api/v1/journal/export')->assertOk()->assertJsonPath('0.id', $id);
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/journal/'.$id)->assertNotFound();
+        $this->getJson('/api/v1/journal/export')->assertExactJson([]);
+    }
+}
