@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Design the dashboard around saved priorities, focus time, and unread notifications. Add a dedicated Today view, restore defaults in dashboard customization, and refresh the portfolio screenshots.
+
 - Improve record lists with server-sorted results and named deletion confirmations. Keep complex forms in a responsive side panel and protect unsaved changes across dismissal attempts.
 
 - Guide new users through details and module selection. Group workspace navigation, keep keyboard focus in the mobile drawer, and add a command palette for records, pages, quick actions, and theme switching.

@@ -17,7 +17,8 @@ Select **New** to add a record. Select its title where available, or the pencil 
 
 | Module | How to use it |
 | --- | --- |
-| Dashboard | Review today's tasks, scheduled habits, upcoming events, monthly cash flow, project progress, academic deadlines, and goals. Select **Customize** to show, hide, or reorder widgets. Switch currencies in the finance widget when multiple currencies are present. |
+| Dashboard | Review the daily plan, focus minutes, unread notifications, upcoming events, monthly cash flow, project progress, academic deadlines, and goals. Select **Customize** to show, hide, or reorder widgets. To restore the original order and visibility, select **Reset layout**, then **Save**. Switch currencies in the finance widget when multiple currencies are present. |
+| Today | Open **Today** from the sidebar for the current day's priorities, tasks, habits, schedule, and deadline links. Select **Open planner** to edit the priorities. |
 | Tasks | Add a title and optional date, priority, repeat rule, reminder, category, tags, or linked record. Switch between list and Kanban views. Use the move handle or its button to reorder tasks. In list view, select checkboxes for bulk actions. Find archived tasks in **Archived** and use **Restore** to return them to the active list. |
 | Daily planner | Select a date, write up to three priorities and a quick note, then choose **Save daily plan**. Review your schedule and upcoming deadlines alongside the plan. You can return later to add an end-of-day review. |
 | Weekly review | Open the review from the planner tabs. Choose a date in the week to see task completions, missed deadlines, habits, study time, cash flow, and goal updates. Use **Save reflection** to keep your notes for the next week. |

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class Overview
 {
-    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance, private Habits $habits) {}
+    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance, private Habits $habits, private Planning $planning, private FocusTimer $focus) {}
 
     public function dashboard(User $user, Date $today): array
     {
@@ -20,13 +20,30 @@ class Overview
         $events = $this->calendar->events($user, $today, $today->addDays(13)->endOfDay(), $sources);
         $deadlines = array_values(array_filter($events, fn ($event) => ! $event['completed'] && in_array($event['source'], ['exams', 'assignments'], true)));
         $upcoming = array_values(array_filter($events, fn ($event) => ! $event['completed'] && in_array($event['source'], ['events', 'classes', 'milestones'], true)));
+        $date = $today->toDateString();
+        $dayStart = $today->utc();
+        $nextDay = $today->addDay()->utc();
+        $todayEvents = array_values(array_filter($events, function (array $event) use ($date, $dayStart, $nextDay) {
+            if ($event['completed']) {
+                return false;
+            }
+            if ($event['all_day']) {
+                return $event['local_date'] <= $date && ($event['local_end'] ?? $event['local_date']) >= $date;
+            }
+            $start = Date::parse($event['starts_at']);
+
+            return $start < $nextDay && ($start >= $dayStart || ($event['ends_at'] && Date::parse($event['ends_at']) > $dayStart));
+        }));
 
         return [
-            'date' => $today->toDateString(), 'local_hour' => Date::now($today->timezone)->hour,
+            'date' => $date, 'local_hour' => Date::now($today->timezone)->hour,
+            'priorities' => $this->planning->entry($user, 'day', $today)['priorities'],
+            'focus_seconds' => $this->focus->focusSecondsToday($user, $today),
+            'unread_notifications' => $user->unreadNotifications()->count(),
             'tasks' => $this->records->relatedMany($tasks->clone()->orderBy('position')->orderBy('id')->limit(8)->get()),
             'task_count' => $tasks->count(), 'tasks_done' => $tasks->clone()->where('status', 'completed')->count(),
             'habits' => $habits, 'habits_done' => $habits->where('today_done', true)->count(),
-            'events' => array_slice($upcoming, 0, 6), 'event_count' => count($upcoming),
+            'events' => array_slice($upcoming, 0, 6), 'event_count' => count($upcoming), 'today_events' => $todayEvents,
             'projects' => $this->records->relatedMany($projects->clone()->latest('updated_at')->limit(5)->get()),
             'project_count' => $projects->count(), 'deadlines' => array_slice($deadlines, 0, 6),
             'goals' => $this->records->query('goals', $id)->where('status', 'active')->latest('updated_at')->limit(5)->get(),

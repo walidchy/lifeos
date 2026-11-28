@@ -10,6 +10,16 @@ use Illuminate\Support\Facades\DB;
 
 class FocusTimer
 {
+    public function focusSecondsToday(User $user, Date $day): int
+    {
+        $bounds = [$day->startOfDay()->utc(), Date::now('UTC')];
+
+        return (int) $this->sessions($user)->where('kind', 'focus')->where(function (Builder $query) use ($bounds) {
+            $query->where(fn (Builder $completed) => $completed->where('state', 'completed')->whereBetween('finished_at', $bounds))
+                ->orWhere(fn (Builder $elapsed) => $elapsed->where('state', 'running')->whereBetween('ends_at', $bounds));
+        })->sum('duration_seconds');
+    }
+
     public function summary(User $user): array
     {
         $now = Date::now('UTC')->setMicrosecond(0);

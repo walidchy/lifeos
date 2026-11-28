@@ -22,7 +22,10 @@ export function Notifications() {
   const cache = useQueryClient()
   async function read(id?: string) {
     setBusy(true)
-    try { await api('/notifications' + (id ? '/' + id : '') + '/read', 'PUT'); await cache.invalidateQueries({ predicate: entry => String(entry.queryKey[0]).startsWith('/notifications') }) }
+    try {
+      await api('/notifications' + (id ? '/' + id : '') + '/read', 'PUT')
+      await cache.invalidateQueries({ predicate: entry => entry.queryKey[0] === '/dashboard' || String(entry.queryKey[0]).startsWith('/notifications') })
+    }
     catch (error) { toast.error(errorText(error)) } finally { setBusy(false) }
   }
   return <><PageHeading title={t('Notifications')} description={t('Reminders for the things you want to keep track of.')} actions={<Button variant="outline" disabled={busy || !list.data?.data.length} onClick={() => void read()}><CheckCheck size={17} /> {t('Mark all as read')}</Button>} />

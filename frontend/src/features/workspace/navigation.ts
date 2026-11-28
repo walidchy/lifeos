@@ -3,6 +3,7 @@ import { Activity, Bell, CalendarDays, CalendarRange, CircleCheck, ClipboardList
 export type NavItem = { key: string; label: string; to: string; icon: LucideIcon; description: string }
 export const nav: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, description: 'Your day at a glance' },
+  { key: 'today', label: 'Today', to: '/today', icon: CircleCheck, description: 'See today’s priorities and schedule' },
   { key: 'planner', label: 'Daily planner', to: '/planner', icon: CalendarRange, description: 'Put your priorities, schedule, and notes in one place.' },
   { key: 'tasks', label: 'Tasks', to: '/tasks', icon: ClipboardList, description: 'Make space for your priorities' },
   { key: 'calendar', label: 'Calendar', to: '/calendar', icon: CalendarDays, description: 'See what’s on your schedule' },
@@ -19,13 +20,13 @@ export const nav: NavItem[] = [
 export const settings = { key: 'settings', label: 'Settings', to: '/settings', icon: Settings, description: 'Make LifeOS work for you' }
 export const inbox = { key: 'notifications', label: 'Notifications', to: '/notifications', icon: Bell, description: 'View your reminders' }
 export const navGroups = [
-  { title: 'Workspace', items: ['dashboard', 'planner', 'calendar'] },
+  { title: 'Workspace', items: ['dashboard', 'today', 'planner', 'calendar'] },
   { title: 'Productivity', items: ['tasks', 'projects', 'focus'] },
   { title: 'Personal', items: ['habits', 'goals', 'journal', 'notes'] },
   { title: 'Management', items: ['finance', 'education', 'analytics'] },
   { title: 'System', items: ['notifications', 'settings'] },
 ]
-export const moduleKeys = nav.filter(item => !['dashboard', 'focus', 'planner', 'notes'].includes(item.key)).map(item => item.key)
+export const moduleKeys = nav.filter(item => !['dashboard', 'today', 'focus', 'planner', 'notes'].includes(item.key)).map(item => item.key)
 export const widgetLabels: Record<string, string> = { tasks: 'Today’s tasks', habits: 'Habit check-in', calendar: 'Upcoming events', finance: 'Monthly finances', projects: 'Active projects', education: 'Academic deadlines', goals: 'Long-term goals', activity: 'Recent activity' }
 export const searchLinks: Record<string, string> = { tasks: '/tasks', events: '/calendar', projects: '/projects', transactions: '/finance/transactions', habits: '/habits', courses: '/education/courses', goals: '/goals', journal: '/journal', exams: '/education/exams', assignments: '/education/assignments', subscriptions: '/finance/subscriptions', budgets: '/finance/budgets', 'goal-milestones': '/goals', milestones: '/projects', classes: '/education/classes', 'study-sessions': '/education/study-sessions' }
 

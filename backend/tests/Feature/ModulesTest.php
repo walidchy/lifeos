@@ -14,6 +14,29 @@ class ModulesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_today_uses_owned_local_day_priorities_and_finished_focus_sessions(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-02-15T00:15:00Z'));
+        $other = User::factory()->create();
+        Sanctum::actingAs($other);
+        $this->putJson('/api/v1/planning/day', ['priorities' => ['Private plan'], 'reflection' => null])->assertOk();
+
+        $user = User::factory()->create();
+        $user->preference()->create(['timezone' => 'America/New_York']);
+        Sanctum::actingAs($user);
+        $this->putJson('/api/v1/planning/day?date=2026-02-13', ['priorities' => ['Previous local day'], 'reflection' => null])->assertOk();
+        $this->putJson('/api/v1/planning/day', ['priorities' => ['Review the case study'], 'reflection' => null])->assertOk();
+        $this->postJson('/api/v1/focus/sessions', ['kind' => 'focus', 'minutes' => 1])->assertCreated();
+        $this->postJson('/api/v1/events', ['title' => 'Evening appointment', 'starts_at' => '2026-02-14T20:00:00-05:00'])->assertCreated();
+        $this->postJson('/api/v1/events', ['title' => 'Tomorrow appointment', 'starts_at' => '2026-02-15T20:00:00-05:00'])->assertCreated();
+        $this->postJson('/api/v1/events', ['title' => 'Ends at midnight', 'starts_at' => '2026-02-13T23:30:00-05:00', 'ends_at' => '2026-02-14T00:00:00-05:00'])->assertCreated();
+        $this->travel(2)->minutes();
+
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.date', '2026-02-14')
+            ->assertJsonPath('data.priorities', ['Review the case study'])->assertJsonPath('data.focus_seconds', 60)
+            ->assertJsonCount(1, 'data.today_events')->assertJsonPath('data.today_events.0.title', 'Evening appointment');
+    }
+
     public function test_sorting_filters_owned_records_before_paginating(): void
     {
         Sanctum::actingAs(User::factory()->create());

@@ -102,6 +102,32 @@ test('record editors protect drafts and generic lists sort owned records', async
   await expect(page.getByRole('dialog', { name: 'Delete tag?' })).toContainText('Bravo')
 })
 
+test('today shows saved priorities and dashboard layout can be restored', async ({ page }, info) => {
+  await register(page)
+  await page.getByRole('link', { name: 'Open planner' }).click()
+  await page.getByLabel('First priority').fill('Write the outline')
+  await page.getByRole('button', { name: 'Save daily plan' }).click()
+  await expect(page.getByRole('status')).toHaveText('Plan saved.')
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open menu' }).click()
+  await page.getByRole('link', { name: 'Today', exact: true }).click()
+  await expect(page).toHaveURL(/\/today$/)
+  const priorities = page.getByRole('region', { name: 'Today’s priorities' })
+  await expect(priorities.getByText('Write the outline')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Focus today.*0 min/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Unread notifications.*0/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Full dashboard' }).click()
+  await expect(priorities.getByText('Write the outline')).toBeVisible()
+  await page.getByRole('button', { name: 'Customize' }).click()
+  const settings = page.getByRole('dialog', { name: 'Customize' })
+  await settings.getByRole('checkbox', { name: 'Recent activity' }).uncheck()
+  await settings.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Recent activity' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Customize' }).click()
+  await settings.getByRole('button', { name: 'Reset layout' }).click()
+  await settings.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
+})
+
 test('registration, tasks, events, finance and habits update the real dashboard', async ({ page }, info) => {
   test.setTimeout(180_000)
   await page.goto('/tasks')
@@ -325,7 +351,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
   await create('notes', { title: 'LongKnowledgeNoteReference'.repeat(4), course_id: course, description: '**Practice reading**' })
   for (const [path, label] of [
     ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'], ['/focus', 'Focus timer'],
-    ['/planner', 'Daily planner'], ['/planner/review', 'Weekly review'], ['/notes', 'Knowledge notes'],
+    ['/today', 'Today'], ['/planner', 'Daily planner'], ['/planner/review', 'Weekly review'], ['/notes', 'Knowledge notes'],
     ['/projects', 'Projects'], ['/projects/' + project, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
     ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
     ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
@@ -429,7 +455,7 @@ test('language and theme work on public and sign-in routes', async ({ page }, in
   await page.getByRole('button', { name: 'Mode sombre' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(page.getByRole('heading', { name: 'Une vie un peu mieux organisée.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Votre vie, en harmonie.' })).toBeVisible()
   await expectPageFits(page)
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Bon retour' })).toBeVisible()
