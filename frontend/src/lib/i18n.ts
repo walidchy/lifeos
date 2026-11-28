@@ -207,6 +207,10 @@ const french: Record<string, string> = {
   'Capture ideas, reading notes, and material for your courses or projects.': 'Consignez vos idées, vos notes de lecture et vos documents de cours ou de projet.',
   'Note (Markdown)': 'Note (Markdown)', 'Search notes': 'Rechercher des notes',
   'Filter by category': 'Filtrer par catégorie', 'Filter by course': 'Filtrer par cours', 'All courses': 'Tous les cours', 'Course notes': 'Notes de cours',
+  'Import ICS': 'Importer un fichier ICS', 'Import calendar events': 'Importer des événements',
+  'Choose an .ics file up to 1 MB. Existing event IDs are skipped.': 'Choisissez un fichier .ics de 1 Mo maximum. Les événements déjà importés sont ignorés.',
+  'Search calendar': 'Rechercher dans le calendrier', 'Calendar file': 'Fichier de calendrier', 'Import events': 'Importer les événements',
+  Imported: 'Importés', 'Duplicates skipped': 'Doublons ignorés', 'Cancelled skipped': 'Annulations ignorées',
 }
 
 const recordNames: Record<string, [string, string]> = {

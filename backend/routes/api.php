@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::put('planning/{period}', [Planning::class, 'update'])->whereIn('period', ['day', 'week']);
         Route::get('calendar', [Workspace::class, 'calendar']);
         Route::get('calendar/ics', [Workspace::class, 'calendar'])->name('calendar.export');
+        Route::post('calendar/ics', [Workspace::class, 'calendarImport']);
         Route::get('finance', [Workspace::class, 'finance']);
         Route::get('finance/csv', [Workspace::class, 'financeExport']);
         Route::post('finance/csv', [Workspace::class, 'financeImport']);

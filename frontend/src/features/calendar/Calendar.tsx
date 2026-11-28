@@ -1,5 +1,5 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Plus, Search, Upload } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -24,6 +24,7 @@ export function Calendar() {
   const [mode, setMode] = useState('month')
   const [detail, setDetail] = useState<CalendarItem>()
   const [remove, setRemove] = useState<CalendarItem>()
+  const [importOpen, setImportOpen] = useState(false)
   const cache = useQueryClient()
   const [params, setParams] = useSearchParams()
   const month = getMonth(selected)
@@ -55,9 +56,18 @@ export function Calendar() {
   const step = (amount: number) => setSelected(value => mode === 'month' ? getMonth(value, amount) : shiftDay(value, amount * (mode === 'week' ? 7 : 1)))
   const create = (day = selected) => openEditor({ resource: 'events', defaults: { starts_at: day + 'T09:00' } })
   return <>
-    <PageHeading title={t('Calendar')} description={t('Your events, deadlines, and routines in one place.')} actions={<><Button variant="outline" onClick={() => void saveFile(query('/calendar/ics', exportRange), 'lifeos.ics').catch(error => toast.error(errorText(error)))}><Download size={17} /> {t('Export ICS')}</Button><Button onClick={() => create()}><Plus size={17} /> {t('New event')}</Button></>} />
+    <PageHeading title={t('Calendar')} description={t('Your events, deadlines, and routines in one place.')} actions={<>
+      <Button variant="outline" onClick={() => setImportOpen(true)}><Upload size={17} /> {t('Import ICS')}</Button>
+      <Button variant="outline" onClick={() => void saveFile(query('/calendar/ics', exportRange), 'lifeos.ics').catch(error => toast.error(errorText(error)))}><Download size={17} /> {t('Export ICS')}</Button>
+      <Button onClick={() => create()}><Plus size={17} /> {t('New event')}</Button>
+    </>} />
     <section className="panel calendar-panel"><div className="record-toolbar"><div className="calendar-controls"><button type="button" aria-label={t('Previous period')} className="icon-action" onClick={() => step(-1)}><ChevronLeft size={19} /></button><h2>{niceDay(mode === 'month' ? month : selected, locale, { month: 'long', year: 'numeric', ...(mode === 'day' ? { day: 'numeric' } : {}) })}</h2><button type="button" aria-label={t('Next period')} className="icon-action" onClick={() => step(1)}><ChevronRight size={19} /></button><Button variant="outline" size="sm" onClick={() => setSelected(today)}>{t('Today')}</Button></div>
-      <div className="heading-actions"><select aria-label={t('Calendar source')} value={source ?? ''} onChange={event => {
+      <div className="heading-actions"><label className="inline-search"><Search size={16} /><input
+        type="search" aria-label={t('Search calendar')} placeholder={t('Search')} value={q} maxLength={120} onChange={event => {
+          const next = new URLSearchParams(params)
+          if (event.target.value) next.set('q', event.target.value); else next.delete('q')
+          setParams(next, { replace: true })
+        }} /></label><select aria-label={t('Calendar source')} value={source ?? ''} onChange={event => {
         const next = new URLSearchParams(params)
         if (event.target.value) next.set('source', event.target.value); else next.delete('source')
         setParams(next, { replace: true })
@@ -72,7 +82,8 @@ export function Calendar() {
         </div>)}
       </div> : <div className="agenda">{days.map(day => <section key={day}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={'Add event on ' + day} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)}>{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
     </section>
-    {q && !items.length && <Empty title={t('No matching records')} />}
+    {importOpen && <CalendarImport close={() => setImportOpen(false)} />}
+    {list.isSuccess && q && !items.length && <Empty title={t('No matching records')} />}
     {detail && <Modal open title={detail.title} description={time(detail) + ' · ' + (detail.projected ? t('Projected recurring task') : t(schemas[detail.source]?.plural ?? detail.source))} onClose={() => setDetail(undefined)}>
       <div className="form-footer">{detail.source === 'events' && <Button variant="danger" onClick={() => { setRemove(detail); setDetail(undefined) }}>{t('Delete event')}</Button>}<Button variant="outline" onClick={() => setDetail(undefined)}>{t('Close')}</Button>{schemas[detail.source] && <Button onClick={async () => {
         try { const response = await api<{ data: Row }>('/' + detail.source + '/' + detail.id); setDetail(undefined); openEditor({ resource: detail.source, row: response.data }) } catch (error) { toast.error(errorText(error)) }
@@ -80,4 +91,41 @@ export function Calendar() {
     </Modal>}
     {remove && <Confirm title={t('Delete event?')} description={t('This removes the event and any occurrences on your calendar.')} close={() => setRemove(undefined)} action={async () => { await api('/events/' + remove.id, 'DELETE'); void cache.invalidateQueries(); toast.success('Event deleted.') }} />}
   </>
+}
+
+function CalendarImport({ close }: { close: () => void }) {
+  const { t } = useWorkspace()
+  const cache = useQueryClient()
+  const [file, setFile] = useState<File>()
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState('')
+  const [result, setResult] = useState<{ imported: number; duplicates: number; cancelled: number }>()
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file) return
+    setBusy(true); setFailure(''); setResult(undefined)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const response = await api<{ data: NonNullable<typeof result> }>('/calendar/ics', 'POST', body)
+      setResult(response.data)
+      await cache.invalidateQueries({ predicate: entry => typeof entry.queryKey[0] === 'string' && /^\/(?:calendar|events|dashboard|planning)(?:$|[/?])/.test(entry.queryKey[0]) })
+    } catch (error) {
+      setFailure(errorText(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <Modal open title={t('Import calendar events')} description={t('Choose an .ics file up to 1 MB. Existing event IDs are skipped.')} onClose={() => { if (!busy) close() }}>
+    <form className="stack-form" onSubmit={submit}>
+      <label className="field">{t('Calendar file')}<input type="file" accept=".ics,text/calendar" required disabled={busy} onChange={event => {
+        setFile(event.target.files?.[0]); setResult(undefined); setFailure('')
+      }} /></label>
+      {failure && <p role="alert" className="form-error">{failure}</p>}
+      {result && <p role="status" className="muted">{t('Imported')} {result.imported} · {t('Duplicates skipped')} {result.duplicates} · {t('Cancelled skipped')} {result.cancelled}</p>}
+      <div className="form-footer"><Button variant="outline" type="button" onClick={close} disabled={busy}>{t('Close')}</Button><Button disabled={busy || !file}>{t(busy ? 'Importing…' : 'Import events')}</Button></div>
+    </form>
+  </Modal>
 }

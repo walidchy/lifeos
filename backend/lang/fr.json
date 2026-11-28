@@ -26,5 +26,16 @@
   "Health": "Santé",
   "Software subscriptions": "Abonnements logiciels",
   "Other": "Autres",
-  "A timer is already active.": "Un minuteur est déjà en cours."
+  "A timer is already active.": "Un minuteur est déjà en cours.",
+  "Use a UTF-8 calendar file.": "Utilisez un fichier de calendrier encodé en UTF-8.",
+  "Choose a valid iCalendar file.": "Choisissez un fichier iCalendar valide.",
+  "Use an iCalendar version 2.0 file.": "Utilisez un fichier iCalendar de version 2.0.",
+  "Choose a valid iCalendar file containing events.": "Choisissez un fichier iCalendar valide contenant des événements.",
+  "Import up to 250 events at a time.": "Importez au plus 250 événements à la fois.",
+  "Calendar event :event has duplicate fields.": "L’événement :event contient des champs en double.",
+  "Calendar event :event uses recurrence exceptions or a duration that LifeOS cannot import.": "L’événement :event utilise des exceptions de récurrence ou une durée que LifeOS ne peut pas importer.",
+  "Calendar event :event needs a valid UID and title and must fit the text limits.": "L’événement :event doit avoir un identifiant et un titre valides et respecter les limites de texte.",
+  "Calendar event :event needs an end after its start of the same date type.": "La fin de l’événement :event doit suivre son début et utiliser le même type de date.",
+  "Calendar event :event uses a recurrence that LifeOS cannot import.": "L’événement :event utilise une récurrence que LifeOS ne peut pas importer.",
+  "Calendar event :event has an invalid date, time, or time zone.": "La date, l’heure ou le fuseau horaire de l’événement :event est invalide."
 }

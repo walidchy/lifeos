@@ -6,6 +6,7 @@ use App\Services\Calendar;
 use App\Services\Csv;
 use App\Services\Finance;
 use App\Services\Habits;
+use App\Services\IcsImporter;
 use App\Services\Overview;
 use App\Services\Records;
 use App\Support\Resources;
@@ -52,6 +53,16 @@ class WorkspaceController extends Controller
         }
 
         return ['data' => $items];
+    }
+
+    public function calendarImport(Request $request, IcsImporter $importer)
+    {
+        $user = $request->user();
+        abort_unless(in_array('calendar', $user->preference?->modules ?? Resources::MODULES, true), 403);
+        $file = $request->validate(['file' => 'required|file|max:1024|extensions:ics'])['file'];
+        $result = $importer->import($user, $file->get());
+
+        return response()->json(['data' => $result], $result['imported'] > 0 ? 201 : 200);
     }
 
     public function finance(Request $request)
