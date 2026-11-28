@@ -20,8 +20,9 @@ class SchedulerTest extends TestCase
         $user = User::factory()->create();
         $user->preference()->create(['modules' => ['tasks', 'finance'], 'reminders_enabled' => true]);
         Sanctum::actingAs($user);
+        $tag = $this->postJson('/api/v1/tags', ['name' => 'Home'])->assertCreated()->json('data.id');
         $task = $this->postJson('/api/v1/tasks', [
-            'title' => 'Feed plants', 'due_on' => '2026-04-02', 'due_time' => '12:00', 'recurrence' => 'daily', 'remind_minutes' => 0,
+            'title' => 'Feed plants', 'due_on' => '2026-04-02', 'due_time' => '12:00', 'recurrence' => 'daily', 'remind_minutes' => 0, 'tag_ids' => [$tag],
         ])->assertCreated()->json('data.id');
         $account = $this->postJson('/api/v1/accounts', ['title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD'])->assertCreated()->json('data.id');
         $this->postJson('/api/v1/subscriptions', [
@@ -36,6 +37,7 @@ class SchedulerTest extends TestCase
         $this->assertDatabaseCount('notifications', 3);
         $copy = DB::table('tasks')->where('series_id', $task)->first();
         $this->assertSame('2026-04-03', $copy->due_on);
+        $this->assertDatabaseHas('task_tag', ['task_id' => $copy->id, 'tag_id' => $tag]);
         $this->deleteJson('/api/v1/tasks/'.$copy->id)->assertNoContent();
         $scheduler->run();
         $this->assertDatabaseCount('tasks', 1);
@@ -120,5 +122,32 @@ class SchedulerTest extends TestCase
         $this->assertSame(1, $notices['weekly-review']['summary']['tasks']);
         $this->assertDatabaseCount('jobs', 0);
         $this->assertSame(0, $idle->notifications()->count());
+    }
+
+    public function test_recurrence_reads_are_batched_for_an_owner(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-20T14:00:00Z'));
+        $user = User::factory()->create();
+        DB::table('tasks')->insert(array_fill(0, 12, [
+            'user_id' => $user->id, 'title' => 'Future task', 'due_on' => '2026-11-21', 'recurrence' => 'daily',
+        ]));
+        $account = DB::table('financial_accounts')->insertGetId([
+            'user_id' => $user->id, 'title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD',
+        ]);
+        DB::table('recurring_expenses')->insert(array_fill(0, 5, [
+            'user_id' => $user->id, 'account_id' => $account, 'title' => 'Future expense', 'amount_minor' => 52,
+            'due_on' => '2026-11-21', 'recurrence' => 'monthly',
+        ]));
+        DB::enableQueryLog();
+        try {
+            $this->assertSame(0, app(DispatchScheduledWork::class)->run());
+            $reads = collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'recurrence_occurrences'));
+            $this->assertCount(1, $reads);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertDatabaseCount('tasks', 12);
+        $this->assertDatabaseCount('financial_transactions', 0);
     }
 }

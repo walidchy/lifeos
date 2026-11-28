@@ -6,13 +6,13 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 42 tests, 898 assertions passed, including scheduler quiet hours and duplicate prevention |
+| Laravel | 43 tests, 904 assertions passed, including a bound on scheduler recurrence reads |
 | Live REST API | 61 checks passed across 25 generic resources, including calendar upload and monthly finance. |
 | Frontend components | 3 tests passed |
 | Desktop and mobile Chromium | The PWA production suite passed 27 tests with one desktop duplicate skipped by design. The layout suite covers all seven requested widths. Scheduler-created weekly and project notification links passed at 320 and 1440 px. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
 | Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
-| Lint, type check, build | Passed. The production build reported Zod annotation warnings and a 512 kB entry chunk before gzip. Node syntax checking passed for the generated service worker. |
+| Lint, type check, build | Passed. The production build reported Zod annotation warnings. The entry was 479 kB before gzip. Node syntax checking passed for the generated service worker. |
 | Dependency audits | Composer and npm reported zero known advisories in the locked dependencies. |
 | Backup and restore | Native PostgreSQL 18.3 tools restored a synthetic task, exact account minor units, and all 14 tracked migrations. A bad checksum was rejected before a recovery database was created. |
 | PWA | The Chromium manifest and installability checks passed in an isolated browser profile. An updated worker prompted for reload, activated, and removed the previous cache. Both browser projects verified that private API responses were absent from Cache Storage and that reconnection opens the workspace again. |
@@ -29,7 +29,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Batch scheduler reads for recurring records and reduce the initial JavaScript payload. Retain measurements from the same synthetic data and production routes.
+1. Review shared calendar filtering, private API cache directives, and invalid numeric record IDs.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
@@ -46,5 +46,6 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 7 · Recovery | The PHP CLI utility works from Windows PowerShell under the existing script execution policy. Backup and recovery passed with synthetic records, matching values and invalid-checksum rejection. |
 | 8 · PWA | Production builds include standalone installation, static-only caching, an offline fallback, and manual update activation. Chromium passed diagnostic and browser checks. Physical installs on phones remain unverified. |
 | 9 · Automation | Project deadlines and previous weekly reviews now generate owner-scoped reminders. The scheduler tests cover quiet hours, repeated runs, project state, budget thresholds, recurring records and completed habits. In-app links passed on both narrow and wide screens with real notices. |
-| 10–14 · Performance, engineering and localization | Profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
+| 10 · Performance | With 50 synthetic recurring tasks and 20 expenses, a scheduler pass dropped from 78 SQL queries to 9 and from 34.01 ms to 19.21 ms median over five runs. An uncached landing visit loaded 479,441 decoded JavaScript bytes, down from 512,013. The standard setup uses PostgreSQL for cache and queues. |
+| 11–14 · Engineering, security and localization | Consolidate calendar source filtering, review security boundaries, prepare RTL, and extend deterministic insights. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |

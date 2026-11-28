@@ -8,7 +8,6 @@ use App\Notifications\WorkspaceReminder;
 use App\Support\Resources;
 use Carbon\CarbonImmutable as Date;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -48,22 +47,31 @@ class DispatchScheduledWork
             $anchor = fn ($row) => Date::parse($row->due_on, $now->timezone);
             $tasks = $this->records->query('tasks', $id)->whereNotNull('recurrence')->whereNotNull('due_on')
                 ->whereNull('series_id')->whereNull('archived_at')->where('status', '!=', 'cancelled')->get();
+            $subscriptions = $this->records->query('subscriptions', $id)->where('active', true)->get();
+            if ($tasks->isEmpty() && $subscriptions->isEmpty()) {
+                return;
+            }
+            $latest = DB::table('recurrence_occurrences')->where('user_id', $id)
+                ->whereIn('source', ['tasks', 'subscriptions'])->selectRaw('source, source_id, max(occurrence_on) AS last_date')
+                ->groupBy('source', 'source_id')->get()->groupBy('source')->map->pluck('last_date', 'source_id');
+            $lastTaskDates = $latest->get('tasks');
+            $lastSubscriptionDates = $latest->get('subscriptions');
+            $tagsByTask = null;
             foreach ($tasks as $row) {
-                $last = $this->occurrences($id, 'tasks', $row->id)->max('occurrence_on');
+                $last = $lastTaskDates?->get($row->id);
                 $from = ($last ? Date::parse($last, $now->timezone) : $anchor($row))->addDay();
                 foreach (Recurrence::between($anchor($row), $row->recurrence, $from, min($today, $from->addDays(366))) as $date) {
                     $due = $date->toDateString();
                     $this->rememberOccurrence($id, 'tasks', $row->id, $due);
                     $record = $row->replicate(['series_id', 'occurrence_on', 'status', 'completed_at', 'recurrence'])->setTable('tasks');
                     $record->forceFill(['series_id' => $row->id, 'occurrence_on' => $due, 'status' => 'todo', 'due_on' => $due])->save();
-                    $tags = DB::table('task_tag')->where('task_id', $row->id)->pluck('tag_id');
-                    foreach ($tags as $tag) {
-                        DB::table('task_tag')->insert(['task_id' => $record->id, 'tag_id' => $tag]);
-                    }
+                    $tagsByTask ??= DB::table('task_tag')->whereIn('task_id', $tasks->pluck('id'))->get()->groupBy('task_id');
+                    $tags = $tagsByTask->get($row->id)?->pluck('tag_id')->all() ?? [];
+                    DB::table('task_tag')->insert(array_map(fn ($tag) => ['task_id' => $record->id, 'tag_id' => $tag], $tags));
                 }
             }
-            foreach ($this->records->query('subscriptions', $id)->where('active', true)->get() as $row) {
-                $last = $this->occurrences($id, 'subscriptions', $row->id)->max('occurrence_on');
+            foreach ($subscriptions as $row) {
+                $last = $lastSubscriptionDates?->get($row->id);
                 $from = $last ? Date::parse($last, $now->timezone)->addDay() : $anchor($row);
                 foreach (Recurrence::between($anchor($row), $row->recurrence, $from, min($today, $from->addDays(366))) as $date) {
                     $this->rememberOccurrence($id, 'subscriptions', $row->id, $date->toDateString());
@@ -75,13 +83,6 @@ class DispatchScheduledWork
                 }
             }
         });
-    }
-
-    private function occurrences(int $user, string $source, int $id): Builder
-    {
-        return DB::table('recurrence_occurrences')->where([
-            'user_id' => $user, 'source' => $source, 'source_id' => $id,
-        ]);
     }
 
     private function rememberOccurrence(int $user, string $source, int $id, string $day): void
