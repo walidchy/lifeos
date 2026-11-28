@@ -95,9 +95,9 @@ class Finance
         return $accounts;
     }
 
-    public function overview(int $user, Date $today, ?\Illuminate\Support\Collection $accounts = null): array
+    public function overview(int $user, Date $today): array
     {
-        $accounts ??= $this->balances($user, $today);
+        $accounts = $this->balances($user, $today);
         $start = $today->startOfMonth();
 
         return [

@@ -29,7 +29,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Review shared calendar filtering, private API cache directives, and invalid numeric record IDs.
+1. Verify private API cache directives and the handling of invalid numeric record IDs.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
@@ -47,5 +47,6 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 8 · PWA | Production builds include standalone installation, static-only caching, an offline fallback, and manual update activation. Chromium passed diagnostic and browser checks. Physical installs on phones remain unverified. |
 | 9 · Automation | Project deadlines and previous weekly reviews now generate owner-scoped reminders. The scheduler tests cover quiet hours, repeated runs, project state, budget thresholds, recurring records and completed habits. In-app links passed on both narrow and wide screens with real notices. |
 | 10 · Performance | With 50 synthetic recurring tasks and 20 expenses, a scheduler pass dropped from 78 SQL queries to 9 and from 34.01 ms to 19.21 ms median over five runs. An uncached landing visit loaded 479,441 decoded JavaScript bytes, down from 512,013. The standard setup uses PostgreSQL for cache and queues. |
-| 11–14 · Engineering, security and localization | Consolidate calendar source filtering, review security boundaries, prepare RTL, and extend deterministic insights. |
+| 11 · Engineering | Calendar, Planner, and the scheduler share source visibility rules. The generic record policy, form request, and API resource stay in place. The affected calendar, planning, finance, and scheduler suite passed 16 tests with 288 assertions. |
+| 12–14 · Security and localization | Review API response caching and invalid record handling, prepare RTL, and extend deterministic insights. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |
