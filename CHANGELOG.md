@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Apply no-store headers to private API reads and downloads. Return 404 for numeric IDs outside the supported range.
+
 - Use one calendar source and module policy across Calendar, Planning, and the scheduler.
 
 - Batch scheduler lookups for recurring tasks and expenses and load the signed-in shell and settings only when needed.
