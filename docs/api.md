@@ -56,6 +56,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | GET | `/calendar/ics?from=YYYY-MM-DD&to=YYYY-MM-DD` | ICS download uses the same module, search, and source filtering as the calendar. |
 | POST | `/calendar/ics` | Upload an iCalendar 2.0 file in the multipart `file` field. Returns counts for `imported`, `duplicates`, and `cancelled`. |
 | GET | `/finance?month=YYYY-MM` | Current balances and scheduled expenses, plus monthly totals, category spending, budget status, and six months of trends separated by currency |
+| GET | `/transactions?kind=income` | Filter ledger rows by `income`, `expense`, or `transfer` together with the usual search and pagination |
 | GET, POST | `/finance/csv` | Download or import CSV. Import uses a multipart `file` field |
 | GET | `/habit-summary` | Habit schedule, check-ins, streaks, totals, and heatmap |
 | PUT | `/habits/{id}/completion` | Upsert a scheduled check-in using `date` and `value`. Send null to clear |
@@ -78,7 +79,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 
 Finance CSV headers are `date,kind,title,amount,account,destination,category`. Use account titles that uniquely identify each account and finance category names that already exist. Import accepts up to 1,000 rows, applies the same rules as manual entry, and rejects the entire file if a row is invalid. The first successful upload returns `201` with `data.imported` and `data.duplicate: false`. An identical file returns `200` with `data.imported: 0` and `data.duplicate: true`. Transaction records include the source account’s `currency` and the linked account titles.
 
-The monthly finance report defaults to the current local month through today. A past month uses its last calendar day. Budget indicators show when spending reaches 80 percent, reaches the limit, or exceeds it. `GET /finance/csv?month=YYYY-MM` exports that period's ledger, including transfers. Income and expense charts exclude transfers.
+The monthly finance report defaults to the current local month through today. A past month uses its last calendar day. Budget indicators show when spending reaches 80 percent, reaches the limit, or exceeds it. `GET /finance/csv?month=YYYY-MM` exports that period's ledger, including transfers. Income and expense charts exclude transfers. The upcoming list shows up to 20 unpaid scheduled occurrences per currency in the next 30 days, including today when a charge is still pending.
 
 Analytics CSV uses a single header and section-specific rows. Summary rows contain interval totals, including habit and goal counts. Activity rows contain time-series values, finance rows contain per-currency integer minor units, and budget rows contain each budget and its actual spending.
 

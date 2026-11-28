@@ -28,6 +28,9 @@ describe('shared workspace components', () => {
   it('parses money without floating point multiplication', () => {
     expect(minorUnits('10.29')).toBe(1029)
     expect(minorUnits('-0.07')).toBe(-7)
+    expect(minorUnits(' 27,35 ')).toBe(2735)
+    expect(minorUnits('-0,07')).toBe(-7)
     expect(() => minorUnits('12.105')).toThrow()
+    expect(() => minorUnits('1,234.56')).toThrow()
   })
 })

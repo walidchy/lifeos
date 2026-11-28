@@ -16,6 +16,7 @@ type Budget = { id: number; category: string; currency: string; amount_minor: nu
 type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[];
   report_month: string; report_through: string; series: { month: string; totals: FinanceTotals }[] }
 const sections = [['Overview', ''], ['Transactions', 'transactions'], ['Accounts', 'accounts'], ['Budgets', 'budgets'], ['Subscriptions', 'subscriptions'], ['Savings goals', 'savings']]
+const transactionKinds = ['income', 'expense', 'transfer']
 
 export function Finance({ page = '' }: { page?: string }) {
   const { t, user, openEditor } = useWorkspace()
@@ -23,6 +24,8 @@ export function Finance({ page = '' }: { page?: string }) {
   const [currency, setCurrency] = useState(preferred)
   const language = user.preference?.language ?? 'en'
   const [params, setParams] = useSearchParams()
+  const selectedKind = params.get('kind') ?? ''
+  const kind = transactionKinds.includes(selectedKind) ? selectedKind : ''
   const currentMonth = localDay(user.preference?.timezone ?? 'UTC').slice(0, 7)
   const month = page === '' ? params.get('month') ?? '' : ''
   const summary = useData<Summary>(query('/finance', { month }))
@@ -46,9 +49,12 @@ export function Finance({ page = '' }: { page?: string }) {
     try { const result = await api<{ data: { imported: number; duplicate: boolean } }>('/finance/csv', 'POST', body); toast.success(result.data.duplicate ? t('This CSV was already imported.') : result.data.imported + ' ' + t('transactions imported.')); void cache.invalidateQueries({ predicate: entry => entry.queryKey[0] !== '/me' }) }
     catch (error) { toast.error(errorText(error)) } finally { setUploading(false); if (file.current) file.current.value = '' }
   }
-  const newExpense = () => openEditor({ resource: accounts.data?.data.length ? 'transactions' : 'accounts' })
+  const addTransaction = (type: 'income' | 'expense') => openEditor({ resource: 'transactions', defaults: { kind: type } })
   return <>
-    <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export CSV')}</Button></> : <Button disabled={accounts.isPending} onClick={newExpense}><Plus size={17} /> {accounts.data?.data.length ? t('Add expense') : t('Add account')}</Button>} />
+    <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export CSV')}</Button></> : page === '' && accounts.isSuccess && (accounts.data.data.length ? <>
+      <Button variant="outline" onClick={() => addTransaction('income')}><ArrowDownLeft size={16} /> {t('Add income')}</Button>
+      <Button onClick={() => addTransaction('expense')}><Plus size={17} /> {t('Add expense')}</Button>
+    </> : <Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={17} /> {t('Add account')}</Button>)} />
     <nav className="tabs subnav" aria-label={t('Finance')}>{sections.map(([name, slug]) => <NavLink end key={slug} to={'/finance' + (slug ? '/' + slug : '')}>{t(name)}</NavLink>)}</nav>
     {page === '' && <div className="filter-line">
       <label>{t('Report month')} <input type="month" value={month || currentMonth} max={currentMonth} onChange={event => setParams(event.target.value ? { month: event.target.value } : {})} /></label>
@@ -76,8 +82,13 @@ export function Finance({ page = '' }: { page?: string }) {
       </div>
     </> : <>
       {page === 'budgets' && !!data?.budgets.length && <section className="panel padded section-gap"><h2>{t('This month’s budgets')}</h2><BudgetList budgets={data.budgets} /></section>}
-      {page === 'transactions' && !accounts.isPending && !accounts.data?.data.length && <section className="panel section-gap"><Empty icon={Wallet} title={t('Add an account first')} description={t('Transactions belong to a cash or bank account.')} action={<Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={16} /> {t('Add account')}</Button>} /></section>}
-      <RecordList key={page} resource={page} search={page !== 'budgets'} rowContent={row => {
+      {page === 'transactions' && accounts.isSuccess && !accounts.data.data.length && <section className="panel section-gap"><Empty icon={Wallet} title={t('Add an account first')} description={t('Transactions belong to a cash or bank account.')} action={<Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={16} /> {t('Add account')}</Button>} /></section>}
+      {page === 'transactions' && <div className="filter-line"><label>{t('Transaction type')} <select value={kind} onChange={event => {
+        const next = new URLSearchParams(params)
+        if (event.target.value) next.set('kind', event.target.value); else next.delete('kind')
+        setParams(next, { replace: true })
+      }}><option value="">{t('All types')}</option>{transactionKinds.map(type => <option key={type} value={type}>{t(label(type))}</option>)}</select></label></div>}
+      <RecordList key={page + ':' + kind} resource={page} fixed={page === 'transactions' && kind ? { kind } : {}} search={page !== 'budgets'} rowContent={row => {
         const code = str(row, 'currency')
         const date = str(row, 'occurred_on') || str(row, 'month_on') || str(row, 'due_on')
         const destination = str(row, 'destination_title')
@@ -85,7 +96,9 @@ export function Finance({ page = '' }: { page?: string }) {
         const balance = data?.accounts.find(item => item.id === row.id)?.balance_minor
         const rowName = page === 'budgets' ? str(row, 'category_title') || t('Budget') : str(row, 'title')
         const amount = page === 'accounts' ? balance ?? num(row, 'opening_minor') : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
-        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[date && niceDay(date, language), row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
+        const displayedDate = date && (page === 'subscriptions' ? t('First charge') + ' ' : '') + niceDay(date, language, page === 'budgets' ? { month: 'short', year: 'numeric' } : undefined)
+        const schedule = page === 'subscriptions' ? [t(label(str(row, 'recurrence'))), t(row.active ? 'Active' : 'Paused')] : []
+        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[displayedDate, row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, ...schedule, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
       }} />
     </>}
   </>

@@ -33,7 +33,7 @@ export function RecordList({ resource, fixed = {}, createDefaults = {}, title, s
     </div></div>
     {list.isPending ? <Loading /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : list.data.data.length ? <>
       <ul className="record-list">{list.data.data.map(row => {
-        const rowName = str(row, 'title') || str(row, 'name') || schema.singular + ' #' + row.id
+        const rowName = str(row, 'title') || str(row, 'name') || str(row, 'category_title') || t(schema.singular) + ' #' + row.id
         const day = str(row, 'due_on') || str(row, 'entry_on') || str(row, 'occurred_on') || str(row, 'month_on')
         return <li className="record-row" key={row.id}>
           <div className="record-details">{rowContent ? rowContent(row) : <><span className="record-title">{row.color ? <i className="color-dot" style={{ background: str(row, 'color') }} /> : null}{rowName}</span><span className="record-meta">{[day && niceDay(day, user.preference?.language), ...['status', 'module', 'kind'].map(field => row[field] ? t(label(str(row, field))) : '')].filter(Boolean).join(' · ')}</span></>}</div>

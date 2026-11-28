@@ -15,9 +15,10 @@ type Values = Record<string, string | boolean | number[]>
 export type EditorSpec = { resource: string; row?: Row; defaults?: Record<string, unknown> }
 
 export function minorUnits(input: string): number {
-  if (!/^-?\d{1,11}(\.\d{1,2})?$/.test(input)) throw new Error('Use an amount with up to two decimal places.')
-  const [major, minor = ''] = input.replace(/^-/, '').split('.')
-  return (input.startsWith('-') ? -1 : 1) * (Number(major) * 100 + Number(minor.padEnd(2, '0')))
+  const amount = input.trim()
+  if (!/^-?\d{1,11}([.,]\d{1,2})?$/.test(amount)) throw new Error('Use an amount with up to two decimal places.')
+  const [major, minor = ''] = amount.replace(/^-/, '').split(/[.,]/)
+  return (amount.startsWith('-') ? -1 : 1) * (Number(major) * 100 + Number(minor.padEnd(2, '0')))
 }
 
 function wallTime(value: unknown, timezone: string) {

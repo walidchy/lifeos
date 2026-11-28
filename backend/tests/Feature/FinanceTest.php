@@ -29,8 +29,30 @@ class FinanceTest extends TestCase
             ->assertJsonPath('data.monthly.MAD.income', 1299)->assertJsonPath('data.monthly.MAD.expense', 277)
             ->assertJsonPath('data.accounts.0.balance_minor', 1022)->assertJsonPath('data.accounts.1.balance_minor', 601)
             ->assertJsonPath('data.balances.MAD', 1623)->assertJsonPath('data.balances.EUR', 10000);
+        $this->getJson('/api/v1/transactions?kind=transfer')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Move cash');
+        $this->getJson('/api/v1/transactions?kind=income&q=posit')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Deposit');
+        $this->getJson('/api/v1/transactions?kind=fees')->assertUnprocessable();
         $this->deleteJson('/api/v1/accounts/'.$cash)->assertUnprocessable();
         $this->getJson('/api/v1/dashboard')->assertJsonPath('data.finance.monthly.MAD.expense', 277);
+    }
+
+    public function test_upcoming_payments_exclude_posted_entries_and_keep_each_currency_visible(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-28T12:00:00Z'));
+        Sanctum::actingAs(User::factory()->create());
+        $save = fn ($path, $body) => $this->postJson('/api/v1/'.$path, $body)->assertCreated()->json('data.id');
+        $cash = $save('accounts', ['title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD']);
+        $bank = $save('accounts', ['title' => 'Euro bank', 'kind' => 'bank', 'currency' => 'EUR']);
+        $save('subscriptions', ['title' => 'Daily routine', 'account_id' => $cash, 'amount_minor' => 110, 'due_on' => '2026-11-28', 'recurrence' => 'daily']);
+        $eur = $save('subscriptions', ['title' => 'Euro software', 'account_id' => $bank, 'amount_minor' => 975, 'due_on' => '2026-12-22', 'recurrence' => 'monthly']);
+
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+        $payments = $this->getJson('/api/v1/finance')->assertOk()->assertJsonPath('data.monthly.MAD.expense', 110)->json('data.upcoming');
+        $this->assertCount(21, $payments);
+        $this->assertSame('2026-11-29', $payments[0]['date']);
+        $this->assertSame($eur, $payments[20]['id']);
+        $this->assertSame('EUR', $payments[20]['currency']);
+        $this->assertSame(975, $payments[20]['amount_minor']);
     }
 
     public function test_csv_import_is_exact_and_atomic(): void

@@ -21,6 +21,7 @@ class RecordController extends Controller
         $filters = $request->validate([
             'q' => 'nullable|string|max:120', 'page' => 'sometimes|integer|min:1', 'limit' => 'sometimes|integer|between:1,100',
             'view' => 'sometimes|in:today,upcoming,overdue,all,completed,archived', 'status' => 'nullable|string|max:30',
+            'kind' => $resource === 'transactions' ? 'nullable|in:income,expense,transfer' : 'exclude',
             'project_id' => 'nullable|integer', 'goal_id' => 'nullable|integer', 'course_id' => 'nullable|integer',
             'tag_id' => 'nullable|integer', 'category_id' => 'nullable|integer', 'priority' => 'nullable|in:low,medium,high,urgent',
             'entry_on' => 'nullable|date_format:Y-m-d',
@@ -84,6 +85,9 @@ class RecordController extends Controller
             $query->when(isset($filters['entry_on']), fn ($q) => $q->where('entry_on', $filters['entry_on']))
                 ->when(isset($filters['from']), fn ($q) => $q->where('entry_on', '>=', $filters['from']))
                 ->when(isset($filters['to']), fn ($q) => $q->where('entry_on', '<=', $filters['to']));
+        }
+        if ($resource === 'transactions' && isset($filters['kind'])) {
+            $query->where('kind', $filters['kind']);
         }
         foreach (['milestones' => 'project_id', 'goal-milestones' => 'goal_id', 'grades' => 'course_id', 'classes' => 'course_id', 'assignments' => 'course_id', 'exams' => 'course_id', 'study-sessions' => 'course_id'] as $type => $key) {
             if ($resource === $type && isset($filters[$key])) {

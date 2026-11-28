@@ -33,13 +33,20 @@ class Finance
 
             return $budget;
         });
-        $upcoming = [];
+        $dueThrough = $today->addDays(30);
+        $posted = DB::table('recurrence_occurrences')->where('user_id', $id)->where('source', 'subscriptions')
+            ->whereBetween('occurrence_on', [$today->toDateString(), $dueThrough->toDateString()])
+            ->get(['source_id', 'occurrence_on'])->groupBy('source_id')->map->pluck('occurrence_on', 'occurrence_on');
+        $upcoming = collect();
         foreach (DB::table('recurring_expenses')->where('user_id', $id)->where('active', true)->get() as $row) {
-            foreach (Recurrence::between(Date::parse($row->due_on, $today->timezone), $row->recurrence, $today, $today->addDays(30)) as $date) {
-                $upcoming[] = ['id' => $row->id, 'title' => $row->title, 'date' => $date->toDateString(), 'amount_minor' => (int) $row->amount_minor, 'currency' => $accounts[$row->account_id]->currency];
+            foreach (Recurrence::between(Date::parse($row->due_on, $today->timezone), $row->recurrence, $today, $dueThrough) as $date) {
+                $day = $date->toDateString();
+                if (! isset($posted[$row->id][$day])) {
+                    $upcoming->push(['id' => $row->id, 'title' => $row->title, 'date' => $day, 'amount_minor' => (int) $row->amount_minor, 'currency' => $accounts[$row->account_id]->currency]);
+                }
             }
         }
-        usort($upcoming, fn ($a, $b) => $a['date'] <=> $b['date']);
+        $upcoming = $upcoming->sortBy(['date', 'id'])->groupBy('currency')->flatMap(fn ($rows) => $rows->take(20))->sortBy(['date', 'id'])->values();
 
         $series = $this->monthlySeries($id, $start, $through);
 
@@ -48,7 +55,7 @@ class Finance
             'report_month' => $start->format('Y-m'), 'report_through' => $through->toDateString(), 'series' => $series,
             'monthly' => $series[5]['totals'], 'previous' => $series[4]['totals'],
             'accounts' => $accounts->values()->map(fn ($row) => ['id' => $row->id, 'title' => $row->title, 'currency' => $row->currency, 'balance_minor' => $row->balance_minor]),
-            'upcoming' => array_slice($upcoming, 0, 20),
+            'upcoming' => $upcoming,
             'savings' => DB::table('savings_goals')->where('user_id', $id)->groupBy('currency')->selectRaw('currency, sum(saved_minor) AS amount')->pluck('amount', 'currency'),
             'budgets' => $budgets->map(fn ($row) => ['id' => $row->id, 'category' => $row->category, 'currency' => $row->currency, 'amount_minor' => (int) $row->amount_minor, 'spent_minor' => $row->spent_minor, 'status' => $row->status]),
             'categories' => $spend->map(fn ($row) => ['currency' => $row->currency, 'name' => $categories[$row->category_id] ?? 'Uncategorized', 'amount_minor' => (int) $row->amount_minor]),
