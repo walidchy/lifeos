@@ -72,6 +72,9 @@ class DispatchScheduledWork
             foreach ($subscriptions as $row) {
                 $last = $lastSubscriptionDates?->get($row->id);
                 $from = $last ? Date::parse($last, $now->timezone)->addDay() : $anchor($row);
+                if ($row->charges_resume_on) {
+                    $from = max($from, Date::parse($row->charges_resume_on, $now->timezone));
+                }
                 foreach (Recurrence::between($anchor($row), $row->recurrence, $from, min($today, $from->addDays(366))) as $date) {
                     $this->rememberOccurrence($id, 'subscriptions', $row->id, $date->toDateString());
                     DB::table('financial_transactions')->insertOrIgnore([

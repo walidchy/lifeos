@@ -203,6 +203,10 @@ class Records
         if ($resource === 'accounts' && $record->exists) {
             $this->guard($record->currency === $input['currency'], 'currency', 'The currency of an existing account is fixed.');
         }
+        if ($resource === 'subscriptions' && $record->exists && ! $record->active && ! empty($input['active'])) {
+            $zone = DB::table('user_preferences')->where('user_id', $user)->value('timezone') ?? 'UTC';
+            $attributes['charges_resume_on'] = CarbonImmutable::today($zone)->toDateString();
+        }
         if ($resource === 'transactions') {
             $destination = $input['destination_id'] ?? null;
             if ($input['kind'] === 'transfer') {

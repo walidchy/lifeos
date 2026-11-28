@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve the local subscription resume date so the scheduler skips charges that fell during a pause.
+
 - Add direct income entry and transaction-type filters. Accept decimal commas in money forms and show an upcoming list per currency without already posted subscription charges.
 
 - Search private note and journal text, subscriptions, accounts, savings goals, milestones, and academic deadlines from the workspace search dialog. Label results in the active language and clear outdated matches while typing.
