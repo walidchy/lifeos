@@ -1,9 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Landing } from './features/account/Public'
-import { Onboarding, Profile, Settings } from './features/account/Preferences'
-import { Shell } from './features/workspace/Shell'
-import { Notifications } from './features/workspace/Notifications'
 import { ApiError, useData, type User } from './lib/api'
 import { Brand, ErrorPage, Loading, QueryError } from './components/common'
 import { PwaStatus } from './components/PwaStatus'
@@ -11,6 +8,11 @@ import { useWorkspace } from './features/workspace/context'
 import { moduleKeys } from './features/workspace/navigation'
 import { AppearanceProvider } from './lib/appearance'
 
+const Shell = lazy(() => import('./features/workspace/Shell').then(module => ({ default: module.Shell })))
+const Onboarding = lazy(() => import('./features/account/Preferences').then(module => ({ default: module.Onboarding })))
+const Profile = lazy(() => import('./features/account/Preferences').then(module => ({ default: module.Profile })))
+const Settings = lazy(() => import('./features/account/Preferences').then(module => ({ default: module.Settings })))
+const Notifications = lazy(() => import('./features/workspace/Notifications').then(module => ({ default: module.Notifications })))
 const Tasks = lazy(() => import('./features/tasks/Tasks').then(module => ({ default: module.Tasks })))
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
 const Focus = lazy(() => import('./features/focus/Focus').then(module => ({ default: module.Focus })))
