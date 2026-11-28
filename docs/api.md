@@ -17,6 +17,8 @@ A single record response has a `data` member. Collections return `data` and pagi
 | GET | `/notifications` | Paginated inbox |
 | PUT | `/notifications/read`, `/notifications/{id}/read` | Mark all or one as read |
 
+Workspace search returns up to five recently updated matches per enabled resource. It searches note and journal text as well as titles and returns only record IDs and titles. Knowledge notes remain searchable when optional modules are disabled.
+
 ## Personal records
 
 Each resource below exposes `GET /{resource}`, `POST /{resource}`, and `GET`, `PUT`, or `DELETE /{resource}/{id}`. Resource queries support `page` and `limit` up to 100. Named records support `q`. Projects, academic years, and semesters accept partial `PUT` updates and validate the result against the stored dates. Other resources require fields marked required on creation. Omit `tag_ids` to preserve relationships, or send an empty array to clear them.

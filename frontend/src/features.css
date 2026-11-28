@@ -25,7 +25,8 @@
 .search-results { list-style: none; padding: 8px 0 0; }
 .search-results :is(a, button) { display: flex; width: 100%; text-align: start; justify-content: space-between; gap: 8px; padding: 9px; border-radius: 7px; font-weight: 600; }
 .search-results :is(a, button):hover { background: var(--surface-subtle); }
-.search-results small { color: var(--muted); }
+.search-results :is(span, small) { min-width: 0; overflow-wrap: anywhere; }
+.search-results small { color: var(--muted); text-align: end; }
 .record-list, .task-list { list-style: none; padding: 0; }
 .record-row, .task-row { display: flex; gap: 8px; align-items: center; padding: 11px 14px; min-height: 53px; }
 .record-row + .record-row, .task-row + .task-row { border-top: 1px solid var(--border); }

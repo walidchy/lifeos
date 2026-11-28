@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search private note and journal text, subscriptions, accounts, savings goals, milestones, and academic deadlines from the workspace search dialog. Label results in the active language and clear outdated matches while typing.
+
 - Run the hosted browser checks against a directly managed PHP server with raw server diagnostics.
 
 - Make goal-history and scheduler tests independent of the installed timezone database. Cover local midnight, quiet hours, and reminder deduplication in three time zones.

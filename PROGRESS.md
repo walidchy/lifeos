@@ -1,5 +1,13 @@
 # LifeOS progress
 
+## Local daily-use pass
+
+The application is the current priority. Verify real workflows with synthetic accounts on disposable PostgreSQL, starting with search, finance, and the dashboard. The native Windows PostgreSQL service on port 5432 remains the primary setup.
+
+- Workspace search now finds note and journal text, savings goals, subscriptions, accounts, milestones, and academic deadlines. Settings still control which optional modules contribute results.
+- Chromium at 320 px verified registration and onboarding, quick note creation, French language persistence, accent-aware search by Markdown content, keyboard selection, and a saved note edit after navigating away. Laravel passed 51 tests and 1,039 assertions. Frontend lint, five component and localization checks, TypeScript, and the production build passed.
+- Hosted CI investigation is paused. The last hosted browser run showed a PHP segmentation fault and subsequent API connection refusals. The French mobile test failed at registration before its language or navigation checks ran. Local populated browser coverage had already passed with 14 desktop and 15 mobile passes.
+
 ## Verified milestone
 
 The reliability pass addressed dashboard data loss, finance import duplication and currency display, project and semester date validation, rollback order, password hashing, reminder privacy, calendar recurrence, and historical analytics. It also added searchable relationship selectors and journal month navigation, expanded French and theme support, and made native Windows PostgreSQL on port 5432 the default. The main JavaScript bundle measured 155.85 kB gzipped, down from 193.97 kB in the audit.

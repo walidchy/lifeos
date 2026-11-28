@@ -60,4 +60,22 @@ class NotesTest extends TestCase
         $this->getJson('/api/v1/notes?q='.rawurlencode('éléments'))->assertOk()->assertJsonPath('data.0.id', $note);
         $this->getJson('/api/v1/search?q='.rawurlencode('échéance'))->assertOk()->assertJsonPath('data.tasks.0.id', $task);
     }
+
+    public function test_workspace_search_respects_ownership_and_enabled_modules(): void
+    {
+        $owner = User::factory()->create();
+        $owner->preference()->create(['modules' => ['finance']]);
+        Sanctum::actingAs($owner);
+        $save = fn ($resource, $data) => $this->postJson('/api/v1/'.$resource, $data)->assertCreated()->json('data.id');
+        $note = $save('notes', ['title' => 'Chapter outline', 'description' => 'Équations avancées']);
+        $account = $save('accounts', ['title' => 'Équations tuition', 'kind' => 'bank', 'currency' => 'MAD']);
+        $subscription = $save('subscriptions', ['title' => 'Équations app', 'amount_minor' => 1200, 'account_id' => $account, 'due_on' => '2026-11-29', 'recurrence' => 'monthly']);
+        $save('tasks', ['title' => 'Équations homework']);
+        $path = '/api/v1/search?q='.rawurlencode('équations');
+        $this->getJson($path)->assertOk()->assertJsonPath('data.notes.0', ['id' => $note, 'title' => 'Chapter outline'])
+            ->assertJsonPath('data.accounts.0.id', $account)->assertJsonPath('data.subscriptions.0.id', $subscription)->assertJsonMissingPath('data.tasks');
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson($path)->assertOk()->assertJsonCount(0, 'data.notes')->assertJsonCount(0, 'data.accounts')->assertJsonCount(0, 'data.subscriptions');
+    }
 }
