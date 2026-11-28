@@ -61,7 +61,12 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | GET | `/journal/export` | Private journal JSON download |
 | DELETE | `/journal/all` | Delete all journal entries using the current password |
 | GET | `/analytics`, `/analytics/csv` | Report or CSV with `period=week|month|year` and optional anchor `date`. CSV accepts `section=all|productivity|finance|budgets`. |
+| GET | `/focus?page=1` | Server time, the current timer, paginated history, and today's and this week's focus and study seconds in the account time zone |
+| POST | `/focus/sessions` | Start a `focus`, `short_break`, or `long_break` timer with a duration in `minutes`. Focus sessions accept optional owned `task_id`, `course_id`, and `study` fields. |
+| PATCH | `/focus/sessions/{id}` | Pause, resume, or cancel your timer using `action`. An active timer remains available across browser reloads and devices. |
 
 Finance CSV headers are `date,kind,title,amount,account,destination,category`. Use account titles that uniquely identify each account and finance category names that already exist. Import accepts up to 1,000 rows, applies the same rules as manual entry, and rejects the entire file if a row is invalid. The first successful upload returns `201` with `data.imported` and `data.duplicate: false`. An identical file returns `200` with `data.imported: 0` and `data.duplicate: true`. Transaction records include the source account’s `currency` and the linked account titles.
 
 Analytics CSV uses a single header and section-specific rows. Summary rows contain interval totals, including habit and goal counts. Activity rows contain time-series values, finance rows contain per-currency integer minor units, and budget rows contain each budget and its actual spending.
+
+Each account can have one running or paused timer. When accessed after its deadline, an elapsed timer is recorded as completed at its original deadline. Breaks and cancelled sessions are excluded from focus totals. Timed study totals on the Focus page are separate from manually logged study sessions.

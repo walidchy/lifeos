@@ -1,10 +1,11 @@
-import { Activity, CalendarDays, CircleCheck, ClipboardList, FolderKanban, GraduationCap, LayoutDashboard, NotebookPen, Settings, Target, Wallet, type LucideIcon } from 'lucide-react'
+import { Activity, CalendarDays, CircleCheck, ClipboardList, FolderKanban, GraduationCap, LayoutDashboard, NotebookPen, Settings, Target, Timer, Wallet, type LucideIcon } from 'lucide-react'
 
 export type NavItem = { key: string; label: string; to: string; icon: LucideIcon; description: string }
 export const nav: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, description: 'Your day at a glance' },
   { key: 'tasks', label: 'Tasks', to: '/tasks', icon: ClipboardList, description: 'Make space for your priorities' },
   { key: 'calendar', label: 'Calendar', to: '/calendar', icon: CalendarDays, description: 'See what’s on your schedule' },
+  { key: 'focus', label: 'Focus timer', to: '/focus', icon: Timer, description: 'Make time for one task at a time.' },
   { key: 'projects', label: 'Projects', to: '/projects', icon: FolderKanban, description: 'Move your projects forward' },
   { key: 'finance', label: 'Finance', to: '/finance', icon: Wallet, description: 'Keep track of where your money goes' },
   { key: 'habits', label: 'Habits', to: '/habits', icon: CircleCheck, description: 'Build routines that stick' },
@@ -14,7 +15,7 @@ export const nav: NavItem[] = [
   { key: 'analytics', label: 'Analytics', to: '/analytics', icon: Activity, description: 'Review your progress over time' },
 ]
 export const settings = { key: 'settings', label: 'Settings', to: '/settings', icon: Settings, description: 'Make LifeOS work for you' }
-export const moduleKeys = nav.filter(item => item.key !== 'dashboard').map(item => item.key)
+export const moduleKeys = nav.filter(item => item.key !== 'dashboard' && item.key !== 'focus').map(item => item.key)
 export const widgetLabels: Record<string, string> = { tasks: 'Today’s tasks', habits: 'Habit check-in', calendar: 'Upcoming events', finance: 'Monthly finances', projects: 'Active projects', education: 'Academic deadlines', goals: 'Long-term goals', activity: 'Recent activity' }
 export const searchLinks: Record<string, string> = { tasks: '/tasks', events: '/calendar', projects: '/projects', transactions: '/finance/transactions', habits: '/habits', courses: '/education/courses', goals: '/goals', journal: '/journal', exams: '/education/exams', assignments: '/education/assignments', subscriptions: '/finance/subscriptions', budgets: '/finance/budgets', 'goal-milestones': '/goals' }
 

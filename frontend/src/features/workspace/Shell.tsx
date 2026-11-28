@@ -27,7 +27,7 @@ export function Shell({ user }: { user: User }) {
   const cache = useQueryClient()
   const name = user.preference?.preferred_name || user.name
   const enabled = user.preference?.modules ?? moduleKeys
-  const mainNav = nav.filter(item => item.key === 'dashboard' || enabled.includes(item.key))
+  const mainNav = nav.filter(item => !moduleKeys.includes(item.key) || enabled.includes(item.key))
   const current = [...nav, settings].find(item => location.pathname.startsWith(item.to))
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const menuClose = useRef<HTMLButtonElement>(null)

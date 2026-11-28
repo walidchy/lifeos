@@ -171,6 +171,16 @@ const french: Record<string, string> = {
   'Study minutes': 'Minutes d’étude', 'Create two accounts to transfer between them.': 'Créez deux comptes pour effectuer un virement entre eux.',
   spent: 'dépensés', 'Record saved.': 'Élément enregistré.', 'is required.': 'est obligatoire.', 'Use an amount with up to two decimal places.': 'Saisissez un montant avec deux décimales au maximum.',
   'Enter an amount of at least': 'Saisissez un montant d’au moins', Created: 'Création', Updated: 'Mise à jour', Deleted: 'Suppression',
+  'Focus timer': 'Minuteur de concentration', 'Make time for one task at a time.': 'Concentrez-vous sur une seule tâche à la fois.',
+  'Focus session': 'Séance de concentration', 'Short break': 'Pause courte', 'Long break': 'Pause longue', Running: 'En cours',
+  'Set a timer': 'Régler le minuteur', 'Time remaining': 'Temps restant', 'Resume timer': 'Reprendre le minuteur', 'Pause timer': 'Mettre en pause',
+  'Cancel timer': 'Annuler le minuteur', 'Timer type': 'Type de minuteur', 'Duration in minutes': 'Durée en minutes',
+  'Related task': 'Tâche associée', 'Related course': 'Cours associé', 'Count as study time': 'Compter comme temps d’étude',
+  'Start timer': 'Démarrer le minuteur', 'Time totals': 'Temps cumulé', 'Focus today': 'Concentration aujourd’hui',
+  'Focus this week': 'Concentration cette semaine', 'Study today': 'Étude aujourd’hui', 'Study this week': 'Étude cette semaine',
+  'Session history': 'Historique des séances', 'No sessions yet': 'Aucune séance',
+  'Completed and cancelled timers appear here.': 'Les séances terminées et annulées s’affichent ici.',
+  'Cancel this timer?': 'Annuler ce minuteur ?', 'Cancelled time does not count toward focus or study totals.': 'Le temps annulé ne compte pas dans les totaux.',
 }
 
 const recordNames: Record<string, [string, string]> = {

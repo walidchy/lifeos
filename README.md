@@ -2,6 +2,8 @@
 
 LifeOS is a private personal workspace for tasks, schedules, money, habits, projects, studies, goals, and journaling. The dashboard reads your own PostgreSQL records.
 
+The Focus timer retains its state between visits, supports configurable breaks, and can track study time with a linked course or task.
+
 ## Windows setup
 
 Run these commands from PowerShell. The primary setup uses PHP CLI 8.2 or newer with PDO PostgreSQL and Argon2id, Composer 2, an LTS Node.js release accepted by `frontend/package.json`, and the native PostgreSQL service on `127.0.0.1:5432`. Node.js 26.13.1 LTS and PostgreSQL 18.3 were used for local verification. XAMPP provides PHP CLI. Start the API and frontend with the commands below.
@@ -124,7 +126,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-For browser tests, leave both development servers running and run these commands from `frontend`. Use a local test installation because the suite creates accounts and records. The suite checks core workflows on desktop and mobile Chromium and measures page width at 320 and 768 pixels.
+For browser tests, leave both development servers running and run these commands from `frontend`. Use a local test installation because the suite creates accounts and records. The suite checks core workflows on desktop and mobile Chromium and measures layouts at 320, 375, 390, 430, 768, 1024 and 1440 pixels.
 
 ```powershell
 npx.cmd playwright install chromium

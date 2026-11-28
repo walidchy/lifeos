@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a persistent focus and study timer with configurable breaks, task and course links, paginated history, and daily and weekly totals.
+
 - Fix long habit names and units stretching their cards. Exercise public and populated workspace routes at all seven requested widths.
 - Preserve dashboard task tags and partial habit progress. Ignore repeated uploads of the same finance CSV and display each transaction in its account currency.
 - Validate project, academic-year, and semester dates against the effective stored range. Fix the original migration rollback order and verify upgrades with synthetic records.

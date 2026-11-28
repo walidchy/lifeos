@@ -1,0 +1,9 @@
+.focus-grid { align-items: start; }
+.focus-form { display: grid; gap: 14px; margin-block-start: 15px; }
+.focus-modes { justify-self: start; display: inline-flex; flex-wrap: wrap; }
+.focus-clock { margin-block: 12px 2px; font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.focus-session-description { overflow-wrap: anywhere; }
+.focus-actions { margin-block: 14px 4px; }
+.focus-totals { display: grid; gap: 8px; margin-block: 14px 0; }
+.focus-totals > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding-block: 5px; }
+.focus-totals dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
