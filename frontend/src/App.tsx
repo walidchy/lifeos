@@ -50,7 +50,7 @@ export function App() {
   const user = session.data
   const publicPath = ['/', '/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname)
   const broken = session.isError && !(session.error instanceof ApiError && session.error.status === 401)
-  const protectedLayout = session.isPending ? <main className="session-state"><Brand /><Loading /></main>
+  const protectedLayout = session.isPending ? <main className="startup" role="status"><img src="/lifeos.svg" width="52" height="52" alt="LifeOS" /><span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span></main>
     : broken ? <main className="session-state"><Brand /><QueryError error={session.error} retry={() => void session.refetch()} /></main>
     : !user ? <Navigate to="/login" replace /> : !user.preference?.onboarded ? <Navigate to="/onboarding" replace /> : <Shell key={user.id} user={user} />
   return <AppearanceProvider accountLanguage={user?.preference?.language}><PwaStatus /><ErrorBoundary page={location.pathname}><Suspense fallback={<main className="session-state"><Loading /></main>}><Routes>
@@ -59,6 +59,7 @@ export function App() {
     <Route path="/onboarding" element={user ? <Onboarding user={user} /> : session.isPending || broken ? protectedLayout : <Navigate to="/login" replace />} />
     <Route path="/unauthorized" element={<ErrorPage code={403} />} />
     <Route path="/error" element={<ErrorPage code={500} />} />
+    {([400, 401, 403, 404, 408, 419, 422, 429, 500, 502, 503, 504] as const).map(status => <Route key={status} path={'/error/' + status} element={<ErrorPage code={status} />} />)}
     <Route element={protectedLayout}>
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/today" element={<Dashboard todayOnly />} />

@@ -15,7 +15,7 @@ type Option = { id: string; title: string; icon: LucideIcon; detail?: string; to
 
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
-export function CommandPalette({ pages, quickItems, close }: { pages: NavItem[]; quickItems: QuickItem[]; close: () => void }) {
+export function CommandPalette({ pages, recentPages, quickItems, close }: { pages: NavItem[]; recentPages: string[]; quickItems: QuickItem[]; close: () => void }) {
   const { t, dark, toggleTheme } = useAppearance()
   const { openEditor } = useWorkspace()
   const navigate = useNavigate()
@@ -62,7 +62,8 @@ export function CommandPalette({ pages, quickItems, close }: { pages: NavItem[];
   const sections = [
     { name: 'Matching records', options: records },
     { name: 'Quick actions', options: actions.filter(filters) },
-    { name: 'Pages', options: routes.filter(filters) },
+    { name: 'Recently visited', options: needle ? [] : recentPages.flatMap(key => routes.filter(option => option.id === '-page-' + key)) },
+    { name: 'Pages', options: routes.filter(option => filters(option) && (needle || !recentPages.some(key => option.id === '-page-' + key))) },
   ]
   const options = sections.flatMap(section => section.options)
   const selected = options.findIndex(option => option.id === active)

@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 function lifeosWorker(): Plugin {
-  const publicFiles = ['offline.html', 'manifest.webmanifest', 'lifeos.svg', 'pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png']
+  const publicFiles = ['offline.html', 'manifest.webmanifest', 'lifeos.svg', 'pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png', 'appearance-init.js', 'fonts/geist.woff2']
   return {
     name: 'lifeos-service-worker',
     apply: 'build',

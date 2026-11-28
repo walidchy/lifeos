@@ -1,7 +1,8 @@
-import { CalendarDays, CircleCheck, GraduationCap, LockKeyhole, Menu, Moon, Sun, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, CircleCheck, GraduationCap, LockKeyhole, Menu, Moon, Sun, Timer, Wallet } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Brand } from '../../components/common'
+import { SuccessMark } from '../../components/SuccessMark'
 import { Button } from '../../components/ui/button'
 import { useAppearance } from '../../lib/appearance'
 
@@ -14,10 +15,42 @@ const previews = [
 
 const sections = [['#product', 'Product'], ['#features', 'Features'], ['#workflow', 'How it works']] as const
 const steps = [
-  ['Start with a plan', 'Choose up to three priorities. See what’s already on your calendar before adding more.'],
-  ['Make time to focus', 'Work through your tasks or study sessions, and give one thing your full attention with the focus timer.'],
-  ['Check in and reflect', 'Record an expense, check off a habit, or leave yourself a note for tomorrow.'],
+  { title: 'Start with a plan', detail: 'Choose up to three priorities. See what’s already on your calendar before adding more.', screen: 'planner-mobile', alt: 'LifeOS daily planner on a phone with three sample priorities.', icon: CalendarDays },
+  { title: 'Make time to focus', detail: 'Connect a focus session to a task or course and keep your attention on one thing at a time.', screen: 'focus-mobile', alt: 'LifeOS focus timer on a phone with its session and break controls.', icon: Timer },
+  { title: 'Check in and reflect', detail: 'Log a routine and see how it has been going over the last eight weeks.', screen: 'habits-mobile', alt: 'LifeOS habits on a phone with a daily check-in and eight-week history.', icon: CircleCheck },
 ] as const
+
+function WorkflowPreview() {
+  const { t } = useAppearance()
+  const section = useRef<HTMLElement>(null)
+  const [active, setActive] = useState(0)
+
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 900px)')
+    if (!('IntersectionObserver' in window)) return
+    const observe = new IntersectionObserver(entries => {
+      if (!wide.matches) return
+      const visible = entries.find(entry => entry.isIntersecting)
+      if (visible?.target instanceof HTMLElement) setActive(Number(visible.target.dataset.storyStep))
+    }, { rootMargin: '-37% 0px -42% 0px' })
+    section.current?.querySelectorAll('[data-story-step]').forEach(step => observe.observe(step))
+    return () => observe.disconnect()
+  }, [])
+
+  const preview = steps[active]
+  return <section ref={section} className="landing-workflow landing-section" id="workflow" aria-labelledby="workflow-title">
+    <div className="workflow-copy">
+      <h2 id="workflow-title">{t('From the first plan to the last check-in.')}</h2>
+      <ol>{steps.map(({ title, detail, icon: Icon }, index) => <li key={title} data-story-step={index}>
+        <button type="button" aria-pressed={active === index} aria-controls="workflow-preview" onClick={() => setActive(index)}>{index === 2 && active === index ? <SuccessMark size={19} /> : <Icon size={19} aria-hidden="true" />}<span>{t(title)}</span></button>
+        <p>{t(detail)}</p>
+      </li>)}</ol>
+    </div>
+    <div className="workflow-device" id="workflow-preview"><figure className="landing-phone">
+      <img key={preview.screen} src={`/showcase/${preview.screen}.jpg`} width="390" height="770" alt={t(preview.alt)} loading="lazy" decoding="async" />
+    </figure></div>
+  </section>
+}
 
 function ProductPreview({ dark }: { dark: boolean }) {
   const { t } = useAppearance()
@@ -69,16 +102,13 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <figure className="landing-window"><div className="landing-window-title"><Brand compact /><span>{t('LifeOS workspace preview')}</span></div><picture><source media="(max-width: 540px)" srcSet={`/showcase/dashboard-mobile-${theme}.jpg`} width="390" height="524" /><img src={`/showcase/productivity-${theme}.jpg`} width="1280" height="860" alt={t(previews[0].alt)} fetchPriority="high" /></picture></figure>
       </section>
       <ProductPreview dark={dark} />
-      <section className="landing-workflow landing-section" id="workflow" aria-labelledby="workflow-title">
-        <div className="workflow-copy"><h2 id="workflow-title">{t('From the first plan to the last check-in.')}</h2><ol>{steps.map(([title, detail]) => <li key={title}><h3>{t(title)}</h3><p>{t(detail)}</p></li>)}</ol></div>
-        <figure className="landing-phone"><img src="/showcase/planner-mobile.jpg" width="390" height="770" alt={t('LifeOS daily planner on a phone with three sample priorities.')} loading="lazy" decoding="async" /></figure>
-      </section>
+      <WorkflowPreview />
       <section className="landing-invitation landing-section">
         <div><span className="local-label"><LockKeyhole size={17} /> {t('Runs on your own computer')}</span><h2>{t('Make space for what matters.')}</h2><p>{t('Run LifeOS locally with PostgreSQL. Your workspace requires an account, and the core tools work without paid services.')}</p></div>
         <Button asChild><Link to="/register">{t('Create an account')}</Link></Button>
       </section>
     </main>
-    <footer className="landing-footer landing-wrap"><Link to="/" aria-label="LifeOS home"><Brand /></Link><nav aria-label={t('Footer navigation')}><a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a><Link to="/login">{t('Log in')}</Link></nav></footer>
+    <footer className="landing-footer landing-wrap"><Link to="/" aria-label="LifeOS home"><Brand /></Link><nav aria-label={t('Footer navigation')}><a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a><Link to="/login">{t('Log in')}</Link><a href="/animations/credits.txt">{t('Animation credits')}</a></nav></footer>
   </div>
 }
 
