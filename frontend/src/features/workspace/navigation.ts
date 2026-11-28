@@ -1,12 +1,12 @@
 import { Activity, CalendarDays, CalendarRange, CircleCheck, ClipboardList, FileText, FolderKanban, GraduationCap, LayoutDashboard, NotebookPen, Settings, Target, Timer, Wallet, type LucideIcon } from 'lucide-react'
 
-export type NavItem = { key: string; label: string; to: string; icon: LucideIcon; description: string }
+export type NavItem = { key: string; label: string; to: string; icon: LucideIcon; description: string; overview?: boolean }
 export const nav: NavItem[] = [
-  { key: 'dashboard', label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, description: 'Your day at a glance' },
-  { key: 'tasks', label: 'Tasks', to: '/tasks', icon: ClipboardList, description: 'Make space for your priorities' },
-  { key: 'calendar', label: 'Calendar', to: '/calendar', icon: CalendarDays, description: 'See what’s on your schedule' },
-  { key: 'focus', label: 'Focus timer', to: '/focus', icon: Timer, description: 'Make time for one task at a time.' },
-  { key: 'planner', label: 'Daily planner', to: '/planner', icon: CalendarRange, description: 'Put your priorities, schedule, and notes in one place.' },
+  { key: 'dashboard', label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, description: 'Your day at a glance', overview: true },
+  { key: 'planner', label: 'Daily planner', to: '/planner', icon: CalendarRange, description: 'Put your priorities, schedule, and notes in one place.', overview: true },
+  { key: 'tasks', label: 'Tasks', to: '/tasks', icon: ClipboardList, description: 'Make space for your priorities', overview: true },
+  { key: 'calendar', label: 'Calendar', to: '/calendar', icon: CalendarDays, description: 'See what’s on your schedule', overview: true },
+  { key: 'focus', label: 'Focus timer', to: '/focus', icon: Timer, description: 'Make time for one task at a time.', overview: true },
   { key: 'notes', label: 'Knowledge notes', to: '/notes', icon: FileText, description: 'Capture ideas, reading notes, and material for your courses or projects.' },
   { key: 'projects', label: 'Projects', to: '/projects', icon: FolderKanban, description: 'Move your projects forward' },
   { key: 'finance', label: 'Finance', to: '/finance', icon: Wallet, description: 'Keep track of where your money goes' },

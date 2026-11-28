@@ -16,7 +16,8 @@ class Overview
         $tasks = $this->records->query('tasks', $id)->whereNull('archived_at')->where('due_on', $today->toDateString())->where('status', '!=', 'cancelled');
         $habits = $this->habits->summaries($user, $this->records->query('habits', $id)->where('status', 'active')->get())->where('scheduled_today', true)->values();
         $projects = $this->records->query('projects', $id)->where('status', 'active');
-        $events = $this->calendar->events($user, $today, $today->addDays(13)->endOfDay(), ['exams', 'assignments', 'events', 'classes', 'milestones']);
+        $sources = array_intersect($this->calendar->enabledSources($user), ['exams', 'assignments', 'events', 'classes', 'milestones']);
+        $events = $this->calendar->events($user, $today, $today->addDays(13)->endOfDay(), $sources);
         $deadlines = array_values(array_filter($events, fn ($event) => ! $event['completed'] && in_array($event['source'], ['exams', 'assignments'], true)));
         $upcoming = array_values(array_filter($events, fn ($event) => ! $event['completed'] && in_array($event['source'], ['events', 'classes', 'milestones'], true)));
 

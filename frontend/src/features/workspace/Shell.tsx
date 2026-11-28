@@ -1,5 +1,5 @@
 import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, ClipboardList, Command, FileText, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, Wallet, X, CircleCheck, LogOut, UserRound } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -29,25 +29,35 @@ export function Shell({ user }: { user: User }) {
   const name = user.preference?.preferred_name || user.name
   const enabled = user.preference?.modules ?? moduleKeys
   const mainNav = nav.filter(item => !moduleKeys.includes(item.key) || enabled.includes(item.key))
+  const overviewNav = mainNav.filter(item => item.overview)
+  const workspaceNav = mainNav.filter(item => !item.overview)
   const current = [...nav, settings].find(item => location.pathname.startsWith(item.to))
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const menuClose = useRef<HTMLButtonElement>(null)
+  const closeMobile = useCallback(() => {
+    setMobile(false)
+    requestAnimationFrame(() => menuTrigger.current?.focus())
+  }, [])
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(open => !open) }
+      if (!mobile && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(open => !open) }
     }
     document.addEventListener('keydown', handle)
     return () => document.removeEventListener('keydown', handle)
-  }, [])
+  }, [mobile])
   useEffect(() => {
     if (!mobile) return
     menuClose.current?.focus()
+    const narrow = window.matchMedia('(max-width: 820px)')
+    const resize = (event: MediaQueryListEvent) => { if (!event.matches) setMobile(false) }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMobile(false); menuTrigger.current?.focus() }
+      if (event.key === 'Escape') closeMobile()
     }
+    narrow.addEventListener('change', resize)
     document.addEventListener('keydown', escape)
-    return () => document.removeEventListener('keydown', escape)
-  }, [mobile])
+    return () => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape) }
+  }, [mobile, closeMobile])
   const openEditor = (spec: EditorSpec) => { setEditor(spec); setQuick(false) }
   const avatar = name.split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('').toUpperCase()
   const quickItems = [
@@ -60,15 +70,15 @@ export function Shell({ user }: { user: User }) {
     try { await api('/auth/logout', 'POST'); cache.clear(); cache.setQueryData(['/me'], null); navigate('/login', { replace: true }) }
     catch (error) { toast.error(errorText(error)) }
   }
-  const navLink = (item: typeof settings) => <NavLink key={item.key} to={item.to} title={collapsed ? t(item.label) : undefined} onClick={() => setMobile(false)} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}><item.icon size={18} strokeWidth={1.8} /><span>{t(item.label)}</span></NavLink>
+  const navLink = (item: typeof settings) => <NavLink key={item.key} to={item.to} aria-label={t(item.label)} title={collapsed ? t(item.label) : undefined} onClick={() => setMobile(false)} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}><item.icon size={18} strokeWidth={1.8} /><span>{t(item.label)}</span></NavLink>
   return <WorkspaceContext.Provider value={{ user, t, openEditor }}>
     <div className={'workspace' + (collapsed ? ' collapsed' : '')}>
-      <a className="skip-link" href="#main-content">{t('Skip to content')}</a>
-      {mobile && <button type="button" className="mobile-backdrop" aria-label={t('Close menu')} onClick={() => setMobile(false)} />}
-      <aside id="workspace-sidebar" className={'sidebar' + (mobile ? ' is-open' : '')}>
-        <div className="sidebar-brand"><Link to="/dashboard" onClick={() => setMobile(false)} aria-label="LifeOS dashboard"><Brand /></Link><button className="icon-action collapse-trigger" type="button" aria-label={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')} onClick={() => setCollapsed(value => { localStorage.setItem('lifeos.sidebar', value ? 'expanded' : 'collapsed'); return !value })}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><button ref={menuClose} className="icon-action mobile-close" type="button" aria-label={t('Close menu')} onClick={() => { setMobile(false); menuTrigger.current?.focus() }}><X size={20} /></button></div>
+      <a className="skip-link" href="#main-content" tabIndex={mobile ? -1 : undefined}>{t('Skip to content')}</a>
+      {mobile && <button type="button" className="mobile-backdrop" tabIndex={-1} aria-hidden="true" onClick={closeMobile} />}
+      <aside id="workspace-sidebar" className={'sidebar' + (mobile ? ' is-open' : '')} role={mobile ? 'dialog' : undefined} aria-modal={mobile || undefined} aria-label={mobile ? t('Workspace') : undefined}>
+        <div className="sidebar-brand"><Link to="/dashboard" onClick={() => setMobile(false)} aria-label={'LifeOS · ' + t('Dashboard')}><Brand /></Link><button className="icon-action collapse-trigger" type="button" aria-label={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')} onClick={() => setCollapsed(value => { localStorage.setItem('lifeos.sidebar', value ? 'expanded' : 'collapsed'); return !value })}>{collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button><button ref={menuClose} className="icon-action mobile-close" type="button" aria-label={t('Close menu')} onClick={closeMobile}><X size={20} /></button></div>
         <div className="workspace-id"><span className="workspace-letter">{avatar.charAt(0)}</span><span><strong>{t('My workspace')}</strong><small>{t('Your personal workspace')}</small></span></div>
-        <nav className="main-nav" aria-label={t('Workspace')}><div className="nav-caption">{t('Overview')}</div>{mainNav.slice(0, 3).map(navLink)}{mainNav.length > 3 && <><div className="nav-caption second">{t('Workspace')}</div>{mainNav.slice(3).map(navLink)}</>}</nav>
+        <nav className="main-nav" aria-label={t('Workspace')}><div className="nav-caption">{t('Overview')}</div>{overviewNav.map(navLink)}{!!workspaceNav.length && <><div className="nav-caption second">{t('Workspace')}</div>{workspaceNav.map(navLink)}</>}</nav>
         <div className="sidebar-bottom">
           {navLink(settings)}
           <div className="user-menu-wrap">
@@ -77,7 +87,7 @@ export function Shell({ user }: { user: User }) {
           </div>
         </div>
       </aside>
-      <div className="workspace-main">
+      <div className="workspace-main" inert={mobile}>
         <header className="topbar">
           <div className="topbar-left"><button ref={menuTrigger} className="icon-action mobile-trigger" type="button" aria-label={t('Open menu')} aria-controls="workspace-sidebar" aria-expanded={mobile} onClick={() => setMobile(true)}><Menu size={22} /></button><span className="breadcrumb"><span>{t('My workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(current?.label ?? (location.pathname === '/profile' ? 'Profile' : 'Notifications'))}</strong></span></div>
           <div className="topbar-actions">

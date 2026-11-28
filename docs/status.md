@@ -1,4 +1,4 @@
-# MVP coverage
+# Local application status
 
 | Area | Implemented |
 |---|---|
@@ -12,6 +12,37 @@
 | Goals and journal | Milestones, paginated progress and linked records, private Markdown entries, monthly calendar, tagging, export and deletion |
 | Reminders and analytics | Scheduled in-app reminders with record links, optional SMTP, stable completion history, and selectable period CSV exports |
 | Interface | Shared public and workspace themes, French UI and validation, accessible modal controls, and searchable, paginated relationship selectors |
+
+## Local verification
+
+The core workspace is usable with Windows PHP, native PostgreSQL, and the Laravel scheduler. The browser exercised persisted synthetic accounts and records on a disposable PostgreSQL 18 database. The table describes the workflows actually exercised, including earlier local browser checks where indicated.
+
+| Module | Status and evidence |
+|---|---|
+| Authentication and registration | Working. Registration and onboarding passed on desktop and mobile Chromium. Sign-in, sign-out, protected routes, and password reset with local log mail passed in earlier browser checks. Live SMTP requires configuration and verification. |
+| Dashboard | Working. Verified real task counts and project completion, active module filtering, goal and event links, and populated desktop and mobile layouts. |
+| Tasks | Working. Created, edited, completed, and deleted a project-linked task. Earlier checks cover tag preservation, list reordering, Kanban moves, and narrow layouts. |
+| Daily planner | Working. Saved a priority and verified it survived reload alongside the schedule. |
+| Calendar | Working. Created an event and opened it directly from the dashboard. Earlier browser checks cover ICS import and repeat upload. Semester boundaries, recurrence, and filtered exports have backend coverage. |
+| Projects | Working. Created a project and milestone, added a linked task, and verified completion based on the task. |
+| Finance and accounts | Working. Created a cash account and verified exact balance and monthly totals on mobile. Transfers and separate currencies have backend coverage. |
+| Income and expenses | Working. Added both through the dedicated buttons, entered a decimal comma, and verified the transaction filters and exact minor units. |
+| Budgets and savings | Working. Created both on mobile and verified spending and savings progress. Savings are updated manually. |
+| Subscriptions | Working. Verified creating and pausing a recurring expense in the browser. Posting, reactivation, duplicate prevention, and per-currency upcoming lists passed with the real scheduler in feature tests. |
+| Habits | Working. Added and completed a habit. Earlier mobile and desktop tests cover numeric partial progress. |
+| Academic management | Working. Created a course. Earlier browser checks cover the timetable. Academic years, semesters, and instructors have live API support. Their full edit-and-delete flows were not repeated in the browser. |
+| Exams, grades, and study sessions | Working. Created an exam, used it to plan revision, and verified the calculated grade. |
+| Goals | Working. Created a goal and edited progress. Earlier mobile checks covered date filtering and pagination in history. |
+| Journal | Working. Created an entry and read its rendered Markdown. Verified that opening the journal makes no request for an embedded remote image. Earlier mobile checks cover calendar navigation. |
+| Personal notes | Working. Created a note, searched its Markdown in French, and edited it using the keyboard. Earlier browser checks cover course links. |
+| Focus timer | Working. Started, paused, reloaded, resumed, and cancelled a timer in Chromium. |
+| Weekly review | Working. Saved a weekly reflection in the browser. Totals and suggestions have backend coverage. |
+| Notifications and reminders | Working with Laravel Scheduler. Ran the scheduler, opened a persisted in-app notification, and followed it to the owned task. |
+| Analytics | Working. Viewed task completion, changed the report period, and downloaded the selected CSV. Exact report figures have backend coverage. |
+| Profile and settings | Working. Updated a profile name, changed the language and theme, and verified keyboard access to the French mobile drawer. |
+| Global search | Working. Verified accent-aware matching by note body, clearing outdated results, and opening the saved record from the search dialog. Owner isolation and module visibility have backend coverage. |
+
+Laravel passed 54 tests with 1,083 assertions, and PHP syntax lint checked 85 files. The frontend's five tests, ESLint, TypeScript, and the production build passed. All 15 migrations applied, rolled back, and reapplied on a disposable database. Physical mobile devices and live email delivery remain unverified.
 
 ## Known limitations
 

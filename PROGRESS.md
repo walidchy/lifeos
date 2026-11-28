@@ -8,6 +8,8 @@ The application is the current priority. Verify real workflows with synthetic ac
 - Chromium at 320 px verified registration and onboarding, quick note creation, French language persistence, accent-aware search by Markdown content, keyboard selection, and a saved note edit after navigating away. Laravel passed 51 tests and 1,039 assertions. Frontend lint, five component and localization checks, TypeScript, and the production build passed.
 - Finance now accepts comma and period decimal input, offers separate income and expense entry, and filters transactions by type. Subscription rows show cadence and activation state. Upcoming charges exclude posted occurrences and show up to 20 items per currency. At 390 px, Chromium verified account creation, income and expense entry, exact cash flow and balance, both transaction filters, a budget, a savings goal, and pausing a subscription. Laravel passed 52 tests and 1,058 assertions. Frontend lint, component checks, TypeScript, and the production build passed.
 - Reactivating a subscription previously posted every occurrence missed during the pause. The scheduler now starts on or after the account's local reactivation date while retaining the original recurrence. The regression reproduced three extra charges and now verifies two valid charges across two scheduler runs. All 15 migrations applied, rolled back, and reapplied on disposable PostgreSQL. The full Laravel suite passed 54 tests and 1,083 assertions.
+- Dashboard counts now follow active modules, and upcoming events, deadlines, and goals open their own records. Daily navigation stays grouped when modules change. The mobile drawer keeps focus inside the sidebar and restores it on Escape. Project and goal labels, search fields, and analytics chart labels use the selected language. Journal previews suppress remote images and raw HTML.
+- Local Chromium walkthroughs verified project and milestone creation, task creation/editing/deletion, dashboard totals, goals, calendar links, habits, daily plans and weekly reflection, academic records and computed grades, journal Markdown, scheduler-to-inbox delivery, analytics CSV, a persistent focus timer, profile editing, French, dark mode, and mobile focus restoration. The [module readiness report](docs/status.md#local-verification) records coverage and limitations.
 - Hosted CI investigation is paused. The last hosted browser run showed a PHP segmentation fault and subsequent API connection refusals. The French mobile test failed at registration before its language or navigation checks ran. Local populated browser coverage had already passed with 14 desktop and 15 mobile passes.
 
 ## Verified milestone
@@ -16,12 +18,12 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 50 tests, 1,026 assertions passed, including the six timezone-specific history and scheduler cases |
+| Laravel | 54 tests and 1,083 assertions passed, including timezone, subscription, search ownership, and dashboard module regressions |
 | Live REST API | 62 checks passed across 25 generic resources, including private response cache headers and oversized integer IDs. |
 | Frontend components and localization | 5 tests passed |
 | Desktop and mobile Chromium | The private-API production suite passed 27 tests with one desktop duplicate skipped by design. The populated layout suite covers all seven requested widths. The French and planning insight workflows subsequently passed on both browser projects. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
-| Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
+| Migration cycle | All 15 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The earlier synthetic backup and restore covered the 14-migration schema. |
 | Lint, type check, build | Passed. The production build reported Zod annotation warnings. The entry was 479 kB before gzip. Node syntax checking passed for the generated service worker. |
 | Dependency audits | Composer and npm reported zero known advisories in the locked dependencies. |
 | Backup and restore | Native PostgreSQL 18.3 tools restored a synthetic task, exact account minor units, and all 14 tracked migrations. A bad checksum was rejected before a recovery database was created. |
@@ -47,10 +49,9 @@ The browser stage exposed a separate server failure. Its Vite log reported a dis
 
 ## Remaining mission work
 
-1. Align CI with the native PostgreSQL and Node.js versions and prove the test database safety guard.
-2. Verify the complete browser suite on the updated production build and document the checked workflows.
-4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
-5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
+1. Prioritize feedback from everyday local use. Recheck mobile touch interactions on a physical phone and expand the browser walkthrough to the remaining secondary record forms.
+2. Keep optional mail and installation scenarios separate from the core offline-capable static shell and local workspace. Record observed gaps before expanding the feature set.
+3. Resume hosted PHP crash investigation and optional delivery infrastructure after local application work. The original PHP test and browser artifacts remain available through the failure runs.
 
 ## Active development plan
 

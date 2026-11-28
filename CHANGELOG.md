@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make dashboard schedules match enabled modules and open individual records. Improve French chart and workspace labels, keyboard access to the mobile sidebar, and journal preview privacy.
+
 - Preserve the local subscription resume date so the scheduler skips charges that fell during a pause.
 
 - Add direct income entry and transaction-type filters. Accept decimal commas in money forms and show an upcoming list per currency without already posted subscription charges.
