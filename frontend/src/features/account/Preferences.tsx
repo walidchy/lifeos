@@ -1,7 +1,6 @@
-import { useAppearance } from '../../lib/appearance'
 import { Download, Grip, ShieldCheck, UserRound } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, errorText, saveFile, type User } from '../../lib/api'
@@ -13,11 +12,9 @@ import { translate } from '../../lib/i18n'
 import { RecordList } from '../records/RecordList'
 
 export function Onboarding({ user }: { user: User }) {
-  const { t } = useAppearance()
-
   const navigate = useNavigate()
   if (user.preference?.onboarded) return <Navigate to="/dashboard" replace />
-  return <main className="onboarding-page"><Link to="/" aria-label="LifeOS home"><Brand /></Link><div className="onboarding-card panel"><PageHeading title={t('Set up your workspace')} description={t('Choose the preferences and modules you want to start with.')} /><PreferencesForm user={user} onboarding onSaved={() => navigate('/dashboard', { replace: true })} /></div></main>
+  return <main className="onboarding-page"><Link to="/" aria-label="LifeOS home"><Brand /></Link><div className="onboarding-card panel"><PreferencesForm user={user} onboarding onSaved={() => navigate('/dashboard', { replace: true })} /></div></main>
 }
 
 export function Settings() {
@@ -37,21 +34,35 @@ function PreferencesForm({ user, onboarding, onSaved }: { user: User; onboarding
   const [language, setLanguage] = useState(pref?.language ?? 'en')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const [choosingModules, setChoosingModules] = useState(false)
+  const stepTitle = useRef<HTMLHeadingElement>(null)
+  const didMount = useRef(false)
   const t = (text: string) => translate(language, text)
   const zones = Intl.supportedValuesOf('timeZone')
   const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
   const defaultZone = onboarding && (!pref?.timezone || pref.timezone === 'UTC') ? detected : pref?.timezone ?? 'UTC'
   const timezones = [...new Set(['UTC', ...zones, defaultZone, 'Africa/Casablanca'])]
+  useEffect(() => {
+    if (didMount.current) stepTitle.current?.focus()
+    didMount.current = true
+  }, [choosingModules])
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setFailure('')
+    event.preventDefault()
+    if (onboarding && !choosingModules) { setChoosingModules(true); return }
+    setBusy(true); setFailure('')
     const form = new FormData(event.currentTarget)
     const values = Object.fromEntries(form)
     const input = { ...values, modules, onboarded: true, ...(onboarding ? {} : { reminders_enabled: form.has('reminders_enabled'), email_notifications: form.has('email_notifications'), quiet_start: values.quiet_start || null, quiet_end: values.quiet_end || null }) }
     try { const result = await api<{ data: User }>('/me/preferences', 'PUT', input); cache.setQueryData(['/me'], result.data); void cache.invalidateQueries({ predicate: entry => entry.queryKey[0] !== '/me' }); if (!onboarding) toast.success(translate(language, 'Settings saved.')); onSaved?.() }
     catch (error) { setFailure(errorText(error)) } finally { setBusy(false) }
   }
-  return <form className="preferences-form" onSubmit={submit}>
-    <div className="form-grid">
+  return <form className="preferences-form" lang={language} onSubmit={submit}>
+    {onboarding && <header className="onboarding-intro">
+      <ol className="onboarding-steps" aria-label={t('Setup progress')}><li aria-current={!choosingModules ? 'step' : undefined}>{t('Details')}</li><li aria-current={choosingModules ? 'step' : undefined}>{t('Modules')}</li></ol>
+      <h1 ref={stepTitle} tabIndex={-1}>{t(choosingModules ? 'Choose your modules' : 'Set up your workspace')}</h1>
+      <p>{t(choosingModules ? 'Keep the tools you want to see. You can change them later in Settings.' : 'Choose the language, time zone, and currency you use every day.')}</p>
+    </header>}
+    <div className="form-grid" hidden={onboarding && choosingModules}>
       <label className="field">{t('Preferred name')}<input name="preferred_name" defaultValue={pref?.preferred_name ?? user.name} maxLength={80} /></label>
       <label className="field">{t('Language')}<select name="language" value={language} onChange={e => setLanguage(e.target.value as 'en' | 'fr')}><option value="en">English</option><option value="fr">Français</option></select></label>
       <label className="field">{t('Timezone')}<select name="timezone" defaultValue={defaultZone}>{timezones.map(zone => <option key={zone}>{zone}</option>)}</select></label>
@@ -59,7 +70,7 @@ function PreferencesForm({ user, onboarding, onSaved }: { user: User; onboarding
       {!onboarding && <label className="field">{t('Grading scale')}<input name="grading_scale" type="number" defaultValue={pref?.grading_scale ?? 20} min={1} max={1000} step="0.01" /></label>}
       <label className="field field-full">{t('Personal goals')}<textarea name="intentions" defaultValue={pref?.intentions ?? ''} rows={3} maxLength={4000} placeholder={t('What do you want to make more time for?')} /></label>
     </div>
-    <fieldset className="module-fieldset"><legend><Grip size={16} /> {t('Your modules')}</legend><div className="module-options">{nav.filter(item => moduleKeys.includes(item.key)).map(item => <label key={item.key} className={'module-option' + (modules.includes(item.key) ? ' selected' : '')}><input type="checkbox" checked={modules.includes(item.key)} onChange={e => setModules(e.target.checked ? [...modules, item.key] : modules.filter(key => key !== item.key))} /><item.icon size={17} /> {t(item.label)}</label>)}</div></fieldset>
+    <fieldset className="module-fieldset" hidden={onboarding && !choosingModules}><legend className={onboarding ? 'sr-only' : undefined}><Grip size={16} /> {t('Your modules')}</legend><div className="module-options">{nav.filter(item => moduleKeys.includes(item.key)).map(item => <label key={item.key} className={'module-option' + (modules.includes(item.key) ? ' selected' : '')}><input type="checkbox" checked={modules.includes(item.key)} onChange={e => setModules(e.target.checked ? [...modules, item.key] : modules.filter(key => key !== item.key))} /><item.icon size={17} /> {t(item.label)}</label>)}</div></fieldset>
     {!onboarding && <fieldset className="module-fieldset"><legend>{t('Reminders')}</legend><div className="form-grid">
       <label className="checkbox-label"><input name="reminders_enabled" type="checkbox" defaultChecked={pref?.reminders_enabled ?? true} /> {t('In-app reminders')}</label>
       <label className="checkbox-label"><input name="email_notifications" type="checkbox" defaultChecked={pref?.email_notifications ?? false} /> {t('Email when delivery is configured')}</label>
@@ -67,7 +78,7 @@ function PreferencesForm({ user, onboarding, onSaved }: { user: User; onboarding
       <label className="field">{t('Quiet period ends')}<input name="quiet_end" type="time" defaultValue={pref?.quiet_end?.slice(0, 5) ?? ''} /></label>
     </div></fieldset>}
     {failure && <p className="form-error" role="alert">{failure}</p>}
-    <div className="form-footer"><Button disabled={busy}>{busy ? t('Saving…') : onboarding ? t('Open workspace') : t('Save settings')}</Button></div>
+    <div className="form-footer">{onboarding && choosingModules && <Button type="button" variant="outline" disabled={busy} onClick={() => setChoosingModules(false)}>{t('Back')}</Button>}<Button disabled={busy}>{busy ? t('Saving…') : onboarding ? t(choosingModules ? 'Open workspace' : 'Continue') : t('Save settings')}</Button></div>
   </form>
 }
 

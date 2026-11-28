@@ -4,9 +4,9 @@ Open [LifeOS](http://127.0.0.1:5173/) after starting the local services. The [Wi
 
 ## Set up your workspace
 
-1. Select **Create an account** on the welcome page, then choose your name, language, time zone, and default currency during setup. Select **Open workspace** to save your preferences. Use **Log in** on later visits.
+1. Select **Create an account** on the welcome page, then choose your name, language, time zone, and default currency. Select **Continue** to choose the modules you want to see, then **Open workspace** to save your choices. Use **Log in** on later visits.
 2. Open **Settings** to choose visible modules, adjust your grading scale, and set your reminder quiet period. Use its **Categories** and **Tags** tabs to organize records. Categories are scoped to a module, while tags can be reused on supported records.
-3. On small screens, open the workspace menu with the menu button. Use the search icon or `Ctrl+K` to find records across enabled modules. Search also matches note and journal text. Use **Quick create** for common records and the sun or moon button for the browser's light or dark theme.
+3. On small screens, use the menu button to open the grouped navigation. Use the search icon or `Ctrl+K` (`⌘K` on macOS) to find records, open pages, or start an action like **New note**. Search also matches note and journal text. Use the arrow keys to select a result, then Enter to open it. **Quick create** also opens common record forms from any workspace page.
 4. Use the account menu to reach **Profile** or **Sign out**. Profile lets you update your name, change your email or password, export your data, or permanently delete your account. Email changes and account deletion require your current password. Password reset requires configured mail delivery.
 
 ## Work with lists and forms

@@ -1,4 +1,13 @@
 const french: Record<string, string> = {
+  'Setup progress': 'Progression de la configuration', Details: 'Coordonnées', Modules: 'Modules', Continue: 'Continuer', Back: 'Retour',
+  'Choose your modules': 'Choisissez vos modules',
+  'Keep the tools you want to see. You can change them later in Settings.': 'Gardez les outils qui vous intéressent. Vous pourrez les modifier dans les paramètres.',
+  'Choose the language, time zone, and currency you use every day.': 'Choisissez votre langue, votre fuseau horaire et votre devise habituels.',
+  Personal: 'Personnel', Management: 'Gestion', System: 'Système', Pages: 'Pages', Navigate: 'Naviguer',
+  'Search records, pages, or actions…': 'Rechercher des éléments, des pages ou des actions…',
+  'Matching records': 'Éléments correspondants', 'Open selected option': 'Ouvrir la sélection',
+  'Switch to light theme': 'Passer au thème clair', 'Switch to dark theme': 'Passer au thème sombre',
+  'View your reminders': 'Consulter vos rappels', 'New journal entry': 'Nouvelle entrée de journal',
   Product: 'Produit', Features: 'Fonctionnalités', 'How it works': 'Fonctionnement', 'Main navigation': 'Navigation principale',
   'Mobile navigation': 'Navigation mobile', 'Footer navigation': 'Navigation de pied de page',
   'Your life,': 'Votre vie,', 'in sync.': 'en harmonie.', 'Explore LifeOS': 'Découvrir LifeOS',

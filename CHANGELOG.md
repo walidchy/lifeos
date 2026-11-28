@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide new users through details and module selection. Group workspace navigation, keep keyboard focus in the mobile drawer, and add a command palette for records, pages, quick actions, and theme switching.
+
 - Redesign the bilingual public site and authentication screens with self-hosted Geist, an original LifeOS symbol and interactive light and dark previews captured from a synthetic PostgreSQL workspace. Add a password visibility control and an isolated demo seed script.
 
 - Preserve transaction and subscription drafts when creating a first account. Show a recoverable error when finance summaries are unavailable, and translate habit status and preview labels in French.
