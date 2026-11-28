@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Suggest up to three relevant tasks for today and highlight weekly cash-flow and monthly budget signals in the review.
+
 - Localize additional record labels and the offline screen in French. Match accented letters regardless of case, and mirror sidebar placement and directional navigation in RTL layouts.
 
 - Apply no-store headers to private API reads and downloads. Return 404 for numeric IDs outside the supported range.

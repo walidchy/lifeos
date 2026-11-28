@@ -6,10 +6,11 @@ import { Button } from '../../components/ui/button'
 import { api, errorText, money, niceDay, query, useData, type CalendarItem, type FinanceTotals } from '../../lib/api'
 import { useWorkspace } from '../workspace/context'
 import { moduleKeys, recordPath } from '../workspace/navigation'
+import { label } from '../records/schema'
 import './planner.css'
 
 type Entry = { priorities: string[]; notes: string | null; reflection: string | null }
-type Day = { timeline: CalendarItem[]; tasks: CalendarItem[]; habits: CalendarItem[]; deadlines: CalendarItem[] }
+type Day = { timeline: CalendarItem[]; tasks: CalendarItem[]; habits: CalendarItem[]; deadlines: CalendarItem[]; next_tasks: (Task & { due_on: string; priority: string })[] }
 type Task = { id: number; title: string; due_on: string | null }
 type Week = {
   completed: Task[]; completed_count: number; missed: Task[]; missed_count: number; habits_done: number; habits_scheduled: number;
@@ -116,7 +117,15 @@ function DailySchedule({ data }: { data: Day }) {
     { title: 'Scheduled habits', data: data.habits, empty: 'No habits scheduled on this date.' },
     { title: 'Deadlines in the next 7 days', data: data.deadlines, empty: 'No upcoming deadlines.', format: (item: CalendarItem) => niceDay(item.local_date, locale) },
   ]
-  return <div className="planner-stack">{groups.map(group => <section className="panel" key={group.title} aria-label={t(group.title)}>
+  return <div className="planner-stack">
+    {data.next_tasks.length > 0 && <section className="panel" aria-label={t('Suggested task priorities')}>
+      <div className="panel-heading"><h2>{t('Suggested task priorities')}</h2></div>
+      <ul className="dashboard-list planner-list">{data.next_tasks.map(task => <li key={task.id}>
+        <Link className="item-title" to={recordPath('tasks', task.id)}>{task.title}</Link>
+        <span className="muted">{niceDay(task.due_on, locale)} · {t(label(task.priority))}</span>
+      </li>)}</ul>
+    </section>}
+    {groups.map(group => <section className="panel" key={group.title} aria-label={t(group.title)}>
     <div className="panel-heading"><h2>{t(group.title)}</h2></div>
     {group.data.length ? <ul className="dashboard-list planner-list">{group.data.map(item => <li key={item.uid}>
       <div className="item-title">{item.projected ? item.title : <Link to={recordPath(item.source, item.id)}>{item.title}</Link>}</div>

@@ -6,10 +6,10 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 45 tests, 932 assertions passed, including private response headers and out-of-range identifier regressions |
+| Laravel | 46 tests, 950 assertions passed, including Unicode search and planning insight regressions |
 | Live REST API | 62 checks passed across 25 generic resources, including private response cache headers and oversized integer IDs. |
 | Frontend components and localization | 5 tests passed |
-| Desktop and mobile Chromium | The PWA production suite passed 27 tests with one desktop duplicate skipped by design. The layout suite covers all seven requested widths. Scheduler-created weekly and project notification links passed at 320 and 1440 px. |
+| Desktop and mobile Chromium | The private-API production suite passed 27 tests with one desktop duplicate skipped by design. The populated layout suite covers all seven requested widths. The French and planning insight workflows subsequently passed on both browser projects. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
 | Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
 | Lint, type check, build | Passed. The production build reported Zod annotation warnings. The entry was 479 kB before gzip. Node syntax checking passed for the generated service worker. |
@@ -29,7 +29,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Extend local planning suggestions with task priority and budget signals.
+1. Align CI with the native PostgreSQL and Node.js versions and prove the test database safety guard.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
@@ -50,5 +50,5 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 11 · Engineering | Calendar, Planner, and the scheduler share source visibility rules. The generic record policy, form request, and API resource stay in place. The affected calendar, planning, finance, and scheduler suite passed 16 tests with 288 assertions. |
 | 12 · Security | Reproduced missing no-store headers and a 500 response for an oversized integer ID. Both are fixed and covered by regression tests. Audits, Sanctum isolation, and account lifecycle checks are documented. Optional TOTP remains open. |
 | 13 · Localization | Populated French search, signed-in navigation, and the French offline page passed on desktop and mobile. PostgreSQL now searches accented letters without case dependence. RTL layout verification covered sidebar placement, keyboard dismissal and mirrored arrows. The Arabic translation catalog remains open. |
-| 14 · Insights | Extend deterministic suggestions based on existing task, spending, study, and habit records. |
+| 14 · Insights | The planner ranks overdue and upcoming tasks. Weekly reviews flag negative cash flow per currency and budgets at or above 80 percent. The rules use local records and passed application and browser tests. External AI integration remains optional roadmap work. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |

@@ -42,12 +42,21 @@ class Planning
         $today = $this->calendar->events($user, $start, $start->endOfDay(), $enabled);
         $deadlineSources = array_intersect($enabled, ['tasks', 'exams', 'assignments', 'projects', 'milestones', 'goal-milestones']);
         $upcoming = $this->calendar->events($user, $start->addDay(), $start->addDays(7)->endOfDay(), $deadlineSources);
+        $nextTasks = [];
+        if (in_array('tasks', $enabled, true) && $start->isSameDay(Date::today($start->timezone))) {
+            $nextTasks = $this->records->query('tasks', $user->id)->whereNull('archived_at')
+                ->whereIn('status', ['todo', 'in_progress'])->where('due_on', '<=', $start->addDays(2)->toDateString())
+                ->orderByRaw('CASE WHEN due_on < ? THEN 0 ELSE 1 END', [$start->toDateString()])
+                ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
+                ->orderBy('due_on')->orderBy('id')->limit(3)->get(['id', 'title', 'due_on', 'priority']);
+        }
 
         return [
             'timeline' => array_values(array_filter($today, fn ($item) => ! $item['all_day'] || in_array($item['source'], ['events', 'classes', 'study-sessions'], true))),
             'tasks' => array_values(array_filter($today, fn ($item) => $item['source'] === 'tasks')),
             'habits' => array_values(array_filter($today, fn ($item) => $item['source'] === 'habits')),
             'deadlines' => array_values(array_filter($upcoming, fn ($item) => ! $item['completed'])),
+            'next_tasks' => $nextTasks,
         ];
     }
 
@@ -98,6 +107,13 @@ class Planning
         }
         if (in_array('finance', $modules, true)) {
             $data['finance'] = $this->finance->totals($user->id, $start, $until);
+            if (array_filter($data['finance'], fn ($currency) => $currency['expense'] > $currency['income'])) {
+                $data['suggestions'][] = 'Review currencies where expenses exceeded income this week.';
+            }
+            if (array_filter($this->finance->budgetHistory($user->id, $start, $until),
+                fn ($budget) => $budget['spent_minor'] * 5 >= $budget['amount_minor'] * 4)) {
+                $data['suggestions'][] = 'Check monthly budgets that reached at least 80 percent of their limit.';
+            }
         }
         if (in_array('goals', $modules, true)) {
             $changes = DB::table('goal_progress')->where('user_id', $user->id)

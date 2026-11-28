@@ -62,7 +62,9 @@ class PlanningTest extends TestCase
         $goal = $save('goals', ['title' => 'Reading challenge', 'target' => 20, 'progress' => 2]);
         $eur = $save('accounts', ['title' => 'Euro cash', 'kind' => 'cash', 'currency' => 'EUR']);
         $mad = $save('accounts', ['title' => 'Dirham cash', 'kind' => 'cash', 'currency' => 'MAD']);
-        $save('transactions', ['title' => 'Library cafe', 'account_id' => $eur, 'kind' => 'expense', 'amount_minor' => 155, 'occurred_on' => '2026-10-05']);
+        $category = $save('categories', ['name' => 'Cafe', 'module' => 'finance']);
+        $save('budgets', ['category_id' => $category, 'currency' => 'EUR', 'month_on' => '2026-10-01', 'amount_minor' => 175]);
+        $save('transactions', ['title' => 'Library cafe', 'account_id' => $eur, 'category_id' => $category, 'kind' => 'expense', 'amount_minor' => 155, 'occurred_on' => '2026-10-05']);
         $save('transactions', ['title' => 'Tutoring', 'account_id' => $mad, 'kind' => 'income', 'amount_minor' => 12000, 'occurred_on' => '2026-10-05']);
         $course = $save('courses', ['title' => 'Literature']);
         $save('study-sessions', ['title' => 'Review slides', 'course_id' => $course, 'due_on' => '2026-10-05', 'minutes' => 55, 'completed' => true]);
@@ -76,17 +78,21 @@ class PlanningTest extends TestCase
 
         $this->getJson('/api/v1/planning/day')->assertOk()->assertJsonPath('data.timeline.0.title', 'Morning lecture')
             ->assertJsonPath('data.tasks.0.title', 'Due later today')->assertJsonPath('data.habits.0.completed', true)
-            ->assertJsonPath('data.deadlines.0.title', 'Friday deadline');
+            ->assertJsonPath('data.deadlines.0.title', 'Friday deadline')->assertJsonCount(2, 'data.next_tasks')
+            ->assertJsonPath('data.next_tasks.0.title', 'Unfinished Monday task')->assertJsonPath('data.next_tasks.1.title', 'Due later today');
+        $this->getJson('/api/v1/planning/day?date=2026-10-05')->assertOk()->assertJsonCount(0, 'data.next_tasks');
         $this->getJson('/api/v1/planning/week')->assertOk()->assertJsonPath('data.from', '2026-10-05')->assertJsonPath('data.to', '2026-10-11')
             ->assertJsonPath('data.completed_count', 1)->assertJsonPath('data.completed.0.id', $late)->assertJsonPath('data.missed_count', 2)
             ->assertJsonPath('data.habits_done', 1)->assertJsonPath('data.habits_scheduled', 2)
             ->assertJsonPath('data.study_minutes', 55)->assertJsonPath('data.timed_study_minutes', 25)
             ->assertJsonPath('data.finance.EUR.expense', 155)->assertJsonPath('data.finance.MAD.income', 12000)
-            ->assertJsonCount(1, 'data.goals')->assertJsonPath('data.goals.0.value', '4.00')->assertJsonCount(2, 'data.suggestions');
+            ->assertJsonCount(1, 'data.goals')->assertJsonPath('data.goals.0.value', '4.00')->assertJsonCount(4, 'data.suggestions')
+            ->assertJsonPath('data.suggestions.2', 'Review currencies where expenses exceeded income this week.')
+            ->assertJsonPath('data.suggestions.3', 'Check monthly budgets that reached at least 80 percent of their limit.');
 
         $owner->preference()->update(['modules' => ['calendar']]);
         $owner->unsetRelation('preference');
-        $this->getJson('/api/v1/planning/day')->assertOk()->assertJsonCount(0, 'data.tasks')->assertJsonCount(0, 'data.habits');
+        $this->getJson('/api/v1/planning/day')->assertOk()->assertJsonCount(0, 'data.tasks')->assertJsonCount(0, 'data.habits')->assertJsonCount(0, 'data.next_tasks');
         $this->getJson('/api/v1/planning/week')->assertOk()->assertJsonPath('data.missed_count', 0)->assertJsonCount(0, 'data.finance');
     }
 }

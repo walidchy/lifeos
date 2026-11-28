@@ -371,9 +371,20 @@ test('daily plans and weekly reflections reload with real schedule and review re
   const longTitle = 'StudyTopicWithoutBreak'.repeat(4)
   const task = await page.request.post('/api/v1/tasks', { headers, data: { title: longTitle, due_on: date, status: 'completed' } })
   expect(task.status()).toBe(201)
+  const create = async (resource: string, data: object) => {
+    const response = await page.request.post('/api/v1/' + resource, { headers, data })
+    expect(response.status()).toBe(201)
+    return (await response.json()).data.id
+  }
+  await create('tasks', { title: 'Submit urgent reading notes', due_on: date, priority: 'urgent' })
+  const category = await create('categories', { name: 'Course supplies', module: 'finance' })
+  const account = await create('accounts', { title: 'Reading account', kind: 'cash', currency: 'EUR' })
+  await create('budgets', { category_id: category, currency: 'EUR', month_on: date.slice(0, 7) + '-01', amount_minor: 1000 })
+  await create('transactions', { title: 'Course supplies', category_id: category, account_id: account, kind: 'expense', amount_minor: 800, occurred_on: date })
 
   await page.goto('/planner')
   await expect(page.getByRole('region', { name: 'Tasks due' }).getByRole('link', { name: longTitle })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Suggested task priorities' }).getByRole('link', { name: 'Submit urgent reading notes' })).toBeVisible()
   await expectPageFits(page)
   await page.getByLabel('First priority').fill('Review the annotated chapter')
   await page.getByLabel('Quick notes').fill('Bring the library book.')
@@ -387,6 +398,7 @@ test('daily plans and weekly reflections reload with real schedule and review re
 
   await page.getByRole('link', { name: 'Weekly review', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Completed tasks' }).getByRole('link', { name: longTitle })).toBeVisible()
+  await expect(page.getByText('Check monthly budgets that reached at least 80 percent of their limit.', { exact: true })).toBeVisible()
   await page.getByLabel('What will you do differently next week?').fill('Start reading on Monday.')
   await page.getByRole('button', { name: 'Save reflection' }).click()
   await expect(page.getByText('Plan saved.', { exact: true })).toBeVisible()
