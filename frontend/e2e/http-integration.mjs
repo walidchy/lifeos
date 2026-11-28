@@ -190,6 +190,14 @@ await check('Calendar upload validates and deduplicates ICS events', async () =>
   assert.equal((await api(owner, 'POST', '/calendar/ics', upload)).data.duplicates, 1);
   assert.equal((await api(outsider, 'GET', '/events?q=API%20study%20event')).data.length, 0);
 });
+await check('Monthly finance trends match the filtered ledger export', async () => {
+  const selected = month.slice(0, 7);
+  const report = (await api(owner, 'GET', '/finance?month=' + selected)).data;
+  assert.equal(report.report_month, selected);
+  assert.equal(report.series.length, 6);
+  assert.equal(report.series.at(-1).totals.MAD.expense, report.monthly.MAD.expense);
+  assert((await api(owner, 'GET', '/finance/csv?month=' + selected)).includes('Fixture Expense'));
+});
 for (const kind of [...created].reverse()) {
   await check(kind + ' delete', async () => {
     const path = '/' + kind + '/' + ids[kind];

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add date-selectable finance reports with six months of per-currency trends, budget threshold indicators, and a matching ledger export for the selected month.
+
 - Add validated calendar file import with owner-scoped UID deduplication, plus title search that carries through to ICS exports.
 
 - Add searchable Markdown notes with categories, tags, and links to courses, projects, and goals. Open course notes directly from Education.

@@ -67,21 +67,35 @@ class WorkspaceController extends Controller
 
     public function finance(Request $request)
     {
-        return ['data' => $this->finance->summary($request->user(), $this->today($request))];
+        $today = $this->today($request);
+        return ['data' => $this->finance->summary($request->user(), $today, $this->financeMonth($request, $today))];
     }
 
     public function financeExport(Request $request)
     {
         $user = $request->user()->id;
+        $today = $this->today($request);
+        $month = $this->financeMonth($request, $today);
+        $transactions = $this->records->query('transactions', $user)->orderBy('occurred_on')->orderBy('id');
+        if ($month) {
+            $transactions->whereBetween('occurred_on', [$month->toDateString(), min($month->endOfMonth(), $today)->toDateString()]);
+        }
         $accounts = $this->records->query('accounts', $user)->pluck('title', 'id');
         $categories = $this->records->query('categories', $user)->where('module', 'finance')->pluck('name', 'id');
 
-        return $this->csv->download('transactions.csv', (function () use ($user, $accounts, $categories) {
+        return $this->csv->download('transactions.csv', (function () use ($transactions, $accounts, $categories) {
             yield ['date', 'kind', 'title', 'amount', 'account', 'destination', 'category'];
-            foreach ($this->records->query('transactions', $user)->orderBy('occurred_on')->orderBy('id')->cursor() as $row) {
+            foreach ($transactions->cursor() as $row) {
                 yield [$row->occurred_on, $row->kind, $row->title, $this->csv->decimal($row->amount_minor), $accounts[$row->account_id], $accounts[$row->destination_id] ?? '', $categories[$row->category_id] ?? ''];
             }
         })());
+    }
+
+    private function financeMonth(Request $request, Date $today): ?Date
+    {
+        $month = $request->validate(['month' => 'nullable|date_format:Y-m|before_or_equal:'.$today->format('Y-m')])['month'] ?? null;
+
+        return $month ? Date::createFromFormat('!Y-m', $month, $today->timezone) : null;
     }
 
     public function financeImport(Request $request)

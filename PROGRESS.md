@@ -6,10 +6,10 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 39 tests, 825 assertions passed, including calendar import, focus, planning, notes, and cross-account CRUD regressions |
-| Live REST API | 59 checks passed across 25 generic resources at the notes checkpoint. Calendar import has a dedicated live check in the next run. |
+| Laravel | 40 tests, 857 assertions passed, including the monthly finance ledger and calendar import regressions |
+| Live REST API | 60 checks passed across 25 generic resources at the calendar checkpoint. A monthly report check has been added for the next run. |
 | Frontend components | 3 tests passed |
-| Desktop and mobile Chromium | The planner suite passed 17 tests and skipped one desktop duplicate by design. The Notes layout and workflow checks passed at all seven widths. Both calendar import workflow tests passed. |
+| Desktop and mobile Chromium | The planner suite passed 17 tests and skipped one desktop duplicate by design. The Notes layout and workflow checks passed at all seven widths. Calendar import and finance reporting workflows passed on both browser projects. |
 | Password reset | Browser request, link redemption, and login passed with isolated log mail |
 | Migration cycle | All 14 migrations applied, rolled back, and reapplied on disposable PostgreSQL 18.3. The previous synthetic-data upgrade retained its source records. |
 | Lint, type check, build | Passed. PHP syntax checked 81 files. The build reported Zod annotation warnings and a 507 kB entry chunk before gzip. |
@@ -27,7 +27,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Extend finance reporting and then education in independently tested increments.
+1. Improve the education timetable and revision workflows. Test them with stored courses, class times and upcoming exams.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 3. Implement and verify backup/restore against disposable PostgreSQL, then add a PWA with static-only caching.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
@@ -40,7 +40,8 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 1–2 · Stability and existing modules | The existing Laravel suite passed again with 31 tests and 606 assertions. The prior CRUD, isolation, finance and recurrence results remain the baseline. |
 | 3 · UI and accessibility | Both browser projects passed the production layout matrix after fixing long habit names. Covered public and populated workspace routes at 320, 375, 390, 430, 768, 1024 and 1440 px. |
 | 4 · Productivity | Focus controls, history, and study totals passed. Daily planning and weekly review passed desktop and mobile save/reload tests. The review lists up to 12 recent completed tasks, missed task deadlines, and goal updates while retaining full task counts. Knowledge notes passed creation, Markdown rendering, search and course links on desktop and mobile. Calendar imports preserve timed and all-day events, skip repeated UIDs, and reject unsupported recurrence atomically. Both calendar import browser tests passed. |
-| 5–6 · Finance and education | Extend existing reports and learning workflows where the live module checks reveal gaps. Keep accounting and grading regression coverage. |
+| 5 · Finance | Monthly selection, six-month per-currency trends, budget limit indicators and selected-month ledger export passed backend and desktop/mobile workflows. Account balances, savings, and upcoming payments remain current. Scheduled budget notifications are tracked under Phase 9. |
+| 6 · Education | Course notes now open directly from Education. Next are a week view and revision scheduling from exams. |
 | 7–8 · Recovery and PWA | Verify a Windows backup/restore round trip on disposable PostgreSQL. Verify installation, static-only caching and offline behavior in a separate build. |
 | 9–14 · Automation, engineering and localization | Extend reminders, profile query changes, review security boundaries, prepare RTL, and add deterministic insights. Keep optional services separate from the local baseline. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |

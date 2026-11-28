@@ -1,19 +1,20 @@
 import { useAppearance } from '../../lib/appearance'
 import { ArrowDownLeft, ArrowUpRight, Download, Plus, Upload, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { toast } from 'sonner'
-import { api, errorText, money, niceDay, num, saveFile, str, useData, useList, type FinanceTotals } from '../../lib/api'
+import { api, errorText, localDay, money, niceDay, num, query, saveFile, str, useData, useList, type FinanceTotals } from '../../lib/api'
 import { Empty, Loading, PageHeading, Progress, QueryError } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { useWorkspace } from '../workspace/context'
 import { RecordList } from '../records/RecordList'
 import { label } from '../records/schema'
 
-type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number }
-type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[] }
+type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number; status: 'on_track' | 'near' | 'reached' | 'over' }
+type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[];
+  report_month: string; report_through: string; series: { month: string; totals: FinanceTotals }[] }
 const sections = [['Overview', ''], ['Transactions', 'transactions'], ['Accounts', 'accounts'], ['Budgets', 'budgets'], ['Subscriptions', 'subscriptions'], ['Savings goals', 'savings']]
 
 export function Finance({ page = '' }: { page?: string }) {
@@ -21,18 +22,22 @@ export function Finance({ page = '' }: { page?: string }) {
   const preferred = user.preference?.currency ?? 'MAD'
   const [currency, setCurrency] = useState(preferred)
   const language = user.preference?.language ?? 'en'
-  const summary = useData<Summary>('/finance')
+  const [params, setParams] = useSearchParams()
+  const currentMonth = localDay(user.preference?.timezone ?? 'UTC').slice(0, 7)
+  const month = page === '' ? params.get('month') ?? '' : ''
+  const summary = useData<Summary>(query('/finance', { month }))
   const accounts = useList('/accounts?limit=1')
-  const categories = useList('/categories?limit=100', page === 'budgets')
   const cache = useQueryClient()
   const file = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const format = (minor: number, code = currency) => money(minor, code, language)
   const data = summary.data
-  const codes = [...new Set([preferred, ...Object.keys(data?.balances ?? {}), ...Object.keys(data?.savings ?? {}), ...(data?.budgets ?? []).map(budget => budget.currency)])]
+  const codes = [...new Set([preferred, currency, ...Object.keys(data?.balances ?? {}), ...Object.keys(data?.savings ?? {}), ...(data?.budgets ?? []).map(budget => budget.currency)])]
   const current = data?.monthly[currency] ?? { income: 0, expense: 0 }
   const previous = data?.previous[currency] ?? { income: 0, expense: 0 }
+  const chart = data?.series.map(row => ({ name: niceDay(row.month + '-01', language, { month: 'short' }), ...(row.totals[currency] ?? { income: 0, expense: 0 }) })) ?? []
   const exportCsv = () => void saveFile('/finance/csv', 'transactions.csv').catch(error => toast.error(errorText(error)))
+  const exportMonth = (month: string) => void saveFile(query('/finance/csv', { month }), 'lifeos-finance-' + month + '.csv').catch(error => toast.error(errorText(error)))
   const importCsv = async (selected?: File) => {
     if (!selected) return
     setUploading(true)
@@ -45,8 +50,13 @@ export function Finance({ page = '' }: { page?: string }) {
   return <>
     <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export CSV')}</Button></> : <Button disabled={accounts.isPending} onClick={newExpense}><Plus size={17} /> {accounts.data?.data.length ? t('Add expense') : t('Add account')}</Button>} />
     <nav className="tabs subnav" aria-label={t('Finance')}>{sections.map(([name, slug]) => <NavLink end key={slug} to={'/finance' + (slug ? '/' + slug : '')}>{t(name)}</NavLink>)}</nav>
+    {page === '' && <div className="filter-line">
+      <label>{t('Report month')} <input type="month" value={month || currentMonth} max={currentMonth} onChange={event => setParams(event.target.value ? { month: event.target.value } : {})} /></label>
+      <label>{t('Currency')} <select value={currency} onChange={e => setCurrency(e.target.value)}>{codes.map(code => <option key={code}>{code}</option>)}</select></label>
+      <Button size="sm" variant="outline" disabled={!data} onClick={() => { if (data) exportMonth(data.report_month) }}><Download size={16} /> {t('Export month CSV')}</Button>
+      {data && <span className="muted">{t('Report through')} {niceDay(data.report_through, language, { dateStyle: 'medium' })}</span>}
+    </div>}
     {page === '' ? summary.isPending ? <Loading count={5} /> : summary.isError ? <QueryError error={summary.error} retry={() => void summary.refetch()} /> : <>
-      <div className="filter-line"><label>{t('Currency')} <select value={currency} onChange={e => setCurrency(e.target.value)}>{codes.map(code => <option key={code}>{code}</option>)}</select></label></div>
       <div className="stat-grid finance-stats">
         {[[Wallet, 'Current balance', data?.balances[currency] ?? 0, 'green'], [ArrowDownLeft, 'Income', current.income, 'teal'], [ArrowUpRight, 'Expenses', current.expense, 'amber'], [Wallet, 'Savings', data?.savings[currency] ?? 0, 'violet']].map(([Icon, name, value, tone]) => {
           const Glyph = Icon as typeof Wallet
@@ -54,8 +64,13 @@ export function Finance({ page = '' }: { page?: string }) {
         })}
       </div>
       <div className="dashboard-grid">
-        <section className="panel padded"><h2>{t('Monthly comparison')}</h2>{[current, previous].some(values => values.income || values.expense) ? <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ name: 'Previous month', ...previous }, { name: 'This month', ...current }]}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name="Income" fill="var(--chart-green)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name="Expenses" fill="var(--chart-amber)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty title={t('No monthly activity yet')} description={t('Add a transaction to compare income and expenses.')} />}</section>
-        <section className="panel padded"><h2>{t('Spending by category')}</h2>{data?.categories.some(row => row.currency === currency) ? <ul className="dashboard-list progress-list">{data.categories.filter(row => row.currency === currency).sort((a, b) => b.amount_minor - a.amount_minor).map((row, index) => <li key={index}><div><span>{row.name}</span><Progress value={row.amount_minor / current.expense * 100} label={row.name} /></div><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No expenses this month')} />}</section>
+        <section className="panel padded"><h2>{t('Income and expenses over six months')}</h2>
+          {chart.some(row => row.income || row.expense) ? <>
+            <p className="muted">{t('Spending change from previous month')} <strong>{format(current.expense - previous.expense)}</strong></p>
+            <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name={t('Income')} fill="var(--chart-green)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name={t('Expenses')} fill="var(--chart-amber)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          </> : <Empty title={t('No monthly activity yet')} description={t('Add a transaction to compare income and expenses.')} />}
+        </section>
+        <section className="panel padded"><h2>{t('Spending by category')}</h2>{data?.categories.some(row => row.currency === currency) ? <ul className="dashboard-list progress-list">{data.categories.filter(row => row.currency === currency).sort((a, b) => b.amount_minor - a.amount_minor).map((row, index) => <li key={index}><div><span>{row.name}</span><Progress value={row.amount_minor / current.expense * 100} label={row.name} /></div><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No expenses in this report month')} />}</section>
         <section className="panel padded"><h2>{t('Budget utilization')}</h2><BudgetList budgets={data?.budgets.filter(row => row.currency === currency) ?? []} /></section>
         <section className="panel padded"><h2>{t('Upcoming recurring expenses')}</h2>{data?.upcoming.filter(row => row.currency === currency).length ? <ul className="dashboard-list">{data.upcoming.filter(row => row.currency === currency).map(row => <li key={row.id + row.date}><span className="date-chip">{niceDay(row.date, language)}</span><span className="item-title">{row.title}</span><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No recurring expenses coming up')} />}</section>
       </div>
@@ -68,7 +83,7 @@ export function Finance({ page = '' }: { page?: string }) {
         const destination = str(row, 'destination_title')
         const utilization = data?.budgets.find(item => item.id === row.id)
         const balance = data?.accounts.find(item => item.id === row.id)?.balance_minor
-        const rowName = page === 'budgets' ? categories.data?.data.find(item => item.id === Number(row.category_id))?.name ?? 'Budget' : str(row, 'title')
+        const rowName = page === 'budgets' ? str(row, 'category_title') || t('Budget') : str(row, 'title')
         const amount = page === 'accounts' ? balance ?? num(row, 'opening_minor') : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
         return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[date && niceDay(date, language), row.kind && label(str(row, 'kind')), str(row, 'account_title'), destination && t('To') + ' ' + destination, page === 'savings' && 'of ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' spent'].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
       }} />
@@ -81,5 +96,7 @@ function BudgetList({ budgets }: { budgets: Budget[] }) {
 
   const { user } = useWorkspace()
   if (!budgets.length) return <Empty title={t('No budgets set for this month')} />
-  return <ul className="dashboard-list progress-list">{budgets.map(budget => <li key={budget.id}><div><strong>{budget.category}</strong><Progress label={budget.category} value={budget.spent_minor / budget.amount_minor * 100} /></div><span className="small">{money(budget.spent_minor, budget.currency, user.preference?.language)} / {money(budget.amount_minor, budget.currency, user.preference?.language)}</span></li>)}</ul>
+  const status = { on_track: '', near: 'Near budget limit', reached: 'Budget limit reached', over: 'Over budget' }
+  return <ul className="dashboard-list progress-list">{budgets.map(budget => <li key={budget.id}><div><strong>{budget.category}</strong>{status[budget.status] && <span className="record-meta">{t(status[budget.status])}</span>}
+    <Progress label={budget.category} value={budget.spent_minor / budget.amount_minor * 100} /></div><span className="small">{money(budget.spent_minor, budget.currency, user.preference?.language)} / {money(budget.amount_minor, budget.currency, user.preference?.language)}</span></li>)}</ul>
 }

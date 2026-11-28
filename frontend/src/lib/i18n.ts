@@ -211,6 +211,10 @@ const french: Record<string, string> = {
   'Choose an .ics file up to 1 MB. Existing event IDs are skipped.': 'Choisissez un fichier .ics de 1 Mo maximum. Les événements déjà importés sont ignorés.',
   'Search calendar': 'Rechercher dans le calendrier', 'Calendar file': 'Fichier de calendrier', 'Import events': 'Importer les événements',
   Imported: 'Importés', 'Duplicates skipped': 'Doublons ignorés', 'Cancelled skipped': 'Annulations ignorées',
+  'Report month': 'Mois du rapport', 'Report through': 'Rapport jusqu’au', 'Export month CSV': 'Exporter le CSV du mois',
+  'Income and expenses over six months': 'Revenus et dépenses sur six mois', 'Spending change from previous month': 'Écart de dépenses par rapport au mois précédent',
+  'No expenses in this report month': 'Aucune dépense pour ce mois', 'Near budget limit': 'Limite du budget proche',
+  'Budget limit reached': 'Limite du budget atteinte', 'Over budget': 'Budget dépassé',
 }
 
 const recordNames: Record<string, [string, string]> = {
