@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController as Account;
+use App\Http\Controllers\FocusController as Focus;
 use App\Http\Controllers\RecordController as Record;
 use App\Http\Controllers\WorkspaceController as Workspace;
 use App\Support\Resources;
@@ -25,6 +26,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('me', [Account::class, 'destroy'])->middleware('throttle:account');
 
         Route::get('dashboard', [Workspace::class, 'dashboard']);
+        Route::get('focus', [Focus::class, 'index']);
+        Route::post('focus/sessions', [Focus::class, 'store']);
+        Route::patch('focus/sessions/{id}', [Focus::class, 'update'])->whereNumber('id');
         Route::get('calendar', [Workspace::class, 'calendar']);
         Route::get('calendar/ics', [Workspace::class, 'calendar'])->name('calendar.export');
         Route::get('finance', [Workspace::class, 'finance']);

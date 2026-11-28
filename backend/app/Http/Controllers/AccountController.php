@@ -167,7 +167,7 @@ class AccountController extends Controller
         foreach (Resources::MAP as $resource => $table) {
             $data[$resource] = $records->relatedMany($records->query($resource, $user->id)->get());
         }
-        foreach (['habit_completions', 'goal_progress', 'activity_logs', 'reminders', 'recurrence_occurrences'] as $table) {
+        foreach (['habit_completions', 'goal_progress', 'activity_logs', 'reminders', 'recurrence_occurrences', 'focus_sessions'] as $table) {
             $data[$table] = DB::table($table)->where('user_id', $user->id)->get();
         }
         $data['account'] = $user->load('preference');

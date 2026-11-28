@@ -218,7 +218,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
   await create('goals', { title: 'LongGoalReference'.repeat(4) })
   await create('journal', { title: 'LongJournalReference'.repeat(4), entry_on: date })
   for (const [path, label] of [
-    ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'],
+    ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'], ['/focus', 'Focus timer'],
     ['/projects', 'Projects'], ['/projects/' + project, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
     ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
     ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
@@ -329,5 +329,33 @@ test('language and theme work on public and sign-in routes', async ({ page }, in
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.getByRole('button', { name: 'Mode clair' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expectPageFits(page)
+})
+
+test('focus timer keeps its paused state across reloads and can be resumed and cancelled', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 720 })
+  await register(page)
+  await page.goto('/focus')
+  await expect(page.getByRole('heading', { name: 'Focus timer' })).toBeVisible()
+  await page.getByLabel('Duration in minutes').fill('2')
+  await page.getByLabel('Count as study time').check()
+  await page.getByRole('button', { name: 'Start timer' }).click()
+  const timer = page.getByRole('timer', { name: 'Time remaining' })
+  await expect(timer).toHaveText(/^(02:00|01:[0-5]\d)$/)
+  await page.getByRole('button', { name: 'Pause timer' }).click()
+  await expect(page.getByRole('button', { name: 'Resume timer' })).toBeVisible()
+  const paused = await timer.textContent()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Resume timer' })).toBeVisible()
+  await expect(timer).toHaveText(paused ?? '')
+  await page.getByRole('button', { name: 'Resume timer' }).click()
+  await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible()
+  await expectPageFits(page)
+  await page.getByRole('button', { name: 'Cancel timer' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel timer' }).click()
+  await expect(page.getByRole('region', { name: 'Session history' }).getByText('Cancelled')).toBeVisible()
+  await page.getByRole('button', { name: 'Short break' }).click()
+  await expect(page.getByLabel('Duration in minutes')).toHaveValue('5')
+  await expect(page.getByLabel('Count as study time')).toHaveCount(0)
   await expectPageFits(page)
 })
