@@ -22,7 +22,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 - [x] Inspect the authorized LifeOS GitHub remote. The initial read returned no refs.
 - [x] Initialize LifeOS as an independent Git repository on `main` and configure the authorized `origin`.
 - [x] Verify the ignore rules and scan the index for configured local secrets, common credential formats, and private artifacts.
-- [ ] Scan the resulting commit history and push the verified milestone commits.
+- [x] Scan the five milestone commits and push `main` to the authorized LifeOS GitHub remote. The initial GitHub tip was `08a95e7`.
 
 ## Remaining mission work
 
