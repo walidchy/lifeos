@@ -8,6 +8,7 @@ import { Brand, Empty, Loading, QueryError } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import type { EditorSpec } from '../records/RecordEditor'
+import { schemas } from '../records/schema'
 import { useWorkspace, WorkspaceContext } from './context'
 import { moduleKeys, nav, searchLinks, settings } from './navigation'
 import { useAppearance } from '../../lib/appearance'
@@ -125,7 +126,6 @@ function LinkedRecord() {
 
 function GlobalSearch({ close }: { close: () => void }) {
   const { t } = useAppearance()
-
   const { openEditor } = useWorkspace()
   const [text, setText] = useState('')
   const [term, setTerm] = useState('')
@@ -133,7 +133,8 @@ function GlobalSearch({ close }: { close: () => void }) {
     const timer = window.setTimeout(() => setTerm(text.trim()), 200)
     return () => window.clearTimeout(timer)
   }, [text])
-  const results = useData<Record<string, { id: number; title: string }[]>>(query('/search', { q: term }), term.length >= 2)
+  const searchReady = term.length >= 2 && term === text.trim()
+  const results = useData<Record<string, { id: number; title: string }[]>>(query('/search', { q: term }), searchReady)
   const rows = Object.entries(results.data ?? {}).flatMap(([resource, records]) => records.map(record => ({ resource, ...record })))
   async function openResult(resource: string, id: number) {
     try {
@@ -143,7 +144,16 @@ function GlobalSearch({ close }: { close: () => void }) {
     } catch (error) { toast.error(errorText(error)) }
   }
   return <Modal open onClose={close} title={t('Search your workspace')}>
-    <div className="search-input"><Search size={19} /><input autoFocus type="search" placeholder={t('Search tasks, projects, journal…')} aria-label={t('Search your workspace')} value={text} onChange={event => setText(event.target.value)} /></div>
-    {term.length >= 2 && results.isFetching ? <Loading count={2} /> : results.isError ? <p className="form-error">{errorText(results.error)}</p> : term.length >= 2 && !rows.length ? <Empty title={t('No matching records')} /> : <ul className="search-results">{rows.map(row => <li key={row.resource + row.id}>{row.resource === 'projects' ? <Link to={'/projects/' + row.id} onClick={close}><span>{row.title}</span><small>{row.resource}</small></Link> : <button type="button" onClick={() => void openResult(row.resource, row.id)}><span>{row.title}</span><small>{row.resource}</small></button>}</li>)}</ul>}
+    <div className="search-input"><Search size={19} /><input autoFocus type="search" maxLength={120} placeholder={t('Search tasks, notes, expenses…')} aria-label={t('Search your workspace')} value={text} onChange={event => setText(event.target.value)} /></div>
+    {text.trim().length < 2 ? <p className="muted small">{t('Enter at least two characters to search.')}</p>
+      : !searchReady || results.isFetching ? <Loading count={2} />
+      : results.isError ? <QueryError error={results.error} retry={() => void results.refetch()} />
+      : !rows.length ? <Empty title={t('No matching records')} />
+      : <ul className="search-results">{rows.map(row => {
+        const content = <><span>{row.title}</span><small>{t(schemas[row.resource].plural)}</small></>
+        return <li key={row.resource + '-' + row.id}>{row.resource === 'projects'
+          ? <Link to={'/projects/' + row.id} onClick={close}>{content}</Link>
+          : <button type="button" onClick={() => void openResult(row.resource, row.id)}>{content}</button>}</li>
+      })}</ul>}
   </Modal>
 }

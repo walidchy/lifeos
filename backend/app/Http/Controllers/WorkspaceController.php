@@ -248,9 +248,17 @@ class WorkspaceController extends Controller
         $user = $request->user();
         $modules = $user->preference?->modules ?? Resources::MODULES;
         $data = [];
-        foreach (['tasks' => 'tasks', 'events' => 'calendar', 'projects' => 'projects', 'transactions' => 'finance', 'habits' => 'habits', 'courses' => 'education', 'goals' => 'goals', 'journal' => 'journal'] as $resource => $module) {
-            if (in_array($module, $modules, true)) {
-                $data[$resource] = $this->records->matchText($this->records->query($resource, $user->id), $input['q'], ['title'])->limit(5)->get(['id', 'title']);
+        $sources = [
+            'tasks' => 'tasks', 'events' => 'calendar', 'projects' => 'projects', 'milestones' => 'projects',
+            'transactions' => 'finance', 'accounts' => 'finance', 'subscriptions' => 'finance', 'savings' => 'finance',
+            'habits' => 'habits', 'courses' => 'education', 'exams' => 'education', 'assignments' => 'education',
+            'goals' => 'goals', 'goal-milestones' => 'goals', 'journal' => 'journal', 'notes' => null,
+        ];
+        foreach ($sources as $resource => $module) {
+            if ($module === null || in_array($module, $modules, true)) {
+                $columns = in_array($resource, ['notes', 'journal'], true) ? ['title', 'description'] : ['title'];
+                $data[$resource] = $this->records->matchText($this->records->query($resource, $user->id), $input['q'], $columns)
+                    ->latest('updated_at')->latest('id')->limit(5)->get(['id', 'title']);
             }
         }
 
