@@ -1,5 +1,5 @@
 import { useAppearance } from '../lib/appearance'
-import { AlertCircle, ArrowLeft, ArrowRight, CircleHelp, Inbox, Layers3, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, CircleHelp, Inbox, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from './ui/button'
@@ -7,7 +7,7 @@ import { Modal } from './ui/dialog'
 import { errorText, type Page } from '../lib/api'
 
 export function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className="brand"><span className="brand-icon"><Layers3 size={20} strokeWidth={2.2} /></span>{!compact && <span>Life<span>OS</span></span>}</span>
+  return <span className="brand"><span className="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 16.5 10.5 10l4 4L20 8.5M4 21l6.5-6.5 4 4L20 13" /><circle cx="12" cy="4.5" r="1.5" fill="currentColor" stroke="none" /></svg></span>{!compact && <span>Life<span>OS</span></span>}</span>
 }
 export function PageHeading({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return <div className="page-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="heading-actions">{actions}</div>}</div>

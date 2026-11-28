@@ -216,7 +216,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
     await page.setViewportSize(initialViewport)
   }
   for (const [path, title] of [
-    ['/', 'Life, a little more organized.'], ['/login', 'Welcome back'], ['/register', 'Create an account'],
+    ['/', 'Your life, in sync.'], ['/login', 'Welcome back'], ['/register', 'Create an account'],
     ['/forgot-password', 'Reset your password'], ['/reset-password', 'Choose a new password'],
   ]) {
     await page.goto(path)

@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -9,7 +9,7 @@ import { Brand } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { api, errorText, type User } from '../../lib/api'
 import { useAppearance } from '../../lib/appearance'
-import { features, PublicTools } from './Public'
+import { PublicTools } from './Public'
 
 type Mode = 'login' | 'register' | 'forgot-password' | 'reset-password'
 const authSchema = z.object({ name: z.string(), email: z.email('Enter a valid email address.'), password: z.string(), password_confirmation: z.string() })
@@ -21,10 +21,11 @@ const messages: Record<Mode, [string, string, string]> = {
   'reset-password': ['Choose a new password', 'Use at least 10 characters.', 'Reset password'],
 }
 export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) {
-  const { t } = useAppearance()
+  const { dark, t } = useAppearance()
   const [params] = useSearchParams()
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const cache = useQueryClient()
   const navigate = useNavigate()
   const rules = authSchema.superRefine((input, ctx) => {
@@ -59,7 +60,7 @@ export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) 
       <form className="auth-form" onSubmit={submit}>
         {mode === 'register' && <label className="field">{t('Full name')}<input autoComplete="name" placeholder="Alex Morgan" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />{form.formState.errors.name && <span className="form-error">{t(form.formState.errors.name.message ?? '')}</span>}</label>}
         <label className="field">{t('Email address')}<input type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!form.formState.errors.email} {...form.register('email')} />{form.formState.errors.email && <span className="form-error">{t(form.formState.errors.email.message ?? '')}</span>}</label>
-        {mode !== 'forgot-password' && <label className="field">{t('Password')}<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-invalid={!!form.formState.errors.password} {...form.register('password')} />{form.formState.errors.password && <span className="form-error">{t(form.formState.errors.password.message ?? '')}</span>}</label>}
+        {mode !== 'forgot-password' && <div className="field"><label htmlFor="auth-password">{t('Password')}</label><div className="auth-password"><input id="auth-password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-invalid={!!form.formState.errors.password} {...form.register('password')} /><button type="button" className="icon-action" aria-label={t(showPassword ? 'Hide password' : 'Show password')} aria-controls="auth-password" onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>{form.formState.errors.password && <span className="form-error">{t(form.formState.errors.password.message ?? '')}</span>}</div>}
         {mode === 'reset-password' && <label className="field">{t('Confirm password')}<input type="password" autoComplete="new-password" aria-invalid={!!form.formState.errors.password_confirmation} {...form.register('password_confirmation')} />{form.formState.errors.password_confirmation && <span className="form-error">{t(form.formState.errors.password_confirmation.message ?? '')}</span>}</label>}
         {mode === 'login' && <Link className="auth-link align-end" to="/forgot-password">{t('Forgot password?')}</Link>}
         {failure && <p role="alert" className="form-error">{t(failure)}</p>}{message && <p role="status" className="success-message">{t(message)}</p>}
@@ -67,6 +68,6 @@ export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) 
       </form>
       <div className="auth-bottom">{mode === 'login' ? <>{t('New here?')} <Link to="/register">{t('Create an account')}</Link></> : <Link to="/login">{t(mode === 'register' ? 'Already have an account? Log in' : 'Back to log in')}</Link>}</div>
     </div></div>
-    <aside className="auth-art"><div className="banner-rings" /><span className="auth-art-icon"><LayoutDashboard size={38} strokeWidth={1.2} /></span><h2>{t('Your personal workspace.')}</h2><p>{t('A place for the things you manage every day.')}</p><div>{features.map(item => <span key={item.name}><item.icon size={17} /> {item.name}</span>)}</div></aside>
+    <aside className="auth-art"><h2>{t('Your personal workspace.')}</h2><p>{t('A place for the things you manage every day.')}</p><img src={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg`} width="1280" height="860" alt={t('LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.')} /></aside>
   </main>
 }
