@@ -8,6 +8,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,5 +24,14 @@ class AppServiceProvider extends ServiceProvider
             return [Limit::perMinute(15)->by($request->ip()), Limit::perMinute(5)->by($key.'|'.$request->ip())];
         });
         RateLimiter::for('private', fn (Request $request) => Limit::perMinute(240)->by($request->user()->id));
+        Route::bind('id', function (string $value): int|string {
+            if (! ctype_digit($value)) {
+                return $value;
+            }
+            $id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            abort_if($id === false, 404);
+
+            return $id;
+        });
     }
 }

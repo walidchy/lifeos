@@ -6,6 +6,7 @@ use App\Http\Controllers\PlanningController as Planning;
 use App\Http\Controllers\RecordController as Record;
 use App\Http\Controllers\WorkspaceController as Workspace;
 use App\Support\Resources;
+use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -17,7 +18,7 @@ Route::prefix('v1')->group(function () {
         Route::post('reset-password', [Account::class, 'reset']);
     });
 
-    Route::middleware(['auth:sanctum', 'throttle:private'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:private', SetCacheHeaders::using('private;no_store')])->group(function () {
         Route::get('me', [Account::class, 'me']);
         Route::post('auth/logout', [Account::class, 'logout']);
         Route::put('me/preferences', [Account::class, 'preferences']);

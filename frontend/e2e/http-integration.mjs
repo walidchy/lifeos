@@ -22,7 +22,7 @@ class Client {
       try { value = JSON.parse(raw); }
       catch { throw new Error(method + ' ' + path + ' returned malformed JSON. Check PHP startup errors and upload_tmp_dir.'); }
     }
-    return { status: res.status, value };
+    return { status: res.status, value, headers: res.headers };
   }
 }
 const checks = [];
@@ -197,6 +197,14 @@ await check('Monthly finance trends match the filtered ledger export', async () 
   assert.equal(report.series.length, 6);
   assert.equal(report.series.at(-1).totals.MAD.expense, report.monthly.MAD.expense);
   assert((await api(owner, 'GET', '/finance/csv?month=' + selected)).includes('Fixture Expense'));
+});
+await check('Private responses opt out of caching and oversized record IDs return 404', async () => {
+  for (const path of ['/me', '/dashboard', '/journal', '/finance/csv']) {
+    const response = await owner.request('/api/v1' + path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /\bno-store\b/);
+  }
+  await api(owner, 'GET', '/tasks/92233720368547758070', undefined, 404);
 });
 for (const kind of [...created].reverse()) {
   await check(kind + ' delete', async () => {

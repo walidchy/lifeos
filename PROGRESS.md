@@ -6,7 +6,7 @@ The reliability pass addressed dashboard data loss, finance import duplication a
 
 | Check | Latest verified result |
 |---|---|
-| Laravel | 43 tests, 904 assertions passed, including a bound on scheduler recurrence reads |
+| Laravel | 45 tests, 932 assertions passed, including private response headers and out-of-range identifier regressions |
 | Live REST API | 61 checks passed across 25 generic resources, including calendar upload and monthly finance. |
 | Frontend components | 3 tests passed |
 | Desktop and mobile Chromium | The PWA production suite passed 27 tests with one desktop duplicate skipped by design. The layout suite covers all seven requested widths. Scheduler-created weekly and project notification links passed at 320 and 1440 px. |
@@ -29,7 +29,7 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 ## Remaining mission work
 
-1. Verify private API cache directives and the handling of invalid numeric record IDs.
+1. Verify the French interface with populated records and prepare mirrored RTL layouts for Arabic.
 2. Verify the complete browser suite on the updated production build and document the checked workflows.
 4. Extend automation, finish French and RTL coverage, and measure performance. Preserve PostgreSQL-backed operation for optional integrations.
 5. Complete security, DevOps, portfolio documentation, and the final verification matrix. Test each optional feature with isolated data and record any prerequisites.
@@ -48,5 +48,6 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 | 9 · Automation | Project deadlines and previous weekly reviews now generate owner-scoped reminders. The scheduler tests cover quiet hours, repeated runs, project state, budget thresholds, recurring records and completed habits. In-app links passed on both narrow and wide screens with real notices. |
 | 10 · Performance | With 50 synthetic recurring tasks and 20 expenses, a scheduler pass dropped from 78 SQL queries to 9 and from 34.01 ms to 19.21 ms median over five runs. An uncached landing visit loaded 479,441 decoded JavaScript bytes, down from 512,013. The standard setup uses PostgreSQL for cache and queues. |
 | 11 · Engineering | Calendar, Planner, and the scheduler share source visibility rules. The generic record policy, form request, and API resource stay in place. The affected calendar, planning, finance, and scheduler suite passed 16 tests with 288 assertions. |
-| 12–14 · Security and localization | Review API response caching and invalid record handling, prepare RTL, and extend deterministic insights. |
+| 12 · Security | Reproduced missing no-store headers and a 500 response for an oversized integer ID. Both are fixed and covered by regression tests. Audits, Sanctum isolation, and account lifecycle checks are documented. Optional TOTP remains open. |
+| 13–14 · Localization and insights | Verify French, prepare RTL layouts, and extend deterministic insights. |
 | 15–17 · Delivery and final verification | Keep CI, setup and portfolio documentation current. Run the final suite and document measured coverage and remaining configuration. |
