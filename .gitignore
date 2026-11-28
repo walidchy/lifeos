@@ -37,6 +37,7 @@ coverage/
 *.sql
 *.sql.gz
 *.dump
+*.dump.sha256
 *.backup
 *.pgpass
 pgdata/

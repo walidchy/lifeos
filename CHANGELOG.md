@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Windows-compatible PostgreSQL backup and recovery commands with archive checksums and restore verification in a newly created database.
+
 - Add a weekly class timetable and upcoming study sessions to Education. Plan revision from an exam with its course already selected.
 
 - Add date-selectable finance reports with six months of per-currency trends, budget threshold indicators, and a matching ledger export for the selected month.
