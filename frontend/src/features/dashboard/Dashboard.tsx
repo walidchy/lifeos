@@ -4,13 +4,13 @@ import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { api, errorText, money, niceDay, num, str, useData, type CalendarItem, type FinanceTotals, type Habit, type Row, type User } from '../../lib/api'
+import { api, errorText, localDay, money, niceDay, num, str, useData, type CalendarItem, type FinanceTotals, type Habit, type Row, type User } from '../../lib/api'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import { Empty, Loading, Progress, QueryError } from '../../components/common'
 import { useWorkspace } from '../workspace/context'
-import { moduleKeys, widgetLabels } from '../workspace/navigation'
-import { label } from '../records/schema'
+import { moduleKeys, recordPath, widgetLabels } from '../workspace/navigation'
+import { label, schemas } from '../records/schema'
 import { HabitCheckIn } from '../habits/HabitCheckIn'
 
 type DashboardData = {
@@ -72,7 +72,7 @@ export function Dashboard() {
   ].filter(item => enabled.includes(item.key))
   const panels: Record<string, ReactNode> = {
     tasks: d.tasks.length ? <ul className="dashboard-list">{d.tasks.map(row => <li key={row.id}>
-      <button type="button" className={'round-check' + (row.status === 'completed' ? ' checked' : '')} aria-label={'Toggle ' + row.title} aria-pressed={row.status === 'completed'} disabled={pending.includes('tasks:' + row.id)} onClick={() => void toggle('tasks', row)}>{row.status === 'completed' && <Check size={14} />}</button>
+      <button type="button" className={'round-check' + (row.status === 'completed' ? ' checked' : '')} aria-label={t(row.status === 'completed' ? 'Reopen' : 'Complete') + ' ' + row.title} aria-pressed={row.status === 'completed'} disabled={pending.includes('tasks:' + row.id)} onClick={() => void toggle('tasks', row)}>{row.status === 'completed' && <Check size={14} />}</button>
       <button type="button" className={'item-title' + (row.status === 'completed' ? ' strike' : '')} onClick={() => openEditor({ resource: 'tasks', row })}>{str(row, 'title')}</button>
       <span className={'pill priority-' + row.priority}>{t(label(str(row, 'priority')))}</span>
     </li>)}</ul> : <Empty icon={ClipboardList} title={t('No tasks due today')} description={t('Add a task to plan your day.')} action={<Button variant="outline" size="sm" onClick={() => openEditor({ resource: 'tasks' })}><Plus size={15} /> {t('New task')}</Button>} />,
@@ -84,12 +84,12 @@ export function Dashboard() {
         <span className="item-title">{habit.title}</span><span className="muted small">{numeric ? `${habit.today_value ?? 0} / ${habit.target} ${habit.unit ?? ''}` : `${habit.current_streak} ${t('days in a row')}`}</span>
       </li>
     })}</ul> : <Empty icon={CircleCheck} title={t('No habits scheduled')} description={t('Build a routine one check-in at a time.')} action={<Button variant="outline" size="sm" onClick={() => openEditor({ resource: 'habits' })}><Plus size={15} /> {t('New habit')}</Button>} />,
-    calendar: d.events.length ? <EventList events={d.events} language={language} /> : <Empty icon={CalendarDays} title={t('Nothing on the calendar')} description={t('Your upcoming events and milestones will appear here.')} action={<Button variant="outline" size="sm" onClick={() => openEditor({ resource: 'events' })}><Plus size={15} /> {t('New event')}</Button>} />,
+    calendar: d.events.length ? <EventList events={d.events} /> : <Empty icon={CalendarDays} title={t('Nothing on the calendar')} description={t('Your upcoming events and milestones will appear here.')} action={<Button variant="outline" size="sm" onClick={() => openEditor({ resource: 'events' })}><Plus size={15} /> {t('New event')}</Button>} />,
     finance: <FinanceTile monthly={d.finance.monthly} previous={d.finance.previous} currency={currency} />,
     projects: d.projects.length ? <ul className="dashboard-list progress-list">{d.projects.map(row => <li key={row.id}><div><Link className="item-title" to={'/projects/' + row.id}>{str(row, 'title')}</Link><Progress value={num(row, 'progress')} label={str(row, 'title')} /></div><span>{num(row, 'progress')}%</span></li>)}</ul> : <Empty icon={FolderKanban} title={t('No active projects')} />,
-    education: d.deadlines.length ? <EventList events={d.deadlines} language={language} /> : <Empty icon={GraduationCap} title={t('No upcoming deadlines')} />,
-    goals: d.goals.length ? <ul className="dashboard-list progress-list">{d.goals.map(row => <li key={row.id}><div><Link className="item-title" to="/goals">{str(row, 'title')}</Link><Progress value={100 * num(row, 'progress') / num(row, 'target')} label={str(row, 'title')} /></div><span>{Math.round(100 * num(row, 'progress') / num(row, 'target'))}%</span></li>)}</ul> : <Empty icon={Target} title={t('No active goals')} />,
-    activity: d.activity.length ? <ul className="dashboard-list">{d.activity.map((row, index) => <li key={index}><span className="timeline-dot" /><span className="item-title">{label(row.action)} {row.title ?? row.resource}</span><span className="muted small">{niceDay(row.created_at, language)}</span></li>)}</ul> : <Empty icon={Activity} title={t('No recent activity')} description={t('Your updates will appear here.')} />,
+    education: d.deadlines.length ? <EventList events={d.deadlines} /> : <Empty icon={GraduationCap} title={t('No upcoming deadlines')} />,
+    goals: d.goals.length ? <ul className="dashboard-list progress-list">{d.goals.map(row => <li key={row.id}><div><Link className="item-title" to={recordPath('goals', row.id)}>{str(row, 'title')}</Link><Progress value={100 * num(row, 'progress') / num(row, 'target')} label={str(row, 'title')} /></div><span>{Math.round(100 * num(row, 'progress') / num(row, 'target'))}%</span></li>)}</ul> : <Empty icon={Target} title={t('No active goals')} />,
+    activity: d.activity.length ? <ul className="dashboard-list">{d.activity.map((row, index) => <li key={index}><span className="timeline-dot" /><span className="item-title">{t(label(row.action))} · {row.title ?? t(schemas[row.resource]?.plural ?? label(row.resource))}</span><span className="muted small">{niceDay(row.created_at, language)}</span></li>)}</ul> : <Empty icon={Activity} title={t('No recent activity')} description={t('Your updates will appear here.')} />,
   }
   return <div className="dashboard">
     <div className="dashboard-intro">
@@ -112,8 +112,15 @@ export function Dashboard() {
   </div>
 }
 
-function EventList({ events, language }: { events: CalendarItem[]; language: string }) {
-  return <ul className="dashboard-list">{events.map(event => <li key={event.uid}><span className="date-chip">{niceDay(event.local_date, language)}</span><span className="item-title">{event.title}</span><span className="muted small">{label(event.source)}</span></li>)}</ul>
+function EventList({ events }: { events: CalendarItem[] }) {
+  const { user, t } = useWorkspace()
+  const language = user.preference?.language ?? 'en'
+  const zone = user.preference?.timezone ?? 'UTC'
+  return <ul className="dashboard-list">{events.map(event => <li key={event.uid}>
+    <span className="date-chip">{niceDay(event.all_day ? event.local_date : localDay(zone, new Date(event.starts_at)), language)}</span>
+    <Link className="item-title" to={recordPath(event.source, event.id)}>{event.title}</Link>
+    <span className="muted small">{t(schemas[event.source]?.plural ?? label(event.source))}</span>
+  </li>)}</ul>
 }
 
 function FinanceTile({ monthly, previous, currency }: { monthly: FinanceTotals; previous: FinanceTotals; currency: string }) {
@@ -143,7 +150,7 @@ function Customize({ onClose }: { onClose: () => void }) {
   return <Modal open onClose={onClose} title={t('Customize')} description={t('Choose which widgets are visible and set their order.')}>
     <div className="widget-settings">{order.map((key, index) => <div className="widget-setting" key={key} draggable onDragStart={() => setDragging(key)} onDragOver={e => e.preventDefault()} onDrop={() => { if (dragging) move(dragging, index); setDragging(undefined) }}>
       <GripVertical size={17} /><label><input type="checkbox" checked={shown.includes(key)} onChange={e => setShown(e.target.checked ? [...shown, key] : shown.filter(item => item !== key))} /> {t(widgetLabels[key])}</label>
-      <div><button type="button" className="icon-action" aria-label={'Move ' + widgetLabels[key] + ' up'} disabled={index === 0} onClick={() => move(key, index - 1)}>↑</button><button type="button" className="icon-action" aria-label={'Move ' + widgetLabels[key] + ' down'} disabled={index === order.length - 1} onClick={() => move(key, index + 1)}>↓</button></div>
+      <div><button type="button" className="icon-action" aria-label={t('Move up') + ' · ' + t(widgetLabels[key])} disabled={index === 0} onClick={() => move(key, index - 1)}>↑</button><button type="button" className="icon-action" aria-label={t('Move down') + ' · ' + t(widgetLabels[key])} disabled={index === order.length - 1} onClick={() => move(key, index + 1)}>↓</button></div>
     </div>)}</div>
     <div className="form-footer"><Button variant="outline" onClick={onClose}>{t('Cancel')}</Button><Button disabled={busy} onClick={async () => {
       setBusy(true)

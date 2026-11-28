@@ -6,7 +6,7 @@ Passwords use Argon2id. Compatible older bcrypt hashes are upgraded after login.
 
 The generic API scopes every record query to the current user. A form request validates resource-specific write fields and ownership. Policies cover record reads and mutations, and PostgreSQL checks linked owners for constrained relationships. Oversized record identifiers receive a 404. Authenticated reads and downloads use `Cache-Control: private, no-store`.
 
-The service worker caches public build assets and the offline page. Finance, journal, authentication, and other API responses pass directly to Laravel. Knowledge notes render Markdown without loading remote images or interpreting raw HTML. CSV rows are checked before import and exported cells are escaped for spreadsheet use.
+The service worker caches public build assets and the offline page. Finance, journal, authentication, and other API responses pass directly to Laravel. Journal entries and knowledge notes render Markdown without loading remote images or interpreting raw HTML. CSV rows are checked before import and exported cells are escaped for spreadsheet use.
 
 Queued reminder jobs carry a notification ID. The text and recipient are resolved at delivery time. Account deletion removes the notification and owned records, so pending jobs for the deleted account have no recipient or record to resolve.
 

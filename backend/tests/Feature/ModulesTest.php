@@ -46,6 +46,24 @@ class ModulesTest extends TestCase
         return $this->postJson('/api/v1/'.$resource, $fields)->assertCreated()->json('data.id');
     }
 
+    public function test_dashboard_upcoming_items_follow_enabled_modules(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-28T12:00:00Z'));
+        $user = User::factory()->create();
+        $user->preference()->create(['modules' => ['calendar', 'education', 'projects']]);
+        Sanctum::actingAs($user);
+        $event = $this->createRecord('events', ['title' => 'Library visit', 'starts_at' => '2026-11-29T12:00:00Z']);
+        $project = $this->createRecord('projects', ['title' => 'Portfolio']);
+        $this->createRecord('milestones', ['title' => 'Portfolio draft', 'project_id' => $project, 'due_on' => '2026-11-30']);
+        $course = $this->createRecord('courses', ['title' => 'Design']);
+        $this->createRecord('exams', ['title' => 'Design exam', 'course_id' => $course, 'due_on' => '2026-11-30']);
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.event_count', 2)->assertJsonCount(1, 'data.deadlines');
+
+        $this->putJson('/api/v1/me/preferences', ['modules' => ['calendar']])->assertOk();
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.event_count', 1)->assertJsonCount(1, 'data.events')
+            ->assertJsonPath('data.events.0.id', $event)->assertJsonCount(0, 'data.deadlines');
+    }
+
     public function test_project_milestone_appears_in_calendar_and_cascades_with_project(): void
     {
         Sanctum::actingAs(User::factory()->create());
