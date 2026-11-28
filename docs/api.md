@@ -52,6 +52,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | PUT | `/tasks/order` | Ordered list of up to 100 task IDs |
 | GET | `/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` | Unified calendar for a bounded date range. Supports `source` and title search `q`. Projected task occurrences have `projected: true` and retain their calendar UID when materialized. |
 | GET | `/calendar/ics?from=YYYY-MM-DD&to=YYYY-MM-DD` | ICS download uses the same module, search, and source filtering as the calendar. |
+| POST | `/calendar/ics` | Upload an iCalendar 2.0 file in the multipart `file` field. Returns counts for `imported`, `duplicates`, and `cancelled`. |
 | GET | `/finance` | Balances, totals by currency, category spending, budget usage, and scheduled expenses |
 | GET, POST | `/finance/csv` | Download or import CSV. Import uses a multipart `file` field |
 | GET | `/habit-summary` | Habit schedule, check-ins, streaks, totals, and heatmap |
@@ -80,3 +81,5 @@ Each account can have one running or paused timer. When accessed after its deadl
 Planning dates default to today in the account's time zone. Past dates are supported. Planning summaries are calculated from available records and retained completion dates. Planner entries are included in the personal data export.
 
 Categories for knowledge notes use `module=notes`. Note exports include Markdown, category and relationship IDs, and associated tag IDs. The browser renders Markdown with raw HTML and remote images disabled.
+
+Calendar import accepts up to 250 events from a UTF-8 file of at most 1 MB. It supports all-day dates, UTC times, local times, IANA time zones, and simple daily, weekly, monthly, or yearly rules. It skips previously imported UIDs in the same account while those events exist. Cancelled events are skipped. Files containing unsupported features such as occurrence exceptions, counts, custom time zone IDs, or durations are rejected before saving any events. Embedded alarms and attachments are ignored. Exports represent occurrences within the selected date range. [iCalendar specification](https://www.rfc-editor.org/rfc/rfc5545.html)

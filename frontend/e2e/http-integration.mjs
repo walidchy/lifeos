@@ -181,6 +181,15 @@ await check('Daily plans and weekly reflections are persisted per account', asyn
   await api(owner, 'PUT', week, { reflection: 'Start on Monday' });
   assert.equal((await api(owner, 'GET', week)).data.entry.reflection, 'Start on Monday');
 });
+await check('Calendar upload validates and deduplicates ICS events', async () => {
+  const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:ics-api@example.test',
+    'SUMMARY:API study event', 'DTSTART;VALUE=DATE:' + date.replaceAll('-', ''), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const upload = new FormData();
+  upload.append('file', new Blob([calendar], { type: 'text/calendar' }), 'lifeos-synthetic.ics');
+  assert.equal((await api(owner, 'POST', '/calendar/ics', upload, 201)).data.imported, 1);
+  assert.equal((await api(owner, 'POST', '/calendar/ics', upload)).data.duplicates, 1);
+  assert.equal((await api(outsider, 'GET', '/events?q=API%20study%20event')).data.length, 0);
+});
 for (const kind of [...created].reverse()) {
   await check(kind + ' delete', async () => {
     const path = '/' + kind + '/' + ids[kind];

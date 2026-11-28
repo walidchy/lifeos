@@ -5,6 +5,7 @@ LifeOS is a private personal workspace for tasks, schedules, money, habits, proj
 The Focus timer retains its state between visits, supports configurable breaks, and can track study time with a linked course or task.
 The daily planner combines your schedule with saved priorities and notes. The weekly review combines task, habit, study, spending, and goal records with a private reflection.
 Knowledge notes support Markdown, categories, tags, and related courses, projects, and goals. Manage note categories in Settings and open a course's notes from Education.
+Calendar can import supported `.ics` events and export the selected date range and filters. [Calendar import limits](docs/api.md#module-actions-and-exports)
 
 ## Windows setup
 
