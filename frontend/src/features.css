@@ -1,6 +1,9 @@
 .filter-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 13px; }
 .filter-line label, .filter-line > span { display: inline-flex; align-items: center; gap: 7px; }
 .filter-line select, .filter-line input { font-size: .875rem; }
+.dashboard-list li.timetable-row { flex-wrap: wrap; gap: 6px 12px; }
+.timetable-row .item-title { min-inline-size: 0; overflow-wrap: anywhere; }
+.timetable-row a:hover, .timetable-row a:focus-visible { text-decoration: underline; }
 .finance-stats .tile-icon { margin-bottom: 5px; }
 .large-number { margin-top: 12px; }
 .section-gap { margin-bottom: 16px; }

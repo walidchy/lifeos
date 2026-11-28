@@ -58,6 +58,7 @@ Record dates use `YYYY-MM-DD`. Local wall-clock times use `HH:mm`. Calendar even
 | GET | `/habit-summary` | Habit schedule, check-ins, streaks, totals, and heatmap |
 | PUT | `/habits/{id}/completion` | Upsert a scheduled check-in using `date` and `value`. Send null to clear |
 | GET | `/grade-summary` | Weighted averages at the configured grading scale |
+| GET | `/study-sessions?upcoming=1` | Incomplete study sessions due today or later, ordered by date in the account's time zone |
 | GET | `/goal-progress/{id}` | Goal progress ordered newest first. Optional `period=week|month|year` covers the last 7, 30, or 365 local dates inclusive of today. Use `page` to navigate the results. Timestamps are ISO 8601. |
 | GET, POST | `/notes` | List or create notes. The list supports `q` across title and Markdown, plus `category_id`, `tag_id`, `course_id`, `project_id`, and `goal_id`. |
 | GET, PUT, DELETE | `/notes/{id}` | Read, update, or delete an owned note. Write fields include `title`, `description` as Markdown, `tag_ids`, and optional owned category, course, project, and goal IDs. |

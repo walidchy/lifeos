@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a weekly class timetable and upcoming study sessions to Education. Plan revision from an exam with its course already selected.
+
 - Add date-selectable finance reports with six months of per-currency trends, budget threshold indicators, and a matching ledger export for the selected month.
 
 - Add validated calendar file import with owner-scoped UID deduplication, plus title search that carries through to ICS exports.

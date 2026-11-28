@@ -7,6 +7,7 @@ The daily planner combines your schedule with saved priorities and notes. The we
 Knowledge notes support Markdown, categories, tags, and related courses, projects, and goals. Manage note categories in Settings and open a course's notes from Education.
 Calendar can import supported `.ics` events and export the selected date range and filters. [Calendar import limits](docs/api.md#module-actions-and-exports)
 Finance can report a past or current month, compare six months of activity by currency, flag budget thresholds, and download the selected month's ledger.
+Education shows a semester-aware weekly timetable and can start a planned study session directly from an upcoming exam.
 
 ## Windows setup
 

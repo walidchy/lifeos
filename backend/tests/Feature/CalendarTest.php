@@ -20,12 +20,14 @@ class CalendarTest extends TestCase
         $year = $save('academic-years', ['title' => 'Year', 'start_on' => '2026-01-01', 'due_on' => '2026-12-31']);
         $term = $save('semesters', ['title' => 'Term', 'academic_year_id' => $year, 'start_on' => '2026-10-05', 'due_on' => '2026-10-12']);
         $course = $save('courses', ['title' => 'Biology', 'semester_id' => $term]);
-        $save('classes', ['title' => 'Biology lab', 'course_id' => $course, 'weekday' => 1, 'starts_time' => '10:00', 'ends_time' => '12:00']);
+        $save('classes', ['title' => 'Biology lab', 'course_id' => $course, 'weekday' => 1, 'starts_time' => '10:00', 'ends_time' => '12:00', 'location' => 'Room 3']);
         $save('events', ['title' => 'Biology meetup', 'starts_at' => '2026-10-10T12:00:00Z']);
         $save('tasks', ['title' => 'Biology homework', 'due_on' => '2026-10-10']);
         $range = '?from=2026-09-28&to=2026-10-19&q=biology';
         $result = $this->getJson('/api/v1/calendar'.$range.'&source=classes')->assertOk()->json('data');
         $this->assertSame(['2026-10-05', '2026-10-12'], array_column($result, 'local_date'));
+        $this->assertSame('Biology', $result[0]['course_title']);
+        $this->assertSame('Room 3', $result[0]['location']);
         $ics = $this->get('/api/v1/calendar/ics'.$range.'&source=classes')->assertOk()->getContent();
         $this->assertSame(2, substr_count($ics, 'SUMMARY:Biology lab'));
         $this->assertStringNotContainsString('meetup', $ics);
