@@ -12,6 +12,10 @@ Choose English or French, an account time zone, a currency, and a grading scale 
 
 [Learn how to use each LifeOS module](docs/user-guide.md).
 
+![LifeOS dashboard with today's priorities, tasks, focus time, and reminders](frontend/public/showcase/productivity-light.jpg)
+
+[Browse the public, desktop, and mobile screenshots](docs/screenshots/README.md).
+
 ## Windows setup
 
 Run these commands from PowerShell. The primary setup uses PHP CLI 8.2 or newer with PDO PostgreSQL and Argon2id, Composer 2, an LTS Node.js release accepted by `frontend/package.json`, and the native PostgreSQL service on `127.0.0.1:5432`. Node.js 26.13.1 LTS and PostgreSQL 18.3 were used for local verification. XAMPP provides PHP CLI. Start the API and frontend with the commands below.

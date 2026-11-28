@@ -15,6 +15,8 @@ LifeOS uses a warm neutral canvas, a pine accent, and a double-trail mark derive
 | Charts | Use `--chart-green`, `--chart-blue`, and `--chart-amber` across reports. Use direct labels, separate currencies, and display numeric values where users make comparisons. |
 | Layout | The public header changes at 1050 px, showcase and workflow stack at 720 px, and redundant header registration disappears at 440 px. Auth uses a single column at 760 px. Workspace breakpoints remain in `style.css`. |
 
+The workspace sidebar has five groups and collapses into an icon rail on desktop or opens as a keyboard-trapped drawer on mobile. The dashboard prioritizes the daily plan and pairs it with a small grid of directly actionable counts. Complex record forms use an end-aligned side panel with sticky save actions. Centered dialogs handle short forms and decisions. Preserve the underlying draft when displaying a secondary dialog.
+
 ## Demo screens
 
 The homepage's desktop and mobile previews were captured from the running React application with Laravel and PostgreSQL. The synthetic demo account is `demo@lifeos.example`. Its rows come from `backend/scripts/seed-demo.php`.
