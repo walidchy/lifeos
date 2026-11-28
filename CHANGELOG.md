@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an installable LifeOS app with branded icons, a connection indicator, static-only caching, a private offline fallback, and user-controlled updates.
+
 - Add Windows-compatible PostgreSQL backup and recovery commands with archive checksums and restore verification in a newly created database.
 
 - Add a weekly class timetable and upcoming study sessions to Education. Plan revision from an exam with its course already selected.

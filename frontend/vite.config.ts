@@ -1,9 +1,33 @@
-import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+function lifeosWorker(): Plugin {
+  const publicFiles = ['offline.html', 'manifest.webmanifest', 'lifeos.svg', 'pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png']
+  return {
+    name: 'lifeos-service-worker',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const worker = readFileSync(new URL('./pwa-worker.js', import.meta.url), 'utf8')
+      const assets = Object.keys(bundle).filter(name => /^assets\/.*\.(?:js|css|woff2?)$/.test(name)).sort()
+      const version = createHash('sha256').update(worker).update(assets.join('\n'))
+      for (const file of publicFiles) version.update(readFileSync(new URL('./public/' + file, import.meta.url)))
+      const precache = publicFiles.map(file => '/' + file)
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: 'const CACHE_NAME = ' + JSON.stringify('lifeos-static-' + version.digest('hex').slice(0, 16)) + ';\n' +
+          'const PUBLIC_FILES = ' + JSON.stringify(precache) + ';\n' +
+          'const STATIC_FILES = new Set([...PUBLIC_FILES, ...' + JSON.stringify(assets.map(asset => '/' + asset)) + ']);\n' + worker,
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), lifeosWorker()],
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8000',

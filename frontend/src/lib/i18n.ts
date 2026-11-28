@@ -218,6 +218,10 @@ const french: Record<string, string> = {
   'Weekly timetable': 'Emploi du temps hebdomadaire', 'Previous week': 'Semaine précédente', 'Next week': 'Semaine suivante',
   'No classes in this week.': 'Aucun cours cette semaine.', 'Plan revision': 'Planifier une révision',
   'Upcoming study sessions': 'Prochaines séances d’étude', 'No study sessions planned.': 'Aucune séance d’étude prévue.',
+  'Offline. Reconnect to load and save records.': 'Hors ligne. Reconnectez-vous pour charger et enregistrer vos données.',
+  'A LifeOS update is ready.': 'Une mise à jour de LifeOS est prête.', 'Reload to update': 'Recharger pour mettre à jour',
+  'Use your browser menu to install LifeOS.': 'Installez LifeOS depuis le menu de votre navigateur.',
+  'Install LifeOS': 'Installer LifeOS', 'Not now': 'Plus tard',
 }
 
 const recordNames: Record<string, [string, string]> = {

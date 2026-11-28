@@ -85,6 +85,19 @@ php artisan schedule:work
 
 You can run one pass with `php artisan lifeos:scheduled-work`. Local finances, reminders, and the rest of the workspace work without a mail provider. To enable password reset emails and optional reminder emails, configure Laravel SMTP in `backend/.env`, set `LIFEOS_MAIL_ENABLED=true`, and run `php artisan queue:work database --tries=1` for reminder delivery.
 
+### Install LifeOS as an app
+
+Keep the API running. Stop the frontend development server and start a production preview on the same local port.
+
+```powershell
+Set-Location 'C:\Users\HP\Desktop\LifeOS\frontend'
+$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
+npm.cmd run build
+npm.cmd run preview -- --port 5173 --strictPort
+```
+
+Open [LifeOS on the local preview](http://127.0.0.1:5173/) and choose **Install LifeOS** when offered, or use your browser's install menu. A mobile browser needs a secure HTTPS origin when accessing LifeOS from another device. The installed app uses static asset caching, a connection indicator, and an offline fallback. Loading or saving private records requires the connection to your LifeOS server. Reload when prompted to activate a build update. [Service worker behavior](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+
 ### Run without editing XAMPP’s PHP configuration
 
 If you want to enable the PHP extensions per command, use these equivalent commands. Adjust the Composer path if your installation is elsewhere.
