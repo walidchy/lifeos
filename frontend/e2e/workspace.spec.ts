@@ -170,16 +170,25 @@ test('task order and board status can be changed by buttons', async ({ page }, i
 })
 
 test('workspace routes load without horizontal page overflow', async ({ page }, info) => {
-  test.setTimeout(240_000)
+  test.setTimeout(360_000)
   const mobile = info.project.name === 'mobile'
-  if (mobile) await page.setViewportSize({ width: 320, height: 720 })
+  const widths = mobile ? [320, 375, 390, 430, 768] : [1024, 1440]
+  const initialViewport = { width: widths[0], height: 900 }
+  await page.setViewportSize(initialViewport)
+  const checkWidths = async () => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 })
+      await expectPageFits(page, true)
+    }
+    await page.setViewportSize(initialViewport)
+  }
   for (const [path, title] of [
     ['/', 'Life, a little more organized.'], ['/login', 'Welcome back'], ['/register', 'Create an account'],
     ['/forgot-password', 'Reset your password'], ['/reset-password', 'Choose a new password'],
   ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible()
-    await expectPageFits(page, true)
+    await checkWidths()
   }
   await register(page)
   if (mobile) {
@@ -187,15 +196,30 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
     await page.getByRole('link', { name: 'Tasks', exact: true }).click()
     await expect(page).toHaveURL(/\/tasks$/)
   }
+  const headers = await workspaceHeaders(page)
+  const dashboard = await page.request.get('/api/v1/dashboard', { headers })
+  expect(dashboard.ok()).toBeTruthy()
+  const { data: { date } } = await dashboard.json()
+  const create = async (resource: string, data: Record<string, unknown>) => {
+    const response = await page.request.post('/api/v1/' + resource, { headers, data })
+    expect(response.status(), resource).toBe(201)
+    return (await response.json()).data.id as number
+  }
   const projectTitle = 'LongProjectTitle'.repeat(5)
-  const response = await page.request.post('/api/v1/projects', {
-    headers: await workspaceHeaders(page), data: { title: projectTitle },
-  })
-  expect(response.status()).toBe(201)
-  const { data: project } = await response.json()
+  const project = await create('projects', { title: projectTitle })
+  const course = await create('courses', { title: 'ComparativeLiterature'.repeat(4) })
+  const account = await create('accounts', { title: 'LongAccountReference'.repeat(4), kind: 'cash', currency: 'MAD' })
+  await create('transactions', { title: 'LongTransactionReference'.repeat(3), kind: 'expense', amount_minor: 125000, account_id: account, occurred_on: date })
+  await create('tasks', { title: 'LongTaskReference'.repeat(4), project_id: project, due_on: date })
+  await create('events', { title: 'LongEventReference'.repeat(4), starts_at: date + 'T12:00:00', timezone: 'Africa/Casablanca' })
+  await create('habits', { title: 'LongHabitReference'.repeat(4), start_on: date, frequency: 'daily' })
+  await create('exams', { title: 'LongExamReference'.repeat(4), course_id: course, due_on: date })
+  await create('study-sessions', { title: 'Exam preparation', course_id: course, due_on: date, minutes: 45 })
+  await create('goals', { title: 'LongGoalReference'.repeat(4) })
+  await create('journal', { title: 'LongJournalReference'.repeat(4), entry_on: date })
   for (const [path, label] of [
     ['/dashboard', /LifeOS\./], ['/tasks', 'Tasks'], ['/tasks?layout=board', 'Tasks'], ['/calendar', 'Calendar'],
-    ['/projects', 'Projects'], ['/projects/' + project.id, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
+    ['/projects', 'Projects'], ['/projects/' + project, projectTitle], ['/finance', 'Finance'], ['/habits', 'Habits'],
     ['/finance/transactions', 'Finance'], ['/finance/accounts', 'Finance'], ['/finance/budgets', 'Finance'],
     ['/finance/subscriptions', 'Finance'], ['/finance/savings', 'Finance'],
     ['/education', 'Education'], ['/education/courses', 'Education'], ['/education/exams', 'Education'], ['/education/grades', 'Education'],
@@ -208,12 +232,7 @@ test('workspace routes load without horizontal page overflow', async ({ page }, 
     await expect(page.getByRole('heading', { name: label, exact: true, level: 1 })).toBeVisible()
     await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
     await expect(page.getByText('Could not load this page', { exact: true })).toHaveCount(0)
-    await expectPageFits(page, true)
-    if (mobile) {
-      await page.setViewportSize({ width: 768, height: 900 })
-      await expectPageFits(page, true)
-      await page.setViewportSize({ width: 320, height: 720 })
-    }
+    await checkWidths()
   }
 })
 
