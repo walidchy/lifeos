@@ -8,6 +8,7 @@ Knowledge notes support Markdown, categories, tags, and related courses, project
 Calendar can import supported `.ics` events and export the selected date range and filters. [Calendar import limits](docs/api.md#module-actions-and-exports)
 Finance can report a past or current month, compare six months of activity by currency, flag budget thresholds, and download the selected month's ledger.
 Education shows a semester-aware weekly timetable and can start a planned study session directly from an upcoming exam.
+Choose English or French, an account time zone, a currency, and a grading scale in Settings. The workspace layout can mirror its navigation for RTL locales.
 
 ## Windows setup
 
@@ -24,7 +25,7 @@ Set-Location 'C:\Users\HP\Desktop\LifeOS'
 $psql = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
 & $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c 'CREATE ROLE lifeos LOGIN;'
 & $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c '\password lifeos'
-& $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c "CREATE DATABASE lifeos OWNER lifeos;"
+& $psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c "CREATE DATABASE lifeos OWNER lifeos TEMPLATE template0 ENCODING 'UTF8';"
 ```
 
 Check the CLI PHP configuration with `php --ini`. On XAMPP, open the listed `php.ini` and enable `extension=pdo_pgsql` and `extension=zip` by removing the leading comment marker. PDO PostgreSQL connects to the database and ZIP lets Composer install release archives. Verify with `php --ri pdo_pgsql` and `php --ri zip`. [PHP extensions on Windows](https://www.php.net/manual/en/install.pecl.windows.php)

@@ -43,17 +43,13 @@ class RecordController extends Controller
             $query->where('module', $filters['module']);
         }
         if (isset($filters['q']) && $filters['q'] !== '' && $resource !== 'budgets') {
-            $text = '%'.mb_strtolower($filters['q']).'%';
-            $column = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
-            $query->where(function ($q) use ($column, $text, $resource) {
-                $q->whereRaw("lower($column) like ?", [$text]);
-                if (in_array($resource, ['journal', 'notes'], true)) {
-                    $q->orWhereRaw('lower(description) like ?', [$text]);
-                }
-                if ($resource === 'journal') {
-                    $q->orWhereRaw('lower(achievements) like ?', [$text]);
-                }
-            });
+            $columns = match ($resource) {
+                'categories', 'tags' => ['name'],
+                'journal' => ['title', 'description', 'achievements'],
+                'notes' => ['title', 'description'],
+                default => ['title'],
+            };
+            $this->records->matchText($query, $filters['q'], $columns);
         }
         if ($resource === 'tasks') {
             $today = now($user->preference?->timezone ?? 'UTC')->toDateString();

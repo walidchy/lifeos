@@ -36,7 +36,7 @@ export function RecordList({ resource, fixed = {}, createDefaults = {}, title, s
         const rowName = str(row, 'title') || str(row, 'name') || schema.singular + ' #' + row.id
         const day = str(row, 'due_on') || str(row, 'entry_on') || str(row, 'occurred_on') || str(row, 'month_on')
         return <li className="record-row" key={row.id}>
-          <div className="record-details">{rowContent ? rowContent(row) : <><span className="record-title">{row.color ? <i className="color-dot" style={{ background: str(row, 'color') }} /> : null}{rowName}</span><span className="record-meta">{[day && niceDay(day, user.preference?.language), row.status ? label(str(row, 'status')) : '', row.module ? label(str(row, 'module')) : '', row.kind ? label(str(row, 'kind')) : ''].filter(Boolean).join(' · ')}</span></>}</div>
+          <div className="record-details">{rowContent ? rowContent(row) : <><span className="record-title">{row.color ? <i className="color-dot" style={{ background: str(row, 'color') }} /> : null}{rowName}</span><span className="record-meta">{[day && niceDay(day, user.preference?.language), ...['status', 'module', 'kind'].map(field => row[field] ? t(label(str(row, field))) : '')].filter(Boolean).join(' · ')}</span></>}</div>
           <div className="row-actions"><button className="icon-action" type="button" aria-label={t('Edit') + ' ' + rowName} onClick={() => openEditor({ resource, row })}><Edit3 size={16} /></button><button className="icon-action" type="button" aria-label={t('Delete') + ' ' + rowName} onClick={() => setRemove(row)}><Trash2 size={16} /></button></div>
         </li>
       })}</ul><Pagination result={list.data} onPage={setPage} />

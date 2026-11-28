@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { translate } from './i18n'
+import { textDirection, translate } from './i18n'
 
 const AppearanceContext = createContext<{ dark: boolean; toggleTheme: () => void; language: string; setLanguage: (language: string) => void; t: (text: string) => string }>({
   dark: false, toggleTheme: () => {}, language: 'en', setLanguage: () => {},
@@ -17,6 +17,7 @@ export function AppearanceProvider({ accountLanguage, children }: { accountLangu
   }, [dark])
   useEffect(() => {
     document.documentElement.lang = language
+    document.documentElement.dir = textDirection(language)
     if (accountLanguage) {
       setPublicLanguage(accountLanguage)
       localStorage.setItem('lifeos.language', accountLanguage)

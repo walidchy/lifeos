@@ -26,6 +26,16 @@ class Records
         return PersonalRecord::owned(Resources::MAP[$resource], $user);
     }
 
+    public function matchText(Builder $query, string $term, array $columns): Builder
+    {
+        return $query->where(function (Builder $search) use ($term, $columns) {
+            $grammar = $search->getQuery()->getGrammar();
+            foreach ($columns as $column) {
+                $search->orWhereRaw($grammar->wrap($column).' COLLATE pg_catalog.pg_unicode_fast ILIKE ?', ['%'.$term.'%']);
+            }
+        });
+    }
+
     public function related(PersonalRecord $record): PersonalRecord
     {
         $this->relatedMany(collect([$record]));

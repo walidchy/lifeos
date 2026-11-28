@@ -250,7 +250,7 @@ class WorkspaceController extends Controller
         $data = [];
         foreach (['tasks' => 'tasks', 'events' => 'calendar', 'projects' => 'projects', 'transactions' => 'finance', 'habits' => 'habits', 'courses' => 'education', 'goals' => 'goals', 'journal' => 'journal'] as $resource => $module) {
             if (in_array($module, $modules, true)) {
-                $data[$resource] = $this->records->query($resource, $user->id)->whereRaw('lower(title) LIKE ?', ['%'.mb_strtolower($input['q']).'%'])->limit(5)->get(['id', 'title']);
+                $data[$resource] = $this->records->matchText($this->records->query($resource, $user->id), $input['q'], ['title'])->limit(5)->get(['id', 'title']);
             }
         }
 
