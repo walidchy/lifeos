@@ -223,6 +223,9 @@ const french: Record<string, string> = {
   'Use your browser menu to install LifeOS.': 'Installez LifeOS depuis le menu de votre navigateur.',
   'Install LifeOS': 'Installer LifeOS', 'Not now': 'Plus tard',
   'Weekly review ready': 'Votre bilan hebdomadaire est prêt',
+  Budget: 'Budget', min: 'min',
+  'Search accounts': 'Rechercher des comptes', 'Search transactions': 'Rechercher des transactions',
+  'Search courses': 'Rechercher des cours', 'Search journal entries': 'Rechercher des entrées du journal',
 }
 
 const recordNames: Record<string, [string, string]> = {
@@ -245,4 +248,8 @@ export function translate(language: string, value: string) {
   const name = action && Object.hasOwn(recordNames, action[2]) ? recordNames[action[2]] : undefined
   if (!action || !name) return value
   return action[1] === 'New' ? name[0] : `${french[action[1]]} ${name[1]}${action[3] ? ' ?' : ''}`
+}
+
+export function textDirection(language: string) {
+  return /^(ar|fa|he|ur)(?:-|$)/i.test(language) ? 'rtl' : 'ltr'
 }

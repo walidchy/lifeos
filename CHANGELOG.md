@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Localize additional record labels and the offline screen in French. Match accented letters regardless of case, and mirror sidebar placement and directional navigation in RTL layouts.
+
 - Apply no-store headers to private API reads and downloads. Return 404 for numeric IDs outside the supported range.
 
 - Use one calendar source and module policy across Calendar, Planning, and the scheduler.

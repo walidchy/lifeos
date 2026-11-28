@@ -54,6 +54,7 @@ export function Calendar() {
   const time = (item: CalendarItem) => item.all_day ? t('All day') : new Intl.DateTimeFormat(locale, { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(item.starts_at))
   const step = (amount: number) => setSelected(value => mode === 'month' ? getMonth(value, amount) : shiftDay(value, amount * (mode === 'week' ? 7 : 1)))
   const create = (day = selected) => openEditor({ resource: 'events', defaults: { starts_at: day + 'T09:00' } })
+  const createLabel = (day: string) => t('Add event on') + ' ' + niceDay(day, locale, { dateStyle: 'long' })
   return <>
     <PageHeading title={t('Calendar')} description={t('Your events, deadlines, and routines in one place.')} actions={<>
       <Button variant="outline" onClick={() => setImportOpen(true)}><Upload size={17} /> {t('Import ICS')}</Button>
@@ -75,11 +76,11 @@ export function Calendar() {
       {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <div className="month-grid">
         {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
         {days.map(day => <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day}>
-          <div className="day-cell-top"><button className="day-number" type="button" aria-label={niceDay(day, locale, { dateStyle: 'long' })} onClick={() => { setSelected(day); setMode('day') }}>{Number(day.slice(8))}</button><button className="icon-action cell-add" type="button" aria-label={'Add event on ' + day} onClick={() => create(day)}><Plus size={14} /></button></div>
+          <div className="day-cell-top"><button className="day-number" type="button" aria-label={niceDay(day, locale, { dateStyle: 'long' })} onClick={() => { setSelected(day); setMode('day') }}>{Number(day.slice(8))}</button><button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button></div>
           {onDay(day).slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)}>{item.title}</button>)}
           {onDay(day).length > 3 && <button type="button" className="more-events" onClick={() => { setSelected(day); setMode('day') }}>+{onDay(day).length - 3} {t('more')}</button>}
         </div>)}
-      </div> : <div className="agenda">{days.map(day => <section key={day}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={'Add event on ' + day} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)}>{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
+      </div> : <div className="agenda">{days.map(day => <section key={day}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)}>{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
     </section>
     {importOpen && <CalendarImport close={() => setImportOpen(false)} />}
     {list.isSuccess && q && !items.length && <Empty title={t('No matching records')} />}

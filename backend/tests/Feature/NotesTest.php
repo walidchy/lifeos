@@ -50,4 +50,14 @@ class NotesTest extends TestCase
         $this->deleteJson($path.'/'.$note)->assertNoContent();
         $this->assertDatabaseMissing('knowledge_note_tag', ['knowledge_note_id' => $note]);
     }
+
+    public function test_search_matches_accented_letters_without_case_dependence(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $note = $this->postJson('/api/v1/notes', ['title' => 'Équations', 'description' => 'Éléments du cours'])->assertCreated()->json('data.id');
+        $task = $this->postJson('/api/v1/tasks', ['title' => 'Échéance vendredi'])->assertCreated()->json('data.id');
+        $this->getJson('/api/v1/notes?q='.rawurlencode('équations'))->assertOk()->assertJsonPath('data.0.id', $note);
+        $this->getJson('/api/v1/notes?q='.rawurlencode('éléments'))->assertOk()->assertJsonPath('data.0.id', $note);
+        $this->getJson('/api/v1/search?q='.rawurlencode('échéance'))->assertOk()->assertJsonPath('data.tasks.0.id', $task);
+    }
 }

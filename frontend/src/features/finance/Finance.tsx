@@ -85,7 +85,7 @@ export function Finance({ page = '' }: { page?: string }) {
         const balance = data?.accounts.find(item => item.id === row.id)?.balance_minor
         const rowName = page === 'budgets' ? str(row, 'category_title') || t('Budget') : str(row, 'title')
         const amount = page === 'accounts' ? balance ?? num(row, 'opening_minor') : page === 'savings' ? num(row, 'saved_minor') : num(row, 'amount_minor')
-        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[date && niceDay(date, language), row.kind && label(str(row, 'kind')), str(row, 'account_title'), destination && t('To') + ' ' + destination, page === 'savings' && 'of ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' spent'].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
+        return <><span className="record-title">{String(rowName)} <span className="inline-amount">{code ? format(amount, code) : t('Currency unavailable')}</span></span><span className="record-meta">{[date && niceDay(date, language), row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
       }} />
     </>}
   </>

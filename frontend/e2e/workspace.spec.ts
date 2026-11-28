@@ -557,3 +557,49 @@ test('production PWA caches its public assets and gives a private offline fallba
   await page.getByRole('link', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'Finance', exact: true, level: 1 })).toBeVisible()
 })
+
+test('populated French views and mirrored layouts remain navigable', async ({ page, context }, info) => {
+  const mobile = info.project.name === 'mobile'
+  await page.setViewportSize({ width: mobile ? 320 : 1440, height: 850 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const response = await page.request.post('/api/v1/notes', { headers, data: { title: 'Équations du cours' } })
+  expect(response.status()).toBe(201)
+  await page.goto('/settings')
+  await page.getByLabel('Language').selectOption('fr')
+  await page.getByRole('button', { name: 'Enregistrer les paramètres' }).click()
+  await expect(page.getByText('Paramètres enregistrés.', { exact: true })).toBeVisible()
+  await page.goto('/notes')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+  await expect(page.getByRole('heading', { name: 'Carnet de notes', exact: true, level: 1 })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Rechercher des notes' }).fill('Équations')
+  await expect(page.getByRole('button', { name: 'Équations du cours', exact: true })).toBeVisible()
+  await expectPageFits(page)
+
+  await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+  if (mobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await expect.poll(() => page.locator('.sidebar').evaluate(node => Math.abs(node.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThanOrEqual(1)
+  if (mobile) {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Ouvrir le menu' })).toBeFocused()
+  }
+  await expectPageFits(page)
+  await page.goto('/education/classes')
+  const nextWeek = page.getByRole('button', { name: 'Semaine suivante' })
+  await expect(nextWeek).toBeVisible()
+  await page.evaluate(() => { document.documentElement.dir = 'rtl' })
+  await expect(nextWeek.locator('svg')).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)')
+  await nextWeek.press('Enter')
+  await expectPageFits(page)
+  if (process.env.LIFEOS_E2E_PWA === '1') {
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+    await context.setOffline(true)
+    try {
+      await page.goto('/notes')
+      await expect(page.getByRole('heading', { name: 'LifeOS est hors ligne' })).toBeVisible()
+    } finally {
+      await context.setOffline(false)
+    }
+  }
+})
