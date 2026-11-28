@@ -8,4 +8,5 @@
 - Bound recurring classes by semester, preview recurring tasks, apply calendar filters to ICS, skip completed habit reminders, and link notices to records.
 - Keep completion history stable across ordinary edits and include the selected report figures in CSV. Batch dashboard queries and split the frontend bundle.
 - Extend French coverage and themes to public pages. Add searchable relationship selectors, a journal month view, and populated mobile and keyboard regression checks.
-- Make native Windows PostgreSQL on port 5432 the default and retain an optional Compose database. Add an independent Git checkpoint with exclusions for local secrets, database files, artifacts, and exports.
+- Make native Windows PostgreSQL on port 5432 the default and retain an optional Compose database. Protect local secrets, database files, artifacts, and exports with repository ignore rules.
+- Publish the verified LifeOS baseline on GitHub with separate source, regression test, CI, and documentation commits.
