@@ -509,3 +509,51 @@ test('education renders the timetable and plans exam revision for an owned cours
   await expect(page.getByRole('region', { name: 'Upcoming study sessions' }).getByRole('link', { name: 'Chemical kinetics exam' })).toBeVisible()
   await expectPageFits(page)
 })
+
+test('production PWA caches its public assets and gives a private offline fallback', async ({ page, context }, info) => {
+  test.skip(process.env.LIFEOS_E2E_PWA !== '1', 'Serve the production build and set LIFEOS_E2E_PWA=1.')
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  const manifest = await page.request.get('/manifest.webmanifest')
+  expect(manifest.ok()).toBeTruthy()
+  expect(await manifest.json()).toMatchObject({ name: 'LifeOS', scope: '/', display: 'standalone',
+    icons: [{ sizes: '192x192' }, { sizes: '512x512' }] })
+  for (const [path, size] of [['/pwa-192.png', 192], ['/pwa-512.png', 512]] as const) {
+    const icon = await page.request.get(path)
+    const png = await icon.body()
+    expect(png.readUInt32BE(16)).toBe(size)
+    expect(png.readUInt32BE(20)).toBe(size)
+  }
+  await page.goto('/finance')
+  await expect(page.getByRole('heading', { name: 'Finance', exact: true, level: 1 })).toBeVisible()
+  const privateReads = await page.evaluate(async () => {
+    return Promise.all(['/api/v1/me', '/api/v1/finance', '/api/v1/journal'].map(async path => {
+      const response = await fetch(path, { headers: { Accept: 'application/json' } })
+      return response.status
+    }))
+  })
+  expect(privateReads).toEqual([200, 200, 200])
+  const cached = await page.evaluate(async () => {
+    const names = await caches.keys()
+    const files = await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname)))
+    return files.flat()
+  })
+  expect(cached).toContain('/offline.html')
+  expect(cached.some(path => /^\/assets\/.*\.js$/.test(path))).toBeTruthy()
+  expect(cached.every(path => /^\/(?:assets\/[^/]+|offline\.html|manifest\.webmanifest|lifeos\.svg|apple-touch-icon\.png|pwa-(?:192|512)\.png)$/.test(path))).toBeTruthy()
+
+  await context.setOffline(true)
+  try {
+    await expect(page.getByText('Offline. Reconnect to load and save records.')).toBeVisible()
+    expect(await page.evaluate(() => fetch('/api/v1/finance').then(() => true, () => false))).toBe(false)
+    await page.goto('/finance')
+    await expect(page.getByRole('heading', { name: 'LifeOS is offline' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Finance', exact: true })).toHaveCount(0)
+    await expectPageFits(page)
+  } finally {
+    await context.setOffline(false)
+  }
+  await page.getByRole('link', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Finance', exact: true, level: 1 })).toBeVisible()
+})

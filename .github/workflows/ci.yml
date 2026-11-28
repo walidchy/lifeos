@@ -59,10 +59,11 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test the desktop and mobile workflows
         env:
+          LIFEOS_E2E_PWA: '1'
           DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
         run: |
           (cd backend && php artisan serve --host=127.0.0.1 --port=8000) > /tmp/lifeos-api.log 2>&1 &
-          (cd frontend && npm run dev -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
+          (cd frontend && npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/up
           curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/
           cd frontend

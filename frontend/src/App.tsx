@@ -6,6 +6,7 @@ import { Shell } from './features/workspace/Shell'
 import { Notifications } from './features/workspace/Notifications'
 import { ApiError, useData, type User } from './lib/api'
 import { Brand, ErrorPage, Loading, QueryError } from './components/common'
+import { PwaStatus } from './components/PwaStatus'
 import { useWorkspace } from './features/workspace/context'
 import { moduleKeys } from './features/workspace/navigation'
 import { AppearanceProvider } from './lib/appearance'
@@ -50,7 +51,7 @@ export function App() {
   const protectedLayout = session.isPending ? <main className="session-state"><Brand /><Loading /></main>
     : broken ? <main className="session-state"><Brand /><QueryError error={session.error} retry={() => void session.refetch()} /></main>
     : !user ? <Navigate to="/login" replace /> : !user.preference?.onboarded ? <Navigate to="/onboarding" replace /> : <Shell key={user.id} user={user} />
-  return <AppearanceProvider accountLanguage={user?.preference?.language}><ErrorBoundary page={location.pathname}><Suspense fallback={<main className="session-state"><Loading /></main>}><Routes>
+  return <AppearanceProvider accountLanguage={user?.preference?.language}><PwaStatus /><ErrorBoundary page={location.pathname}><Suspense fallback={<main className="session-state"><Loading /></main>}><Routes>
     <Route path="/" element={<Landing signedIn={!!user} />} />
     {(['login', 'register', 'forgot-password', 'reset-password'] as const).map(mode => <Route key={mode} path={'/' + mode} element={<AuthPage key={mode} mode={mode} signedIn={!!user} />} />)}
     <Route path="/onboarding" element={user ? <Onboarding user={user} /> : session.isPending || broken ? protectedLayout : <Navigate to="/login" replace />} />
