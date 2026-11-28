@@ -14,6 +14,21 @@ class ModulesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sorting_filters_owned_records_before_paginating(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson('/api/v1/tags', ['name' => 'A hidden'])->assertCreated();
+        Sanctum::actingAs(User::factory()->create());
+        $oldest = $this->postJson('/api/v1/tags', ['name' => 'Zulu'])->assertCreated()->json('data.id');
+        $alpha = $this->postJson('/api/v1/tags', ['name' => 'alpha'])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/tags', ['name' => 'Bravo'])->assertCreated();
+
+        $this->getJson('/api/v1/tags?sort=name&limit=1')->assertOk()->assertJsonPath('data.0.id', $alpha)->assertJsonPath('meta.total', 3);
+        $this->getJson('/api/v1/tags?sort=name&limit=1&page=2')->assertOk()->assertJsonPath('data.0.name', 'Bravo');
+        $this->getJson('/api/v1/tags?sort=oldest&limit=1')->assertOk()->assertJsonPath('data.0.id', $oldest);
+        $this->getJson('/api/v1/tags?sort=q')->assertUnprocessable();
+    }
+
     public function test_dashboard_related_queries_do_not_grow_with_multiple_habits_and_projects(): void
     {
         Sanctum::actingAs(User::factory()->create());

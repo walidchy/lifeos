@@ -34,7 +34,7 @@ export function Pagination<T>({ result, onPage }: { result?: Page<T>; onPage: (p
   if (last <= 1) return null
   return <div className="pagination"><Button variant="outline" size="sm" disabled={current <= 1} onClick={() => onPage(current - 1)}><ArrowLeft size={15} /> {t('Previous')}</Button><span>{t('Page')} {current} {t('of')} {last}</span><Button variant="outline" size="sm" disabled={current >= last} onClick={() => onPage(current + 1)}>{t('Next')} <ArrowRight size={15} /></Button></div>
 }
-export function Confirm({ title, description, action, close, confirmLabel = 'Delete', password = false }: { title: string; description: string; action: (password: string) => Promise<unknown>; close: () => void; confirmLabel?: string; password?: boolean }) {
+export function Confirm({ title, description, action, close, confirmLabel = 'Delete', cancelLabel = 'Cancel', password = false }: { title: string; description: string; action: (password: string) => Promise<unknown>; close: () => void; confirmLabel?: string; cancelLabel?: string; password?: boolean }) {
   const { t } = useAppearance()
 
   const [busy, setBusy] = useState(false)
@@ -48,7 +48,7 @@ export function Confirm({ title, description, action, close, confirmLabel = 'Del
   }}>
     {password && <label className="field">{t('Current password')}<input autoComplete="current-password" type="password" value={value} onChange={e => setValue(e.target.value)} required /></label>}
     {failure && <p role="alert" className="form-error">{failure}</p>}
-    <div className="form-footer"><Button type="button" variant="outline" onClick={close}>{t('Cancel')}</Button><Button variant="danger" disabled={busy}>{t(busy ? 'Please wait…' : confirmLabel)}</Button></div>
+    <div className="form-footer"><Button type="button" variant="outline" onClick={close}>{t(cancelLabel)}</Button><Button variant="danger" disabled={busy}>{t(busy ? 'Please wait…' : confirmLabel)}</Button></div>
   </form></Modal>
 }
 export function ErrorPage({ code = 404 }: { code?: number }) {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Improve record lists with server-sorted results and named deletion confirmations. Keep complex forms in a responsive side panel and protect unsaved changes across dismissal attempts.
+
 - Guide new users through details and module selection. Group workspace navigation, keep keyboard focus in the mobile drawer, and add a command palette for records, pages, quick actions, and theme switching.
 
 - Redesign the bilingual public site and authentication screens with self-hosted Geist, an original LifeOS symbol and interactive light and dark previews captured from a synthetic PostgreSQL workspace. Add a password visibility control and an isolated demo seed script.

@@ -29,6 +29,7 @@ class RecordController extends Controller
             'module' => 'nullable|in:'.implode(',', Resources::CATEGORY_MODULES),
             'options' => 'sometimes|boolean', 'exclude' => 'nullable|integer|min:1',
             'upcoming' => 'sometimes|boolean',
+            'sort' => $resource === 'budgets' ? 'sometimes|in:newest,oldest' : 'sometimes|in:newest,oldest,name',
             'ids' => ['nullable', 'string', 'max:524', 'regex:/^[1-9][0-9]{0,17}(,[1-9][0-9]{0,17}){0,24}$/D'],
         ]);
         $options = $filters['options'] ?? false;
@@ -112,7 +113,16 @@ class RecordController extends Controller
             'budgets' => ['id', 'currency'],
             default => ['id', 'title'],
         };
-        $result = $query->orderByDesc('id')->paginate($filters['limit'] ?? 30, $options ? $columns : ['*']);
+        $sort = $filters['sort'] ?? null;
+        if ($sort !== null) {
+            $query->reorder();
+        }
+        if ($sort === 'name') {
+            $nameColumn = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
+            $query->orderByRaw('lower('.$nameColumn.' collate pg_catalog.pg_c_utf8)');
+        }
+        $result = $query->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc')
+            ->paginate($filters['limit'] ?? 30, $options ? $columns : ['*']);
         if (! $options) {
             $this->records->relatedMany($result->getCollection());
         }
