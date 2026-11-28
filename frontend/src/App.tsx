@@ -61,6 +61,7 @@ export function App() {
     <Route path="/error" element={<ErrorPage code={500} />} />
     <Route element={protectedLayout}>
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/today" element={<Dashboard todayOnly />} />
       <Route path="/focus" element={<Focus />} />
       <Route path="/planner" element={<Planner period="day" />} />
       <Route path="/planner/review" element={<Planner period="week" />} />

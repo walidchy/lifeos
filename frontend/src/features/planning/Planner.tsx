@@ -76,6 +76,7 @@ function PlanForm({ weekly, data, path }: { weekly: boolean; data: Plan; path: s
       const body = weekly ? { reflection } : { reflection, notes: entry.notes?.trim() || null, priorities: entry.priorities.map(value => value.trim()).filter(Boolean) }
       const response = await api<{ data: Entry }>(route, 'PUT', body)
       cache.setQueryData<Plan>([path], current => current && { ...current, entry: response.data })
+      if (!weekly) void cache.invalidateQueries({ queryKey: ['/dashboard'] })
       setEntry(response.data)
       setFeedback({ text: t('Plan saved.'), error: false })
     } catch (error) {

@@ -56,7 +56,10 @@ export function Focus() {
     if (!endsAt || !serverTime || receivedAt === undefined) return
     const delay = Math.max(0, Date.parse(endsAt) - Date.parse(serverTime) - (Date.now() - receivedAt))
     const clock = window.setInterval(() => setClock(Date.now()), 200)
-    const refresh = window.setTimeout(() => void cache.invalidateQueries({ queryKey: ['focus'] }), delay + 300)
+    const refresh = window.setTimeout(() => {
+      void cache.invalidateQueries({ queryKey: ['focus'] })
+      void cache.invalidateQueries({ queryKey: ['/dashboard'] })
+    }, delay + 300)
     return () => {
       window.clearInterval(clock)
       window.clearTimeout(refresh)

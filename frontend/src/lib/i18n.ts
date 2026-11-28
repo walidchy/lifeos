@@ -1,4 +1,10 @@
 const french: Record<string, string> = {
+  'Today’s priorities': 'Priorités du jour', 'Open planner': 'Ouvrir le planificateur', 'Full dashboard': 'Tableau de bord complet',
+  'Add up to three priorities in your daily planner.': 'Ajoutez jusqu’à trois priorités dans votre planificateur quotidien.',
+  'Today’s schedule': 'Programme du jour', 'On your schedule today': 'Au programme aujourd’hui',
+  'Your events and deadlines for today will appear here.': 'Vos événements et échéances du jour apparaîtront ici.',
+  'Unread notifications': 'Notifications non lues', 'See today’s priorities and schedule': 'Voir les priorités et le programme du jour',
+  'Reset layout': 'Rétablir la disposition',
   'Sort records': 'Trier les éléments', 'Default order': 'Ordre par défaut', 'Newest first': 'Plus récents', 'Oldest first': 'Plus anciens', 'Name A–Z': 'Nom de A à Z',
   'Permanently remove “{name}” and any records that depend on it?': 'Supprimer définitivement « {name} » et les éléments qui en dépendent ?',
   'Discard changes?': 'Abandonner les modifications ?', 'Discard changes': 'Abandonner les modifications',
