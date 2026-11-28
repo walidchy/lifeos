@@ -442,3 +442,35 @@ test('calendar imports a local ICS file and skips a repeat upload', async ({ pag
   await expect(page.getByRole('button', { name: 'Imported study session', exact: true })).toHaveCount(1)
   await expectPageFits(page)
 })
+
+test('finance reports and downloads the selected month and currency', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const { data: { date } } = await (await page.request.get('/api/v1/dashboard', { headers })).json()
+  const month = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7)
+  const create = async (resource: string, data: object) => {
+    const response = await page.request.post('/api/v1/' + resource, { headers, data })
+    expect(response.status(), resource).toBe(201)
+    return (await response.json()).data.id
+  }
+  const account = await create('accounts', { title: 'European wallet', kind: 'cash', currency: 'EUR' })
+  const category = await create('categories', { name: 'Course supplies', module: 'finance' })
+  await create('budgets', { category_id: category, currency: 'EUR', month_on: month + '-01', amount_minor: 1000 })
+  await create('transactions', { title: 'Course notebook', account_id: account, category_id: category, kind: 'expense', amount_minor: 840, occurred_on: month + '-07' })
+  await create('transactions', { title: 'Current month ticket', account_id: account, kind: 'expense', amount_minor: 200, occurred_on: date })
+  await page.goto('/finance')
+  await page.getByLabel('Report month').fill(month)
+  await page.getByLabel('Currency').selectOption('EUR')
+  await expect(page.getByText('Near budget limit', { exact: true })).toBeVisible()
+  await expect(page.getByText('€8.40', { exact: true }).first()).toBeVisible()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export month CSV' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('lifeos-finance-' + month + '.csv')
+  let csv = ''
+  for await (const chunk of await download.createReadStream()) csv += chunk.toString()
+  expect(csv).toContain('Course notebook')
+  expect(csv).not.toContain('Current month ticket')
+  await expectPageFits(page)
+})

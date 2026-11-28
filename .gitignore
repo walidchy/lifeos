@@ -46,6 +46,7 @@ lifeos-export*.json
 journal.json
 transactions.csv
 lifeos-analytics*.csv
+lifeos-finance*.csv
 lifeos.ics
 
 # Logs, temporary data, and test artifacts

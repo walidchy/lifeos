@@ -87,6 +87,12 @@ class Records
                 $record->setAttribute('destination_title', $accounts->get($record->destination_id)?->title);
             }
         }
+        if ($table === 'budgets') {
+            $categories = $this->query('categories', $user)->whereKey($records->pluck('category_id')->unique()->all())->pluck('name', 'id');
+            foreach ($records as $record) {
+                $record->setAttribute('category_title', $categories->get($record->category_id));
+            }
+        }
         if (in_array($table, ['class_schedules', 'assignments', 'exams', 'grades', 'study_sessions'], true)) {
             $courses = $this->query('courses', $user)->whereKey($records->pluck('course_id')->unique()->all())->pluck('title', 'id');
             foreach ($records as $record) {

@@ -84,4 +84,47 @@ class FinanceTest extends TestCase
         $this->getJson('/api/v1/analytics?period=year')->assertOk()->assertJsonPath('data.budgets.0.spent_minor', 2735)
             ->assertJsonPath('data.budgets.0.month_on', '2026-11-01');
     }
+
+    public function test_month_selection_matches_exact_trends_budgets_and_csv(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-15T12:00:00Z'));
+        Sanctum::actingAs(User::factory()->create());
+        $save = fn ($path, $body) => $this->postJson('/api/v1/'.$path, $body)->assertCreated()->json('data.id');
+        $category = $save('categories', ['name' => 'Campus', 'module' => 'finance']);
+        $cash = $save('accounts', ['title' => 'Cash', 'kind' => 'cash', 'currency' => 'MAD']);
+        $bank = $save('accounts', ['title' => 'Bank', 'kind' => 'cash', 'currency' => 'MAD']);
+        $eur = $save('accounts', ['title' => 'Euro account', 'kind' => 'bank', 'currency' => 'EUR']);
+        $save('budgets', ['category_id' => $category, 'currency' => 'MAD', 'month_on' => '2026-10-01', 'amount_minor' => 1000]);
+        $save('budgets', ['category_id' => $category, 'currency' => 'EUR', 'month_on' => '2026-10-01', 'amount_minor' => 200]);
+        foreach ([
+            [$cash, '2026-09-30', 25, 'Previous spending'],
+            [$cash, '2026-10-31', 801, 'Last day expense'],
+            [$eur, '2026-10-01', 201, 'Separate currency expense'],
+            [$cash, '2026-11-15', 101, 'Current expense'],
+            [$cash, '2026-11-16', 999, 'Future expense'],
+        ] as [$account, $date, $amount, $title]) {
+            $save('transactions', ['title' => $title, 'account_id' => $account, 'category_id' => $category,
+                'kind' => 'expense', 'occurred_on' => $date, 'amount_minor' => $amount]);
+        }
+        $save('transactions', ['title' => 'Account transfer', 'account_id' => $cash, 'destination_id' => $bank,
+            'kind' => 'transfer', 'occurred_on' => '2026-10-06', 'amount_minor' => 2000]);
+        $period = '?month=2026-10';
+        $report = $this->getJson('/api/v1/finance'.$period)->assertOk()
+            ->assertJsonPath('data.report_through', '2026-10-31')->assertJsonCount(6, 'data.series')
+            ->assertJsonPath('data.series.0.month', '2026-05')->assertJsonPath('data.series.5.month', '2026-10')
+            ->assertJsonPath('data.monthly.MAD.expense', 801)->assertJsonPath('data.monthly.EUR.expense', 201)
+            ->assertJsonPath('data.previous.MAD.expense', 25)->assertJsonPath('data.balances.MAD', -927)->json('data');
+        $budgets = array_column($report['budgets'], 'status', 'currency');
+        $this->assertSame('near', $budgets['MAD']);
+        $this->assertSame('over', $budgets['EUR']);
+
+        $csv = $this->get('/api/v1/finance/csv'.$period)->assertDownload('transactions.csv')->streamedContent();
+        $this->assertStringContainsString('"Last day expense",8.01', $csv);
+        $this->assertStringContainsString('"Account transfer",20.00', $csv);
+        $this->assertStringNotContainsString('Previous spending', $csv);
+        $this->assertStringNotContainsString('Current expense', $csv);
+        $this->getJson('/api/v1/finance?month=2026-11')->assertOk()->assertJsonPath('data.monthly.MAD.expense', 101);
+        $this->getJson('/api/v1/finance?month=2026-12')->assertUnprocessable();
+        $this->getJson('/api/v1/finance/csv?month=2026-99')->assertUnprocessable();
+    }
 }
