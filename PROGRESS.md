@@ -23,7 +23,9 @@ The regression inventory and list of reliability-pass files are in [docs/status.
 
 The two failed fixtures encoded Casablanca wall times as fixed UTC+1 timestamps in November 2026. Windows XAMPP PHP reported tzdata 2023.3. IANA 2026c moved Morocco to UTC effective September 20, 2026. Replaying the original tests with the new offset reproduced both counts, 31 goal entries instead of 32 and zero notices instead of three. The production date filter and quiet-hours checks already used the account's timezone.
 
-The tests now create instants from explicit local dates and times. They exercise both ends of the history range and both ends of overnight quiet hours in Casablanca, UTC and Kathmandu. Repeated scheduler runs must still persist exactly three delivery receipts. The hosted workflow will verify the correction on Linux. [IANA tzdata 2026c announcement](https://lists.iana.org/hyperkitty/list/tz-announce%40iana.org/thread/NVHSX2PAQIT44U5FCCEVNJJYXQMMTJSA/)
+The tests now create instants from explicit local dates and times. They exercise both ends of the history range and both ends of overnight quiet hours in Casablanca, UTC and Kathmandu. Repeated scheduler runs must still persist exactly three delivery receipts. Hosted Laravel and React checks passed. [IANA tzdata 2026c announcement](https://lists.iana.org/hyperkitty/list/tz-announce%40iana.org/thread/NVHSX2PAQIT44U5FCCEVNJJYXQMMTJSA/)
+
+The browser stage exposed a separate server failure. Its Vite log reported a disconnected calendar request, followed by connection refusals from the PHP port. CI now runs the PHP server directly with Laravel's router and captures the raw server log. On Windows, both browser projects passed against independent disposable databases and server processes with 14 desktop passes, 15 mobile passes, and the existing mobile-only check skipped on desktop.
 
 ## Current checkpoint
 

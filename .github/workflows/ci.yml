@@ -62,10 +62,19 @@ jobs:
           LIFEOS_E2E_PWA: '1'
           DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
         run: |
-          (cd backend && php artisan serve --host=127.0.0.1 --port=8000) > /tmp/lifeos-api.log 2>&1 &
-          (cd frontend && npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
-          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/up
-          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/
+          (cd backend/public && PHP_CLI_SERVER_WORKERS=2 exec php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > /tmp/lifeos-api.log 2>&1 &
+          api_pid=$!
+          (cd frontend && exec npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
+          web_pid=$!
+          cleanup() {
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              echo '::error::PHP test server exited during the browser or API checks.'
+            fi
+            kill "$api_pid" "$web_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          curl --silent --show-error --output /dev/null --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/up
+          curl --silent --show-error --output /dev/null --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/
           cd frontend
           npm run e2e
           npm run test:api
