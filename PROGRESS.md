@@ -1,5 +1,10 @@
 # LifeOS progress
 
+## Premium redesign
+
+- The public site and authentication now share self-hosted Geist, an original SVG mark, a restrained light and dark palette, and responsive layouts. The homepage has keyboard-accessible product categories, independent preview theme controls, a mobile navigation menu, and an editorial overview. Its screenshots show the application running with synthetic PostgreSQL records.
+- The public milestone passed desktop and mobile Chromium interaction checks and a homepage overflow check at 320, 375, 390, 430, 768, 1024, and 1440 px in English light and French dark. Frontend lint, TypeScript, five component and localization tests, and the production build passed. The demo seed script created synthetic records, rejected a different disposable database, and preserved the existing demo account on rerun.
+
 ## Local daily-use pass
 
 The application is the current priority. Verify real workflows with synthetic accounts on disposable PostgreSQL, starting with search, finance, and the dashboard. The native Windows PostgreSQL service on port 5432 remains the primary setup.

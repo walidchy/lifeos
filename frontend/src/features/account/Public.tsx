@@ -1,34 +1,87 @@
-import { ArrowUpRight, CalendarDays, Check, CircleCheck, ClipboardList, Clock3, LayoutDashboard, LockKeyhole, Moon, Plus, Sun, Wallet } from 'lucide-react'
+import { CalendarDays, CircleCheck, GraduationCap, LockKeyhole, Menu, Moon, Sun, Wallet } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Brand } from '../../components/common'
 import { Button } from '../../components/ui/button'
 import { useAppearance } from '../../lib/appearance'
 
-export const features = [
-  { icon: ClipboardList, name: 'Tasks', detail: 'Plan your day' },
-  { icon: CalendarDays, name: 'Calendar', detail: 'See what’s ahead' },
-  { icon: Wallet, name: 'Finance', detail: 'Track your spending' },
-  { icon: CircleCheck, name: 'Habits', detail: 'Build a routine' },
-]
-export function Landing({ signedIn }: { signedIn: boolean }) {
+const previews = [
+  { id: 'productivity', title: 'Productivity', icon: CalendarDays, description: 'See your schedule, priorities, and projects in one place.', alt: 'LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.' },
+  { id: 'finance', title: 'Finance', icon: Wallet, description: 'Follow your spending, budgets, and savings in the same workspace.', alt: 'LifeOS finance overview showing cash flow and account totals from demo transactions.' },
+  { id: 'education', title: 'Education', icon: GraduationCap, description: 'Keep courses, grades, and upcoming deadlines together.', alt: 'LifeOS education overview showing demo courses, grades, and an upcoming exam.' },
+  { id: 'growth', title: 'Personal growth', icon: CircleCheck, description: 'Check in on your habits and make steady progress toward your goals.', alt: 'LifeOS habits page showing daily demo routines, check-ins, and streaks.' },
+] as const
+
+const sections = [['#product', 'Product'], ['#features', 'Features'], ['#workflow', 'How it works']] as const
+const steps = [
+  ['Start with a plan', 'Choose up to three priorities. See what’s already on your calendar before adding more.'],
+  ['Make time to focus', 'Work through your tasks or study sessions, and give one thing your full attention with the focus timer.'],
+  ['Check in and reflect', 'Record an expense, check off a habit, or leave yourself a note for tomorrow.'],
+] as const
+
+function ProductPreview({ dark }: { dark: boolean }) {
   const { t } = useAppearance()
+  const [category, setCategory] = useState<(typeof previews)[number]['id']>('productivity')
+  const [theme, setTheme] = useState<'light' | 'dark' | undefined>()
+  const preview = previews.find(item => item.id === category) ?? previews[0]
+  const variant = theme ?? (dark ? 'dark' : 'light')
+  return <section className="product-showcase landing-section" id="features" aria-labelledby="showcase-title">
+    <div className="section-intro"><h2 id="showcase-title">{t('Four ways to use one workspace.')}</h2><p>{t('Explore the real app with sample records.')}</p></div>
+    <div className="showcase-layout">
+      <fieldset className="showcase-categories"><legend className="sr-only">{t('Preview section')}</legend>
+        {previews.map(item => <label key={item.id}><input className="sr-only" type="radio" name="preview-section" checked={category === item.id} onChange={() => setCategory(item.id)} /><span><item.icon size={20} aria-hidden="true" /> {t(item.title)}</span></label>)}
+      </fieldset>
+      <figure className="showcase-content">
+        <div className="showcase-toolbar"><p>{t(preview.description)}</p><div className="preview-themes" role="group" aria-label={t('Preview theme')}>
+          <button type="button" aria-pressed={variant === 'light'} onClick={() => setTheme('light')}><Sun size={15} /> {t('Light')}</button>
+          <button type="button" aria-pressed={variant === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> {t('Dark')}</button>
+        </div></div>
+        <img className="showcase-image" key={preview.id + variant} src={`/showcase/${preview.id}-${variant}.jpg`} alt={t(preview.alt)} width="1280" height="860" loading="lazy" decoding="async" />
+      </figure>
+    </div>
+  </section>
+}
+
+export function Landing({ signedIn }: { signedIn: boolean }) {
+  const { dark, t } = useAppearance()
   if (signedIn) return <Navigate to="/dashboard" replace />
+  const theme = dark ? 'dark' : 'light'
   return <div className="landing">
-    <header className="landing-header"><Link to="/" aria-label="LifeOS home"><Brand /></Link><div><PublicTools /><Button className="landing-login" variant="ghost" asChild><Link to="/login">{t('Log in')}</Link></Button><Button asChild><Link to="/register">{t('Get started')} <ArrowUpRight size={16} /></Link></Button></div></header>
-    <main className="landing-main">
-      <div className="landing-hero">
-        <div className="landing-copy"><span className="landing-kicker"><span /> {t('PERSONAL WORKSPACE')}</span><h1>{t('Life, a little')} <em>{t('more organized.')}</em></h1><p>{t('Bring tasks, schedules, money, and habits together in one private workspace.')}</p><div className="landing-cta"><Button asChild><Link to="/register">{t('Create an account')} <ArrowUpRight size={17} /></Link></Button><Button variant="outline" asChild><Link to="/login">{t('Log in')}</Link></Button></div><span className="landing-private"><LockKeyhole size={15} /> {t('Your workspace is private.')}</span></div>
-        <div className="preview-frame" aria-label={t('LifeOS workspace preview')}>
-          <div className="preview-glow" aria-hidden="true" />
-          <div className="screen"><div className="screen-sidebar"><Brand compact /><span className="screen-nav active"><LayoutDashboard size={14} /> {t('Dashboard')}</span>{features.map(item => <span className="screen-nav" key={item.name}><item.icon size={14} /> {t(item.name)}</span>)}</div>
-          <div className="screen-main"><div className="screen-top"><span>{t('My workspace / Dashboard')}</span><span className="preview-tag">{t('Preview')}</span></div><div className="screen-body"><div className="preview-date"><CalendarDays size={12} /> {t('YOUR DAILY OVERVIEW')}</div><strong className="screen-title">{t('Your day, in view.')}</strong><div className="screen-banner"><div><strong>{t('Make a little time.')}</strong><span>{t('Keep your next steps close.')}</span></div><CircleCheck size={29} strokeWidth={1.3} /></div><div className="screen-panels"><div><span className="tile-icon green"><ClipboardList size={15} /></span><strong>{t('Today’s tasks')}</strong><span className="screen-line"><Check size={12} /> {t('Make a plan')}</span><span className="screen-line"><Plus size={12} /> {t('Add a task')}</span></div><div><span className="tile-icon blue"><CalendarDays size={15} /></span><strong>{t('Calendar')}</strong><span className="screen-line"><Clock3 size={12} /> {t('Next on your schedule')}</span><span className="screen-line"><Plus size={12} /> {t('Add an event')}</span></div></div></div></div></div>
+    <header className="landing-header landing-wrap">
+      <Link to="/" aria-label="LifeOS home"><Brand /></Link>
+      <nav className="landing-nav" aria-label={t('Main navigation')}>{sections.map(([href, title]) => <a key={href} href={href}>{t(title)}</a>)}</nav>
+      <div className="landing-controls"><PublicTools /><Button className="landing-login" variant="ghost" asChild><Link to="/login">{t('Log in')}</Link></Button><Button className="landing-header-cta" asChild><Link to="/register">{t('Get started')}</Link></Button></div>
+      <details className="landing-menu" onKeyDown={event => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.currentTarget.open = false
+          event.currentTarget.querySelector('summary')?.focus()
+        }
+      }}><summary aria-label={t('Open menu')}><Menu size={22} /></summary><nav aria-label={t('Mobile navigation')}>
+        {sections.map(([href, title]) => <a key={href} href={href} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{t(title)}</a>)}
+        <Link to="/login">{t('Log in')}</Link><Link to="/register">{t('Get started')}</Link>
+      </nav></details>
+    </header>
+    <main className="landing-wrap" id="product">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-copy"><h1 id="landing-title">{t('Your life,')} <em>{t('in sync.')}</em></h1><p>{t('Plan your time, manage your money, and make room for what matters in one personal workspace.')}</p>
+          <div className="landing-cta"><Button asChild><Link to="/register">{t('Create an account')}</Link></Button><Button variant="outline" asChild><a href="#features">{t('Explore LifeOS')}</a></Button></div>
         </div>
-      </div>
-      <section className="landing-features" aria-label={t('LifeOS modules')}>{features.map(item => <article key={item.name}><span className="tile-icon green"><item.icon size={18} /></span><div><h2>{t(item.name)}</h2><p>{t(item.detail)}</p></div></article>)}</section>
+        <figure className="landing-window"><div className="landing-window-title"><Brand compact /><span>{t('LifeOS workspace preview')}</span></div><picture><source media="(max-width: 540px)" srcSet={`/showcase/dashboard-mobile-${theme}.jpg`} width="390" height="524" /><img src={`/showcase/productivity-${theme}.jpg`} width="1280" height="860" alt={t(previews[0].alt)} fetchPriority="high" /></picture></figure>
+      </section>
+      <ProductPreview dark={dark} />
+      <section className="landing-workflow landing-section" id="workflow" aria-labelledby="workflow-title">
+        <div className="workflow-copy"><h2 id="workflow-title">{t('From the first plan to the last check-in.')}</h2><ol>{steps.map(([title, detail]) => <li key={title}><h3>{t(title)}</h3><p>{t(detail)}</p></li>)}</ol></div>
+        <figure className="landing-phone"><img src="/showcase/planner-mobile.jpg" width="390" height="770" alt={t('LifeOS daily planner on a phone with three sample priorities.')} loading="lazy" decoding="async" /></figure>
+      </section>
+      <section className="landing-invitation landing-section">
+        <div><span className="local-label"><LockKeyhole size={17} /> {t('Runs on your own computer')}</span><h2>{t('Make space for what matters.')}</h2><p>{t('Run LifeOS locally with PostgreSQL. Your workspace requires an account, and the core tools work without paid services.')}</p></div>
+        <Button asChild><Link to="/register">{t('Create an account')}</Link></Button>
+      </section>
     </main>
-    <footer className="landing-footer"><Brand /><span>{t('LifeOS personal workspace')}</span></footer>
+    <footer className="landing-footer landing-wrap"><Link to="/" aria-label="LifeOS home"><Brand /></Link><nav aria-label={t('Footer navigation')}><a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a><Link to="/login">{t('Log in')}</Link></nav></footer>
   </div>
 }
+
 export function PublicTools() {
   const { dark, toggleTheme, language, setLanguage, t } = useAppearance()
   return <div className="public-tools">

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redesign the bilingual public site and authentication screens with self-hosted Geist, an original LifeOS symbol and interactive light and dark previews captured from a synthetic PostgreSQL workspace. Add a password visibility control and an isolated demo seed script.
+
 - Preserve transaction and subscription drafts when creating a first account. Show a recoverable error when finance summaries are unavailable, and translate habit status and preview labels in French.
 - Add an optional Windows launcher, a module guide, and instructions for backing up and upgrading an existing local database.
 
