@@ -149,3 +149,4 @@ To use an installed Chromium browser on Windows, set `$env:LIFEOS_BROWSER_PATH =
 - [REST API reference](docs/api.md)
 - [Vercel, Laravel hosting, and managed PostgreSQL](docs/deployment.md)
 - [MVP coverage and known limitations](docs/status.md)
+- [Windows PostgreSQL backup and recovery](docs/recovery.md)
