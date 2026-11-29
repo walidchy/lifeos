@@ -11,6 +11,11 @@ if errorlevel 1 set "PATH=C:\xampp\php;%PATH%"
 where npm.cmd >nul 2>&1
 if errorlevel 1 set "PATH=%ProgramFiles%\nodejs;%PATH%"
 if not defined PHP_INI_SCAN_DIR if exist ".cache\php-timezones\timezonedb.ini" set "PHP_INI_SCAN_DIR=%CD%\.cache\php-timezones"
+set "LIFEOS_CUSTOM_PORTS="
+if defined LIFEOS_API_PORT set "LIFEOS_CUSTOM_PORTS=1"
+if defined LIFEOS_WEB_PORT set "LIFEOS_CUSTOM_PORTS=1"
+if not defined LIFEOS_API_PORT set "LIFEOS_API_PORT=8000"
+if not defined LIFEOS_WEB_PORT set "LIFEOS_WEB_PORT=5173"
 
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command ^
   "$ErrorActionPreference = 'Stop';" ^
@@ -22,18 +27,25 @@ if not defined PHP_INI_SCAN_DIR if exist ".cache\php-timezones\timezonedb.ini" s
   "Set-Location -LiteralPath 'backend'; $status = & php.exe artisan migrate:status --no-interaction --no-ansi 2>$null;" ^
   "if ($LASTEXITCODE -ne 0) { throw 'Could not check migration status. Check PostgreSQL and backend/.env.' };" ^
   "if ($status -match '\bPending\s*$') { throw 'Back up your database and run php artisan migrate from backend before starting LifeOS.' };" ^
-  "if (!$env:LIFEOS_CHECK_ONLY) { $ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port; foreach ($port in 8000, 5173) { if ($ports -contains $port) { throw ('Port ' + $port + ' is already in use. Stop the existing server before starting LifeOS.') } } };" ^
+  "$requested = @($env:LIFEOS_API_PORT, $env:LIFEOS_WEB_PORT);" ^
+  "if (($requested | Where-Object { $_ -notmatch '^[1-9][0-9]{0,4}$' -or [int]$_ -gt 65535 }) -or $requested[0] -eq $requested[1]) { throw 'Set two different valid LifeOS ports.' };" ^
+  "if (!$env:LIFEOS_CHECK_ONLY) { $ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port; foreach ($port in $requested) { if ($ports -contains [int]$port) { throw ('Port ' + $port + ' is already in use. Stop the existing server before starting LifeOS.') } } };" ^
   "Write-Host 'Preflight passed. PHP, npm, and the configured database are ready.'"
 if errorlevel 1 goto failed
 if defined LIFEOS_CHECK_ONLY goto done
 
-start "LifeOS - Laravel" /D "%CD%\backend" "%ComSpec%" /d /k php.exe artisan serve --no-reload --host=127.0.0.1 --port=8000
+if defined LIFEOS_CUSTOM_PORTS (
+  set "APP_URL=http://127.0.0.1:%LIFEOS_API_PORT%"
+  set "FRONTEND_URL=http://127.0.0.1:%LIFEOS_WEB_PORT%"
+  set "SANCTUM_STATEFUL_DOMAINS=127.0.0.1:%LIFEOS_WEB_PORT%"
+)
+start "LifeOS - Laravel" /D "%CD%\backend" "%ComSpec%" /d /k php.exe artisan serve --no-reload --host=127.0.0.1 --port=%LIFEOS_API_PORT%
 if errorlevel 1 goto failed
-start "LifeOS - Vite" /D "%CD%\frontend" "%ComSpec%" /d /k npm.cmd run dev -- --port 5173 --strictPort
+start "LifeOS - Vite" /D "%CD%\frontend" "%ComSpec%" /d /k npm.cmd run dev -- --port %LIFEOS_WEB_PORT% --strictPort
 if errorlevel 1 goto failed
 start "LifeOS - Scheduler" /D "%CD%\backend" "%ComSpec%" /d /k php.exe artisan schedule:work
 if errorlevel 1 goto failed
-echo Open http://127.0.0.1:5173/ when Vite is ready.
+echo Open http://127.0.0.1:%LIFEOS_WEB_PORT%/ when Vite is ready.
 
 :done
 popd

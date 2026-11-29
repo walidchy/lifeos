@@ -30,8 +30,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), lifeosWorker()],
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
-      '/sanctum': 'http://127.0.0.1:8000',
+      '/api': `http://127.0.0.1:${process.env.LIFEOS_API_PORT ?? '8000'}`,
+      '/sanctum': `http://127.0.0.1:${process.env.LIFEOS_API_PORT ?? '8000'}`,
     },
   },
 })
