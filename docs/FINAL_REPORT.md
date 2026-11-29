@@ -4,16 +4,16 @@ Reviewed on 29 November 2026 in Africa/Casablanca. Scope includes the original s
 
 ## A. Executive summary
 
-LifeOS is suitable for everyday personal use on a private Windows computer and for a portfolio demonstration. The main workflows run on a single Laravel API and PostgreSQL database. The redesign covers the public website, authentication, navigation, dashboard, record editors, and mobile workspace. The latest interface adds device-based theming, compact lists, a bilingual homepage footer crediting Walid Chyboub, and two locally played Lottie animations. Staging has a build and deployment notes, with a hosted rehearsal still pending. Public deployment is blocked on production security and release verification.
+LifeOS is suitable for everyday personal use on a private Windows computer and for a portfolio demonstration. Its working core covers accounts, tasks, calendar, planner, finance, habits, studies, projects, goals, journal, notes and focus with a single Laravel API and PostgreSQL database. The interface includes device-based theming, compact lists, a bilingual footer crediting Walid Chyboub, and original CSS and SVG motion. The standalone Windows batch launcher opens Laravel, Vite and the scheduler. Public deployment still needs production security and release verification.
 
 | Scope | Estimate | Calculated coverage |
 | --- | ---: | --- |
-| Overall | **72%** | 50% × 81.82% + 35% × 67.78% + 15% × 48.72% |
+| Overall | **72%** | 50% × 81.82% + 35% × 68.18% + 15% × 48.72% |
 | Original MVP | **82%** | 18 points across 22 applicable sections |
-| Redesign 1–46 | **68%** | 30.5 points across 45 applicable sections |
+| Redesign 1–46 | **68%** | 30 points across 44 applicable sections |
 | Production readiness 47–86 | **49%** | 19 points across 39 applicable sections |
 
-Each applicable numbered requirement has equal weight within its scope. The statuses below score 1 for **Completed and verified**, 0.75 for **Implemented but not fully verified**, 0.5 for **Partially implemented**, and 0 for **Not implemented** or **Deferred**. **Not applicable** is excluded. Mixed sections are scored once, with the evidence and remaining gaps listed in the requirement tables. Overall weights are 50% original MVP, 35% redesign and 15% production readiness, reflecting the priority on daily local use. Percentages are estimates of scope coverage rather than measures of defect probability.
+Each applicable numbered requirement has equal weight within its scope. The statuses below score 1 for **Completed and verified**, 0.75 for **Implemented but not fully verified**, 0.5 for **Partially implemented**, and 0 for **Not implemented** or **Deferred**. **Not applicable** is excluded. The user replaced the third-party animation requirement with original motion, now tracked under redesign item 12. Mixed sections are scored once, with evidence and outstanding scope listed in the requirement tables. Overall weights are 50% original MVP, 35% redesign and 15% production readiness, reflecting the priority on daily local use.
 
 ## B. Project overview
 
@@ -21,7 +21,7 @@ Each applicable numbered requirement has equal weight within its scope. The stat
 | --- | --- |
 | Purpose | Keep projects, tasks, money, studies, habits, goals, journal entries and notes together in a private workspace. |
 | Backend | PHP 8.2+, Laravel 12, Sanctum 4 and PostgreSQL. Controllers handle the HTTP contract, form requests reject invalid input, policies enforce ownership, and services manage recurrence, reports, finance, focus and planning. |
-| Frontend | React 19, TypeScript, Vite 6, React Router, TanStack Query, React Hook Form, Zod, Tailwind, Radix Dialog and Slot, Lucide, Recharts, Sonner, React Markdown and a lazy Lottie SVG renderer. Feature modules share a record editor, paginated picker and reusable list. |
+| Frontend | React 19, TypeScript, Vite 6, React Router, TanStack Query, React Hook Form, Zod, Tailwind, Radix Dialog and Slot, Lucide, Recharts, Sonner and React Markdown. Feature modules share a record editor, paginated picker and reusable list. |
 | Authentication | Database-backed Laravel sessions with Sanctum, CSRF for browser writes, Argon2id for new passwords and migration of eligible bcrypt hashes on login. Auth and protected API requests have their own limits. |
 | Data | PostgreSQL keeps domain data, database sessions, notifications and optional mail jobs. User-owned relationships use owner-scoped queries and database constraints. Monetary amounts are stored as integer minor units. Date boundaries use the account timezone and timestamps are stored in UTC. |
 | API | Versioned REST endpoints under `/api/v1`, accessed through a same-origin Vite proxy in local development. Generic CRUD is allowed for 25 named resource types. Reporting, authentication, search, planner and scheduler workflows have explicit entry points. |
@@ -66,26 +66,26 @@ Each applicable numbered requirement has equal weight within its scope. The stat
 | Workspace | Grouped collapsible navigation, mobile drawer, command palette, Today and activity-backed dashboard. [Before](screenshots/before-dashboard-desktop.jpg) · [After](../frontend/public/showcase/productivity-light.jpg) · [Dark](../frontend/public/showcase/productivity-dark.jpg) · [Mobile Today](screenshots/today-mobile-dark.jpg) |
 | Forms and feedback | Responsive side panels for complex edits, save actions in reach, draft-discard confirmation, useful field and server errors, loading and no-result states, and named deletion requests. [Mobile task editor](screenshots/task-editor-mobile-dark.jpg) |
 | Appearance | Explicit Light, Dark or Follow device choice, and a browser-local compact list preference. [Settings screenshot](screenshots/settings-appearance.jpg) |
-| Motion and assets | CSS transitions honor reduced motion. The product walkthrough uses actual app screens. A lazy SVG player runs Looply's checkmark and Dheerendra Chaturvedi's startup spinner from local Lottie JSON, with static fallbacks. [Asset credits](asset-credits.md) |
+| Motion and assets | Original CSS startup dots and an original SVG checkmark replace the third-party player and files. Reduced motion keeps both indicators static. The product walkthrough uses actual app screens. [Asset credits](asset-credits.md) |
 | System states | Branded startup, network/timeout and session error feedback, separate error pages, maintenance retry, and an offline route. |
 | Accessibility | Native inputs and landmarks, visible focus, drawer/menu focus restoration, keyboard shortcuts, labeled controls, chart-data alternative and reduced motion. Browser verification is described in H. Screen-reader, contrast and high-zoom coverage across every state remain open. |
 
 [Portfolio screenshot gallery](screenshots/index.md)
 
-The public footer and walkthrough selection changed in the homepage component and its styles. Settings, the shared appearance provider, the pre-render initialization script and shared layout rules implement device themes and compact lists. The local animation component is used by the startup screen and three completion surfaces. The two Playwright specs cover these changes and the linked-record retry. [Homepage](../frontend/src/features/account/Public.tsx) · [Settings](../frontend/src/features/account/Preferences.tsx) · [Appearance provider](../frontend/src/lib/appearance.tsx) · [Lottie component](../frontend/src/components/LottieMotion.tsx) · [Public regressions](../frontend/e2e/public.spec.ts) · [Workspace regressions](../frontend/e2e/workspace.spec.ts)
+The homepage handles walkthrough selection and the author credit. Settings, the shared appearance provider and initialization script handle device theme and compact lists. The startup indicator uses CSS, and the completion mark appears in the walkthrough, tasks and goals. [Homepage](../frontend/src/features/account/Public.tsx) · [Settings](../frontend/src/features/account/Preferences.tsx) · [Completion mark](../frontend/src/components/SuccessMark.tsx) · [Public regressions](../frontend/e2e/public.spec.ts) · [Workspace regressions](../frontend/e2e/workspace.spec.ts)
 
 ## E. Technical project inventory
 
 | Item | Measured count and method |
 | --- | --- |
-| Application source | 87 files and 7,415 physical lines, including comments and internal blank lines. Frontend is 53 files / 4,359 lines, and Laravel is 34 files / 3,056 lines. Counts include React/TypeScript/CSS source, app HTML, PWA scripts, Laravel app/routes/views and `bootstrap/app.php`. Tests, migrations, docs, binaries, configuration, dependencies, and generated files are excluded. |
+| Application source | 86 files and 7,359 physical lines, including comments and internal blank lines. Frontend is 52 files / 4,303 lines, and Laravel is 34 files / 3,056 lines. Counts include React/TypeScript/CSS source, app HTML, PWA scripts, Laravel app/routes/views and `bootstrap/app.php`. Tests, migrations, docs, binaries, configuration, dependencies, and generated files are excluded. |
 | React screens | 39 functional route patterns, including the project detail pattern and the generated finance, education and auth routes. There are also 12 named status URLs, two error aliases and a fallback, all using a shared error screen. Tabs do not count as routes. |
-| React components | 65 named, top-level JSX-rendering definitions in production TSX, including route components. Counted with the TypeScript parser. |
+| React components | 64 named, top-level JSX-rendering definitions in production TSX, including route components. Counted with the TypeScript parser. |
 | Laravel structure | Five concrete controllers and one abstract base, three models, 11 service classes, one application policy, one application middleware, one API resource and one form request. Framework middleware is excluded. |
 | API routes | 42 method/path definitions reported by Artisan under `api/v1`. Five parameterized CRUD definitions cover 25 resource types, for 162 method/path patterns when expanded. |
 | Database | 50 public tables in the fully migrated demo database, including Laravel infrastructure and the migrations ledger. There are 15 migrations, one Laravel seeder class, and one separately guarded demo seed script. |
 | Automated tests | 59 PHPUnit cases in 17 test classes, five Vitest cases in two files, 23 Playwright scenarios across two browser projects, and 62 explicit HTTP integration checks. Provider cases are counted as PHPUnit reports them. |
-| Dependencies | npm declares 16 runtime and 14 development packages with 498 package entries in its lock excluding the root, including optional platforms. Composer declares two runtime packages plus PHP and PDO, and three dev packages. Its lock has 75 runtime and 30 development package entries. |
+| Dependencies | npm declares 15 runtime and 14 development packages with 497 package entries in its lock excluding the root, including optional platforms. Composer declares two runtime packages plus PHP and PDO, and three dev packages. Its lock has 75 runtime and 30 development package entries. |
 
 Application tables cover users and preferences, classification and tags, tasks and projects, calendar events, finance, habits and versioned schedules, the academic hierarchy, goals and progress, journal and notes, focus/planner entries, notifications and reminder receipts. Laravel’s infrastructure tables hold sessions, password resets, jobs, cache, tokens and migration records. See the schema relationship diagram and migrations for keys and optional links. [Architecture](architecture.md)
 
@@ -99,11 +99,11 @@ Application tables cover users and preferences, classification and tags, tasks a
 These are `git ls-tree -r -l` sums at `54c43b0` and `92db769`. Cleanup removed three tracked paths and 3,251 bytes before adding this report and the final screenshots. Git history, dependencies and ignored files are excluded.
 
 - Removed unused shadcn scaffold metadata, the class-name helper, a stale CSS selector and a backend README that duplicated the root link. The Button keeps its supported variants and Radix Slot behavior. Removed three direct package declarations, `class-variance-authority`, `clsx` and `tailwind-merge`. Two packages left the resolved lock, with `clsx` remaining as a transitive dependency.
-- The later request for in-app Lottie playback added one pinned runtime, with the SVG-only build loaded on demand. Current totals in E include it.
+- Removed the Lottie runtime, renderer component, downloaded JSON, related license files and footer credit link. Original motion uses CSS and SVG.
 - Consolidated the previous status and design documents into the final report and architecture guide. Moved the security policy to the repository root and brought the gallery links up to date. PROGRESS is the short work checkpoint.
 - Preserved source, tests, migrations, lockfiles, the CI workflow, the font and animation licenses, and the before/after gallery. The ignore rules cover credentials, dependencies, private exports and archives, local caches, temporary files and browser artifacts. Staged and historical blobs were scanned for configured local secrets, common credential signatures and denied paths.
 - Removed an empty local placeholder and 12 explicitly identified one-time capture, seed-adjustment and inspection files. Kept database directories, backups and the deferred CI work.
-- Kept `Start-LifeOS.ps1` for the three local processes, `backend/scripts/database.php` for backup and recovery, `seed-demo.php` for isolated portfolio data, the PHP lint utility and the documented frontend checks. No permanent diagnostic or capture script was added.
+- Consolidated Windows startup into `Start-LifeOS.bat` and removed the old PowerShell script. The batch file runs the read-only checks using Windows PowerShell and opens the three services in Command Prompt. The database, demo seed and PHP lint utilities remain.
 
 ## G. Security report
 
@@ -116,43 +116,44 @@ These are `git ls-tree -r -l` sums at `54c43b0` and `92db769`. Cleanup removed t
 | Login and resource abuse | Argon2id, compatible bcrypt upgrade, login/IP throttles and per-user private throttling. Import sizes and page sizes are bounded. | No network-level DDoS defense, external rate-limit validation, MFA or whole-application load test. |
 | Data changes and credentials | Validation, integer money, constraints, unique idempotency keys, existing key preservation, example-only configuration and scanned version control. The migration and recovery work below used an isolated service. | Local credentials and backups still need private storage. Fetching `GET /focus` can persist an elapsed timer, an HTTP safe-method design issue for production. |
 
-The npm advisory audit and Composer locked audit both returned zero advisories for the current locks. An independent OWASP assessment and a production threat exercise remain open. [Security policy](../SECURITY.md)
+The earlier npm and Composer locked advisory audits both returned zero advisories. The current frontend change removes one dependency. An independent OWASP assessment and a production threat exercise remain open. [Security policy](../SECURITY.md)
 
 ## H. Functional testing report
 
 | Check | Actual outcome |
 | --- | --- |
-| Laravel lint and tests | 86 PHP files checked. 59 PHPUnit cases and 1,147 assertions passed in 40.2 seconds against disposable PostgreSQL. Covers ownership/authorization for all generic records, passwords/sessions and isolated deletions, financial calculation/CSV, calendar boundaries/ICS, grades, goals, habit history, recurrence and quiet hours. |
-| HTTP integration | 62 passed, zero failed, across 25 generic resources and specialized endpoints. Includes full CRUD, invalid fields, blocked cross-owner operations, import/export, search and summaries. |
-| Frontend build and checks | ESLint, `tsc -b`, five Vitest cases and production build passed. Final Vite bundling took 25.6 seconds, with two non-blocking Zod annotation warnings. The final bundle matches the assets used for browser verification and includes the packaged Lottie player license. |
-| Production Chromium | Desktop had 22 passes in 7m 49s. Mobile had 23 passes in 8m 32s. Zero failures or flaky outcomes. The desktop copy of the narrow-screen goal-history test was skipped by its existing device condition and passed in the mobile project. |
-| Separate populated browser walkthrough | Opened all 33 protected route patterns as Walid on desktop and mobile Chromium. Each destination displayed a heading and stayed within its viewport, without unexpected observed API errors or unhandled page exceptions. |
+| Laravel lint and tests | 86 PHP files checked. 59 PHPUnit cases and 1,147 assertions passed in 24.2 seconds against disposable PostgreSQL. Covers ownership/authorization for all generic records, passwords/sessions and isolated deletions, financial calculation/CSV, calendar boundaries/ICS, grades, goals, habit history, recurrence and quiet hours. |
+| HTTP integration | All 62 checks passed in the current run against isolated PostgreSQL, covering 25 generic resources and specialized endpoints. Includes CRUD, validation, owner isolation, import/export, search and summaries. |
+| Frontend build and checks | ESLint, `tsc -b`, five Vitest cases and production build passed after the motion change. Vite bundled in 13.27 seconds and reported two non-blocking Zod annotation warnings. The archived animation assets and renderer are absent from the current build. |
+| Current focused Chromium run | Four desktop checks passed in 55.0 seconds and four mobile checks passed in 42.7 seconds, with zero failures or skips. Covers public previews, language and theme, both original animations, reduced motion, registration, tasks, calendar, finance, habits and the PWA offline fallback. Browser databases were migrated from scratch on a separate PostgreSQL instance. |
+| Previous full Chromium run | On the previous interface revision, desktop had 22 passes in 7m 49s and mobile had 23 passes in 8m 32s, with zero failures. The desktop copy of the narrow-screen goal-history test was skipped by its existing device condition and passed in the mobile project. |
+| Earlier populated browser walkthrough | Opened all 33 protected route patterns as Walid on desktop and mobile Chromium. Each destination displayed a heading and stayed within its viewport, with zero unexpected observed API errors or unhandled page exceptions. |
 | Responsive coverage | Populated route checks at 320, 375, 390, 430, 768, 1024 and 1440 pixels. Goal-history pagination has a dedicated narrow-screen test. Theme, translation, dialogs and focus retention have behavioral assertions. Physical devices, Firefox, WebKit and assistive-technology screen readers were outside the run. |
 | Data upgrade and recovery | 15 migrations applied, rolled back to zero and reapplied on an isolated PostgreSQL instance. A 10-migration synthetic backup restored successfully into a new database and upgraded to 15. Restore, upgrade and rerun preserved fingerprints for 45 existing tables, including 14 populated tables with 14 fixture rows. |
-| Windows startup | The launcher preflight passed with the native configuration. Prior verification launched all three processes in a separate demo setup. The native `.env` digest remains unchanged, and verification made no writes to the personal database. |
+| Windows startup | The new batch file passed native read-only preflight, returned a useful error for invalid arguments, and correctly detected an occupied LifeOS port. The existing instance already occupied the normal ports during verification, so this check left it running. The older launcher had previously started all three processes with a separate demo configuration. The personal database was left untouched, and the native configuration hash matched the earlier baseline. |
 
 **Browser coverage.** The production suite creates synthetic accounts and interacts with the public previews and registration flow, preferences and theme, keyboard commands, task ordering and tagged edits, filtered/paginated records, real dashboard calculations and habit check-ins. It also drives expense entry and reports, plan/reflection save and reload, timer control, knowledge-note course links, ICS import and deduplication, grade workflows, French navigation and RTL layout, and the private offline fallback.
 
-**Hands-on verification.** Desktop and mobile walkthroughs in earlier readiness work verified the scheduler-to-inbox flow, profile editing, project milestones, journal/analytics exports, password reset via the local log transport, and current screens populated with demo data. This pass opened the running demo as Walid, checked the appearance controls and public footer, captured screenshots and made live dashboard requests. A separate Chromium check observed changing checkmark frames, a static fallback after an injected asset error, zero external requests and zero uncaught page errors. Full CRUD coverage across every entity comes from the HTTP checks. The browser suites sample daily workflows, layouts and important errors. The full cross-product of every button, record type, language, theme, viewport and failure state remains untested.
+**Hands-on verification.** Earlier desktop and mobile walkthroughs verified the scheduler-to-inbox flow, profile editing, project milestones, journal and analytics exports, password reset via the local log transport, and screens populated with demo data. The current revision refreshed the French mobile footer capture. The focused browser motion test verifies the startup dots and completion mark in both normal and reduced-motion mode. Full CRUD coverage across every generic entity comes from the HTTP checks. The browser suites sample daily workflows, layouts and important errors. Exhaustive combinations of controls, data, languages, themes, viewports and failure states remain untested.
 
-**Failures encountered.** The first browser rerun found a fixture that injected two HTTP 500 responses. Production retries selected transport statuses automatically, and surfaces a 500 for the user to retry. The old fixture consumed the second 500 on the user’s retry. The corrected fixture injects one 500 and asserts the explicit retry returns 200 and opens the intended record. The Lottie browser check exposed a desktop walkthrough issue where the scroll observer could override a clicked step. Explicit clicks now take precedence for the current visit. One subsequent rerun used a disposable database with an older schema and returned 500 for missing planner and notes tables. The replacement runs used freshly migrated, separate browser databases. Earlier Linux failures for goal-history totals and scheduler notifications came from fixed UTC+1 fixtures after Casablanca timezone data changed. Their regression cases derive instants from explicit wall times and verify the boundaries in multiple timezones.
+**Historical failures.** An old retry fixture injected two HTTP 500 responses, including one on the user’s retry. The corrected fixture injects one 500 and verifies that retrying returns 200 and opens the record. Desktop walkthrough clicks now take precedence over scroll-driven selection. A prior browser run accidentally used a disposable schema without planner and notes tables. Corrected runs use migrated browser databases. Earlier Linux goal-history and scheduler failures used fixed UTC+1 fixtures after Casablanca timezone data changed. The regressions now derive instants from local wall times and cover multiple timezones.
 
 ## I. Performance report
 
 | Measurement | Result |
 | --- | --- |
-| Bundle | Production emits a 470.30 kB largest entry JavaScript chunk (148.64 kB gzipped), a separate 120.35 kB chunk, a 432.94 kB lazy chart chunk and a 170.05 kB lazy Lottie player (48.60 kB gzipped). The main stylesheet is 55.80 kB before compression. Sizes are emitted decimal kB. |
+| Bundle | Production emits a 468.91 kB largest entry JavaScript chunk (148.07 kB gzipped), a separate 120.35 kB chunk and a 432.94 kB lazy chart chunk. The main stylesheet is 55.79 kB before compression. Removing the old player eliminated its 170.05 kB lazy chunk (48.60 kB gzipped). |
 | Public loading | Local Chromium, unthrottled, three fresh contexts at each width. Median navigation-start to DOMContentLoaded was 158 ms at 1440 px and 198 ms at 390 px. |
 | API timing | Five authenticated demo dashboard requests through Vite, Laravel and local PostgreSQL returned 1,310–2,997 ms, median 1,507 ms. The timing ran alongside local verification and includes client read and JSON parsing. |
 | Database queries | In three read-only demo calls, the dashboard service issued 27 queries. Laravel recorded a median 62.2 ms summed SQL time and 114.0 ms service wall time, excluding owner lookup and HTTP. Tests also check bounded query growth for dashboard and recurrence. SQL plans and large-data throughput were outside this measurement. |
 | Animation and mobile | Reduced-motion behavior and narrow layout were exercised in Chromium. Frame rate, battery use, physical-device results, LCP, INP, field Core Web Vitals, Lighthouse and concurrency limits remain unmeasured. |
 
-The timings above characterize the isolated localhost fixture, with no inference about public traffic. Signed-in routes, charts and the SVG animation player load on demand. Fonts are self-hosted.
+The page and API timings characterize the earlier isolated localhost fixture. The bundle size is from the current build. Signed-in routes and charts load on demand. Fonts are self-hosted.
 
 ## J. GitHub and repository status
 
 - [walidchy/lifeos](https://github.com/walidchy/lifeos.git) · primary branch `main`.
-- `54c43b0` renamed the sample workspace to Walid. `92db769` is the cleanup milestone. `fe5e77a` is the latest application commit at report preparation, covering appearance, the footer, local animations and test fixes. The report follows in a documentation commit. The final delivery records the exact pushed tip and clean-tree check.
+- Milestones include `54c43b0` for the demo name, `92db769` for repository cleanup, `c6f8894` for the standalone batch launcher and `3f3de6d` for original motion. Use the Git commands below to identify the current tip.
 - The checked-in GitHub Actions workflow remains available. Earlier hosted PostgreSQL, Laravel and React steps passed. The last investigated hosted browser job encountered a PHP test server crash with downstream connection failures. No hosted CI repair or current-run certification is part of this pass.
 - Obtain the current local/pushed hashes with `git rev-parse HEAD origin/main` and branch status with `git status --short --branch`. Production hosting, monitoring, TLS and mail provider work remain deferred. The local setup needs no service subscriptions. Hosting costs require a provider, region and traffic estimate.
 
@@ -207,7 +208,7 @@ Set-Location 'C:\Users\HP\Desktop\LifeOS'
 .\Start-LifeOS.bat
 ```
 
-The launcher opens Laravel, Vite and the scheduler in separate windows. Wait for Vite to print its URL, then open the app.
+The launcher checks the setup and opens Laravel, Vite and the scheduler in separate Command Prompt windows. Wait for Vite to print its URL, then open the app.
 
 ```powershell
 Start-Process 'http://127.0.0.1:5173/'
@@ -352,8 +353,8 @@ Back up content before upgrading and keep the scheduler running for recurring re
 | 8 | CRUD redesign | Implemented but not fully verified | Named confirmations, validators, paged selectors, draft protection and responsive forms. Visual state coverage varies by resource. |
 | 9 | Individual modules | Partially implemented | Dedicated layout work across every listed module. Advanced features remain uneven, as described in rows 26–36. |
 | 10 | Icons and assets | Completed and verified | Original LifeOS mark, Lucide icons, Geist font, seasonal-independent demo screens and asset notices. |
-| 11 | LottieFiles integration | Partially implemented | Two licensed, locally played assets, reusable SVG playback and reduced-motion fallbacks. Additional onboarding, empty, error and habit/focus motion scenes remain open. |
-| 12 | Motion and microinteractions | Completed and verified | Short motion, discrete completion/status feedback and reduced-motion handling. |
+| 11 | LottieFiles integration | Not applicable | The user superseded this requirement in favor of original CSS and SVG motion. |
+| 12 | Motion and microinteractions | Completed and verified | Original startup dots and animated checkmark with static reduced-motion states. |
 | 13 | Mobile experience | Implemented but not fully verified | Seven-width Chromium run checks populated routes, dialog behavior and narrow navigation. Physical device coverage remains open. |
 | 14 | Dark mode | Completed and verified | Shared tokens for public, auth and workspace surfaces, explicit dark and follow-system controls. |
 | 15 | Performance and architecture | Implemented but not fully verified | On-demand routes/animation and bounded query growth. Wider performance coverage is pending. |
@@ -393,7 +394,7 @@ Back up content before upgrading and keep the scheduler running for recurring re
 
 | # | Requirement | Status | Evidence and outstanding scope |
 | ---: | --- | --- | --- |
-| 47 | Loading experience | Completed and verified | Branded shell, local startup spinner and skeletons. Startup with reduced motion keeps the status text and fallback. |
+| 47 | Loading experience | Completed and verified | Branded shell, original startup dots and skeletons. Reduced motion keeps the status text and static dots. |
 | 48 | Custom errors | Implemented but not fully verified | Twelve named error screens, access/fallback routes and contextual recovery. Every status and theme pairing was outside exercise. |
 | 49 | Frontend exceptions | Implemented but not fully verified | Route-boundary recovery, API error parsing, deadlines and offline/session handling. Unhandled browser and telemetry coverage is open. |
 | 50 | Backend exceptions | Partially implemented | Laravel validation and HTTP statuses, front-end handling for transient failures. Consistent production JSON envelope and request-ID instrumentation remain. |
@@ -406,7 +407,7 @@ Back up content before upgrading and keep the scheduler running for recurring re
 | 57 | Security headers and HTTPS | Deferred | Localhost workflow and production notes exist. TLS, hardened headers and host trust policy need hosted verification. |
 | 58 | CORS and API | Implemented but not fully verified | Controlled app origin, stateful domains and private routes. Sibling-domain behavior awaits hosting tests. |
 | 59 | File and import security | Implemented but not fully verified | Bounded and validated CSV/ICS, duplicate checks, formula protection and transaction atomicity. Wide adversarial corpus untested. |
-| 60 | SSRF and external fetch | Implemented but not fully verified | User URLs are displayed as links. Current imports parse local files and Lottie loads fixed local paths. Hosted egress controls remain. |
+| 60 | SSRF and external fetch | Implemented but not fully verified | User URLs are displayed as links, and imports parse local files. Hosted egress controls remain. |
 | 61 | Data integrity and concurrency | Implemented but not fully verified | Owner constraints, transactional imports, idempotency, foreign keys and timer uniqueness verified. Load-induced contention unmeasured. |
 | 62 | Secret management | Implemented but not fully verified | Examples, ignore rules and scanned Git history. Preserve personal keys. Hosted secret storage and rotation process remain. |
 | 63 | Supply chain security | Partially implemented | Locked dependencies, public advisory checks, narrow runtime additions. No hosted SBOM or release policy verification. |
