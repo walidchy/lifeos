@@ -2,6 +2,7 @@
 
 ## 29 November 2026
 
+- Consolidated the nested backend ignore files and removed leftover local animation downloads and verification logs.
 - Revised the GitHub README for new visitors and consolidated Windows operations, tests, and demo setup in the local development guide.
 - Made `Start-LifeOS.bat` the sole Windows launcher. Verified read-only preflight, invalid arguments and the already-in-use port check.
 - Pushed the cleanup milestone at `92db769`. It removed unused styling packages and scaffolding and consolidated security and gallery entry points.

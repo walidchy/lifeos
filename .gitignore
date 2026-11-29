@@ -26,16 +26,29 @@ dist/
 coverage/
 .nyc_output/
 .eslintcache
-/backend/public/build/
+/backend/public/build
+/backend/public/hot
 /backend/public/storage
-/backend/.phpunit.cache/
+/backend/.phpunit.cache
+/backend/storage/pail
 *.tsbuildinfo
 .phpunit.result.cache
 .vite/
 
+# Backend editor and local VM configuration
+/backend/.fleet
+/backend/.idea
+/backend/.nova
+/backend/.vscode
+/backend/.zed
+/backend/**/.phpactor.json
+/backend/**/Homestead.json
+/backend/**/Homestead.yaml
+
 # Database files, backups and application exports
 *.sqlite
 *.sqlite3
+/backend/database/**/*.sqlite*
 *.sql
 *.sql.gz
 *.dump
