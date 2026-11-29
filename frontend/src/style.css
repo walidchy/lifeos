@@ -281,7 +281,7 @@ button.item-title:hover, a.item-title:hover, a.record-title:hover { color: var(-
   .collapsed .nav-group + .nav-group { border: 0; margin-top: 12px; padding: 0; }
   .collapsed .user-menu { justify-content: flex-start; padding-inline: 5px; }
   .collapsed .user-dropdown { inset-inline: 0; }
-  .collapsed .nav-link, .collapsed .workspace-id, .collapsed .user-menu { justify-content: flex-start; padding-inline: 8px; }
+  .collapsed .nav-link, .collapsed .user-menu { justify-content: flex-start; padding-inline: 8px; }
   .collapsed .user-dropdown { inset-inline: 0; }
   .collapse-trigger { display: none; }
   .mobile-trigger, .mobile-close { display: inline-grid; }

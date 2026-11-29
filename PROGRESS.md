@@ -1,5 +1,9 @@
 # LifeOS progress
 
+## Repository cleanup
+
+- Simplified the shared button and removed three direct npm dependencies used only for its classes. Removed a scaffolding configuration, a duplicate backend README, and a stale CSS selector. Moved the security policy to `SECURITY.md` and kept the gallery in its own index.
+
 ## Premium redesign
 
 - Renamed the isolated demo profile to Walid and recaptured the dashboard, homepage, and portfolio screens that show the demo name.
