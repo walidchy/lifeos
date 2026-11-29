@@ -159,131 +159,21 @@ The page and API timings characterize the earlier isolated localhost fixture. Th
 
 ## K. Installation and usage on Windows
 
-### First installation or upgrade
+Follow the [Windows setup in the README](../README.md#windows-setup) for cloning, provisioning PostgreSQL, configuring Laravel and installing dependencies. Local verification used PHP 8.2.12, Composer 2.8.4, Node.js 26.13.1, npm 11.20.0 and PostgreSQL 18.3.
 
-These commands assume XAMPP PHP CLI 8.2 or newer, PDO PostgreSQL, ZIP, Argon2id, Composer 2 and Node.js meeting the project's `^20.19.0 || ^22.13.0 || >=24.0.0` engine range. The installed Node 26.13.1 reports the Lithium LTS line and meets the range. Local verification also used PHP 8.2.12, Composer 2.8.4, npm 11.20.0 and PostgreSQL 18.3. See the timezone setup if XAMPP reports obsolete rules for Africa/Casablanca. [Windows prerequisites and PHP configuration](../README.md#windows-setup)
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS'
-$pg = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
-Get-Service -Name 'postgresql*'
-# Run Start-Service from an elevated window only if the service is stopped.
-Start-Service -Name 'postgresql-x64-18'
-# First install only. Run each CREATE only if the role or database is missing.
-& $pg -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c 'CREATE ROLE lifeos LOGIN;'
-& $pg -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c '\password lifeos'
-& $pg -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c "CREATE DATABASE lifeos OWNER lifeos TEMPLATE template0 ENCODING 'UTF8';"
-
-Set-Location backend
-composer install --no-interaction
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad.exe .env
-```
-
-Use the existing `APP_KEY` and PostgreSQL credentials on an upgrade. Confirm `DB_HOST=127.0.0.1`, `DB_PORT=5432` and the database name, username and password in the local `.env`. Run the following in `backend`. For an upgrade, stop LifeOS before backing up and apply only forward migrations to your personal database.
+For daily use, run from the repository root:
 
 ```powershell
-# Upgrade only. Change database and role to match backend/.env if different.
-php scripts/database.php backup --database=lifeos --user=lifeos
-# Fresh install only, when the key is empty.
-if (!(Select-String -Path .env -Pattern '^\s*APP_KEY\s*=\s*[^\s#]+' -Quiet)) { php artisan key:generate }
-php artisan config:clear
-php artisan migrate:status
-php artisan migrate
-php artisan migrate:status
-
-Set-Location ..\frontend
-$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
-npm.cmd ci
-```
-
-Keep the dump and SHA-256 sidecar private and together, and store the application key separately. Use a fresh recovery database for a restore rehearsal. [Backup and restore commands](recovery.md)
-
-### Daily use
-
-Double-click `Start-LifeOS.bat` in File Explorer or run it from PowerShell.
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS'
 .\Start-LifeOS.bat
 ```
 
-The launcher checks the setup and opens Laravel, Vite and the scheduler in separate Command Prompt windows. Wait for Vite to print its URL, then open the app.
+Wait for Vite to print its URL, then open [LifeOS](http://127.0.0.1:5173/). Press Ctrl+C in the launcher windows to stop the services. The local development guide covers manual startup, the optional email worker and test databases. [Local development](local-development.md)
 
-```powershell
-Start-Process 'http://127.0.0.1:5173/'
-```
-
-For manual startup, run each block in a separate window.
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-php artisan serve --no-reload --host=127.0.0.1 --port=8000
-```
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\frontend'
-$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
-npm.cmd run dev -- --port 5173 --strictPort
-```
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-php artisan schedule:work
-```
-
-Optional SMTP delivery needs its own worker. Set `LIFEOS_MAIL_ENABLED=true` only after configuring mail. For local reminder delivery use the scheduler by itself.
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-php artisan queue:work database --tries=1
-```
-
-To stop, press Ctrl+C in the scheduler, optional worker, Vite and Laravel windows. PostgreSQL can stay running. [Module-by-module user guide](user-guide.md)
+Before upgrading, preserve the existing application key and back up the current database. The upgrade guide gives the dependency and migration commands. [Upgrade instructions](local-development.md#upgrade-an-existing-workspace) · [Backup and recovery](recovery.md)
 
 ### Separate demo
 
-Use a separate browser profile so its localhost CSRF cookie remains separate. Create `lifeos_demo` once, using a PostgreSQL administrator. Run this from a new PowerShell session and use the current password for the demo database owner. The commands generate a demonstration-only in-memory key and set a session-only database URL.
-
-```powershell
-$pg = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'
-# Only when the demo database is missing.
-& $pg -h 127.0.0.1 -p 5432 -U postgres -d postgres -W -v ON_ERROR_STOP=1 -c "CREATE DATABASE lifeos_demo OWNER lifeos TEMPLATE template0 ENCODING 'UTF8';"
-
-Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
-$demoLogin = [pscredential]::new('lifeos', (Read-Host 'Demo database role password' -AsSecureString))
-$demoDbPassword = [Uri]::EscapeDataString($demoLogin.GetNetworkCredential().Password)
-$env:DB_URL = 'pgsql://lifeos:' + $demoDbPassword + '@127.0.0.1:5432/lifeos_demo'
-Remove-Variable demoLogin, demoDbPassword
-$env:APP_CONFIG_CACHE = Join-Path $env:TEMP ('lifeos-demo-config-' + [guid]::NewGuid() + '.php')
-$env:APP_ENV = 'local'
-$env:APP_DEBUG = 'false'
-$env:APP_KEY = 'base64:' + (php -r 'echo base64_encode(random_bytes(32));')
-$env:APP_URL = 'http://127.0.0.1:8021'
-$env:FRONTEND_URL = 'http://127.0.0.1:5181'
-$env:SANCTUM_STATEFUL_DOMAINS = '127.0.0.1:5181'
-$env:SESSION_COOKIE = 'lifeos_demo_session'
-$env:SESSION_SECURE_COOKIE = 'false'
-$env:LIFEOS_MAIL_ENABLED = 'false'
-php artisan migrate
-# Seed only once. Use a temporary password of at least 12 characters.
-$demoUser = [pscredential]::new('demo@lifeos.example', (Read-Host 'Temporary Walid demo password' -AsSecureString))
-$env:LIFEOS_DEMO_PASSWORD = $demoUser.GetNetworkCredential().Password
-php scripts/seed-demo.php
-Remove-Variable demoUser
-Remove-Item Env:LIFEOS_DEMO_PASSWORD
-php artisan serve --no-reload --host=127.0.0.1 --port=8021
-```
-
-Start Vite in a second window and sign in as `demo@lifeos.example` with the initial temporary demo password. Stop and close both demo windows to clear their environment overrides. The application and authentication logic are the same as for the main workspace.
-
-```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\frontend'
-$env:Path = "$env:ProgramFiles\nodejs;$env:Path"
-$env:VITE_API_ORIGIN = 'http://127.0.0.1:8021'
-npm.cmd run dev -- --port 5181 --strictPort
-# Open http://127.0.0.1:5181/ in the separate browser profile.
-```
+The synthetic workspace uses a separate PostgreSQL database, web ports and browser profile. Follow the local development guide to seed and open the demo. [Separate demo setup](local-development.md#run-a-separate-demo-workspace)
 
 ## L. Remaining work and limitations
 

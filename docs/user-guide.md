@@ -1,6 +1,6 @@
 # LifeOS user guide
 
-Open [LifeOS](http://127.0.0.1:5173/) after starting the local services. The [Windows setup instructions](../README.md#windows-setup) cover installation, upgrading, and shutting down. The examples below use the English interface.
+Open LifeOS at `http://127.0.0.1:5173/` after starting the local services. These examples use the English interface. [First installation](../README.md#windows-setup) · [Local development and upgrades](local-development.md)
 
 ## Set up your workspace
 
