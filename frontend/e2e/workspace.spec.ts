@@ -149,6 +149,24 @@ test('calendar keeps the chosen view and excludes an event that ended at midnigh
   await expectPageFits(page)
 })
 
+test('appearance follows the device and persists the chosen list density', async ({ page }) => {
+  await register(page)
+  await page.goto('/settings?tab=appearance')
+  const root = page.locator('html')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.getByRole('radio', { name: 'Follow device' }).check()
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('radio', { name: 'Compact' }).check()
+  await expect(root).toHaveAttribute('data-density', 'compact')
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Follow device' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Compact' })).toBeChecked()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await expect(root).toHaveAttribute('data-density', 'compact')
+  await expectPageFits(page)
+})
+
 test('registration, tasks, events, finance and habits update the real dashboard', async ({ page }, info) => {
   test.setTimeout(180_000)
   await page.goto('/tasks')
@@ -427,10 +445,12 @@ test('dashboard edits preserve tags and partial numeric check-ins', async ({ pag
   await expectPageFits(page)
 
   const detailUrl = `/api/v1/tasks/${task}`
-  await page.route('**' + detailUrl, route => route.fulfill({ status: 500, json: { message: 'Temporary test error' } }), { times: 2 })
+  await page.route('**' + detailUrl, route => route.fulfill({ status: 500, json: { message: 'Temporary test error' } }), { times: 1 })
   await page.goto(`/tasks?resource=tasks&record=${task}`)
   await expect(dialog.getByText('Could not load this page')).toBeVisible()
+  const recovered = page.waitForResponse(response => new URL(response.url()).pathname === detailUrl && response.request().method() === 'GET')
   await dialog.getByRole('button', { name: 'Try again' }).click()
+  expect((await recovered).status()).toBe(200)
   await expect(dialog.getByRole('heading', { name: 'Study today and review notes' })).toBeVisible()
 })
 

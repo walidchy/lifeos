@@ -1,4 +1,4 @@
-import { Download, Grip, ShieldCheck, UserRound } from 'lucide-react'
+import { Download, Grip, Monitor, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import { useAppearance } from '../../lib/appearance'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -32,12 +32,30 @@ export function Onboarding({ user }: { user: User }) {
 export function Settings() {
   const { user, t } = useWorkspace()
   const [params, setParams] = useSearchParams()
-  const tab = ['categories', 'tags'].find(option => option === params.get('tab')) ?? 'preferences'
+  const tab = ['appearance', 'categories', 'tags'].find(option => option === params.get('tab')) ?? 'preferences'
   return <>
     <PageHeading title={t('Settings')} description={t('Manage your preferences, workspace modules, and reminders.')} actions={<Button asChild variant="outline"><Link to="/profile"><UserRound size={17} /> {t('Profile')}</Link></Button>} />
-    <div className="tabs">{['Preferences', 'Categories', 'Tags'].map(option => <button type="button" className={tab === option.toLowerCase() ? 'active' : ''} aria-pressed={tab === option.toLowerCase()} key={option} onClick={() => setParams(option === 'Preferences' ? {} : { tab: option.toLowerCase() }, { replace: true })}>{t(option)}</button>)}</div>
-    {tab === 'preferences' ? <section className="panel padded"><PreferencesForm user={user} /></section> : <RecordList key={tab} resource={tab} />}
+    <div className="tabs">{['Preferences', 'Appearance', 'Categories', 'Tags'].map(option => <button type="button" className={tab === option.toLowerCase() ? 'active' : ''} aria-pressed={tab === option.toLowerCase()} key={option} onClick={() => setParams(option === 'Preferences' ? {} : { tab: option.toLowerCase() }, { replace: true })}>{t(option)}</button>)}</div>
+    {tab === 'preferences' ? <section className="panel padded"><PreferencesForm user={user} /></section> : tab === 'appearance' ? <AppearanceSettings /> : <RecordList key={tab} resource={tab} />}
   </>
+}
+
+function AppearanceSettings() {
+  const { t, theme, setTheme, density, setDensity } = useAppearance()
+  const choices = [{ key: 'light', label: 'Light', icon: Sun }, { key: 'dark', label: 'Dark', icon: Moon }, { key: 'system', label: 'Follow device', icon: Monitor }] as const
+  return <section className="panel padded appearance-settings">
+    <fieldset><legend>{t('Theme')}</legend>
+      <div className="appearance-choices">{choices.map(({ key, label, icon: Icon }) => <label className="appearance-choice" key={key}>
+        <input type="radio" name="workspace-theme" value={key} checked={theme === key} onChange={() => setTheme(key)} />
+        <span className={`appearance-sample appearance-sample-${key}`} aria-hidden="true"><i /><i /><i /></span>
+        <span className="appearance-option"><Icon size={17} aria-hidden="true" />{t(label)}</span>
+      </label>)}</div>
+    </fieldset>
+    <fieldset><legend>{t('List density')}</legend><div className="appearance-density">
+      {(['comfortable', 'compact'] as const).map(value => <label className="module-option" key={value}><input type="radio" name="workspace-density" value={value} checked={density === value} onChange={() => setDensity(value)} />{t(value === 'comfortable' ? 'Comfortable' : 'Compact')}</label>)}
+    </div></fieldset>
+    <p className="muted small">{t('Appearance choices are saved in this browser.')}</p>
+  </section>
 }
 
 function PreferencesForm({ user, onboarding, onSaved }: { user: User; onboarding?: boolean; onSaved?: () => void }) {
