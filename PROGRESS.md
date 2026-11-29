@@ -2,6 +2,7 @@
 
 ## 29 November 2026
 
+- Added `Start-LifeOS.bat` for double-click startup on Windows. Verified the read-only preflight and confirmed that errors keep the window open and return a failure status.
 - Pushed the cleanup milestone at `92db769`. It removed unused styling packages and scaffolding and consolidated security and gallery entry points.
 - Added bilingual homepage authorship, device theme and list density, and local Lottie playback with reduced-motion fallbacks. Fixed desktop walkthrough selection and corrected the browser retry fixture.
 - Verified 59 PHPUnit cases, 62 HTTP checks, five Vitest cases and 45 Chromium cases with one existing desktop-only duplicate skip. Lint, type checking, production build, advisory audits, and isolated migration, rollback, restore and upgrade passed.

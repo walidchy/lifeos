@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a double-click Windows launcher for LifeOS.
 - Add browser-local theme and list-density settings, including a theme that follows the device. Credit Walid Chyboub in the bilingual homepage footer.
 - Play two locally bundled LottieFiles animations for completion and startup, with accessible reduced-motion fallbacks and creator credits.
 - Keep the homepage walkthrough on the step the visitor selects. Fix the linked-record recovery test to verify a real successful retry after one simulated server error.

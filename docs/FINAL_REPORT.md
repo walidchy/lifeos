@@ -200,9 +200,11 @@ Keep the dump and SHA-256 sidecar private and together, and store the applicatio
 
 ### Daily use
 
+Double-click `Start-LifeOS.bat` in File Explorer or run it from PowerShell.
+
 ```powershell
 Set-Location 'C:\Users\HP\Desktop\LifeOS'
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Start-LifeOS.ps1
+.\Start-LifeOS.bat
 ```
 
 The launcher opens Laravel, Vite and the scheduler in separate windows. Wait for Vite to print its URL, then open the app.
