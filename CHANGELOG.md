@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rework the GitHub README with a fresh-clone quick start, workspace overview, and links to local development and verification.
 - Make `Start-LifeOS.bat` the standalone double-click Windows launcher.
 - Add browser-local theme and list-density settings, including a theme that follows the device. Credit Walid Chyboub in the bilingual homepage footer.
 - Use original CSS startup dots and an animated SVG completion mark, with static indicators for reduced motion. Remove the Lottie runtime and assets.

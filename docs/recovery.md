@@ -1,11 +1,10 @@
 # PostgreSQL backup and recovery
 
-Run the PHP utility from PowerShell. It uses PostgreSQL 18's native tools and connects to the loopback service on port 5432. Supply the tool directory with `--bin=PATH` if it differs from the default. The database tools prompt for the PostgreSQL password when needed.
+Run the PHP utility from PowerShell at the root of your LifeOS clone. It defaults to the PostgreSQL 18 Windows tools and the loopback service on port 5432. Supply `--bin=PATH` for a different installation or `--port=PORT` for a different local port. The database tools prompt for the PostgreSQL password when needed.
 
 ## Create a backup
 
 ```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS'
 $backup = php .\backend\scripts\database.php backup --database=lifeos --user=lifeos | ConvertFrom-Json
 $backup
 ```
@@ -26,7 +25,7 @@ To use an older backup, pass its full `.dump` path with `--archive`. Use an arch
 Review the recovered database in pgAdmin first. If you choose to use it, stop the local API and scheduler and set `DB_DATABASE` in `backend/.env` to the recovery database shown in the script output. Use the recovered database's owner credentials and your original application key. If the archive is from an older LifeOS release, apply the current schema from `backend` before restarting the servers.
 
 ```powershell
-Set-Location 'C:\Users\HP\Desktop\LifeOS\backend'
+Set-Location backend
 php artisan config:clear
 php artisan migrate
 ```

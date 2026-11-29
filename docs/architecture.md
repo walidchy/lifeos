@@ -22,7 +22,7 @@ Geist Variable supplies workspace text and tabular numerals. The homepage pairs 
 
 The public header changes at 1050 px and the preview stacks at 720 px. Auth uses one column at 760 px, and the workspace collapses its navigation into an icon rail or keyboard-trapped drawer. Motion honors the browser reduced-motion preference. [Asset credits](asset-credits.md)
 
-The guarded `lifeos_demo` seeder and alternate Windows ports are documented in the [final report](FINAL_REPORT.md#separate-demo). The gallery uses real application renders backed by synthetic data.
+The gallery uses application screenshots backed by synthetic data from the guarded `lifeos_demo` seeder. [Run a separate demo workspace](local-development.md#run-a-separate-demo-workspace)
 
 ```mermaid
 erDiagram
