@@ -100,7 +100,7 @@ These are `git ls-tree -r -l` sums at `54c43b0` and `92db769`. Cleanup removed t
 
 - Removed unused shadcn scaffold metadata, the class-name helper, a stale CSS selector and a backend README that duplicated the root link. The Button keeps its supported variants and Radix Slot behavior. Removed three direct package declarations, `class-variance-authority`, `clsx` and `tailwind-merge`. Two packages left the resolved lock, with `clsx` remaining as a transitive dependency.
 - Removed the Lottie runtime, renderer component, downloaded JSON, related license files and footer credit link. Original motion uses CSS and SVG.
-- Consolidated the previous status and design documents into the final report and architecture guide. Moved the security policy to the repository root and brought the gallery links up to date. PROGRESS is the short work checkpoint.
+- Consolidated the previous status and design documents into the final report and architecture guide. The README has the vulnerability reporting instructions, and Git records the development milestones.
 - Preserved source, tests, migrations, lockfiles, the CI workflow, the font and animation licenses, and the before/after gallery. The ignore rules cover credentials, dependencies, private exports and archives, local caches, temporary files and browser artifacts. Staged and historical blobs were scanned for configured local secrets, common credential signatures and denied paths.
 - Removed an empty local placeholder and 12 explicitly identified one-time capture, seed-adjustment and inspection files. Kept database directories, backups and the deferred CI work.
 - Consolidated Windows startup into `Start-LifeOS.bat` and removed the old PowerShell script. The batch file runs the read-only checks using Windows PowerShell and opens the three services in Command Prompt. The database, demo seed and PHP lint utilities remain.
@@ -116,7 +116,7 @@ These are `git ls-tree -r -l` sums at `54c43b0` and `92db769`. Cleanup removed t
 | Login and resource abuse | Argon2id, compatible bcrypt upgrade, login/IP throttles and per-user private throttling. Import sizes and page sizes are bounded. | No network-level DDoS defense, external rate-limit validation, MFA or whole-application load test. |
 | Data changes and credentials | Validation, integer money, constraints, unique idempotency keys, existing key preservation, example-only configuration and scanned version control. The migration and recovery work below used an isolated service. | Local credentials and backups still need private storage. Fetching `GET /focus` can persist an elapsed timer, an HTTP safe-method design issue for production. |
 
-The earlier npm and Composer locked advisory audits both returned zero advisories. The current frontend change removes one dependency. An independent OWASP assessment and a production threat exercise remain open. [Security policy](../SECURITY.md)
+The earlier npm and Composer locked advisory audits both returned zero advisories. An independent OWASP assessment and a production threat exercise remain open. [Vulnerability reporting](../README.md#security-and-privacy)
 
 ## H. Functional testing report
 
