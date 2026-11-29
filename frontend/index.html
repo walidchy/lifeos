@@ -12,7 +12,15 @@
     <title>LifeOS — Your personal workspace</title>
   </head>
   <body>
-    <div id="root"><main class="startup" role="status"><img src="/lifeos.svg" width="52" height="52" alt="LifeOS" /><span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span></main></div>
+    <div id="root">
+      <main class="startup" role="status">
+        <img src="/lifeos.svg" width="52" height="52" alt="LifeOS" />
+        <span class="startup-message">
+          <span class="startup-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span>
+        </span>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

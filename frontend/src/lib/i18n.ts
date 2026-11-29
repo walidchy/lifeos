@@ -14,7 +14,6 @@ const french: Record<string, string> = {
   'Project presentation': 'Présentation des projets', 'Grid view': 'Vue en grille', 'Project library': 'Bibliothèque de projets',
   'Recently visited': 'Pages récentes', 'Start with the tools you need.': 'Commencez avec les outils dont vous avez besoin.',
   'Your priorities and upcoming work will come together on your dashboard. You can change the modules whenever you need to.': 'Vos priorités et votre travail à venir se retrouvent sur le tableau de bord. Vous pouvez changer les modules à tout moment.',
-  'Animation credits': 'Crédits des animations',
   'By Walid Chyboub': 'Par Walid Chyboub',
   'Connect a focus session to a task or course and keep your attention on one thing at a time.': 'Associez une séance de concentration à une tâche ou à un cours et portez votre attention sur une chose à la fois.',
   'Log a routine and see how it has been going over the last eight weeks.': 'Suivez une habitude et retrouvez vos résultats des huit dernières semaines.',

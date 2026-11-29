@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Add a double-click Windows launcher for LifeOS.
+- Make `Start-LifeOS.bat` the standalone double-click Windows launcher.
 - Add browser-local theme and list-density settings, including a theme that follows the device. Credit Walid Chyboub in the bilingual homepage footer.
-- Play two locally bundled LottieFiles animations for completion and startup, with accessible reduced-motion fallbacks and creator credits.
+- Use original CSS startup dots and an animated SVG completion mark, with static indicators for reduced motion. Remove the Lottie runtime and assets.
 - Keep the homepage walkthrough on the step the visitor selects. Fix the linked-record recovery test to verify a real successful retry after one simulated server error.
 - Remove unused styling helpers and scaffolding, and consolidate setup, design, and verification documentation.
 - Use Walid as the demo display name and refresh the preview images.

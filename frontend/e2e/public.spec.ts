@@ -5,7 +5,6 @@ test('real product previews respond to keyboard, theme, language, and mobile nav
   await expect(page.getByRole('heading', { name: 'Your life, in sync.' })).toBeVisible()
   const footer = page.getByRole('contentinfo')
   await expect(footer.getByText('By Walid Chyboub', { exact: true })).toBeVisible()
-  await expect(footer.getByRole('link', { name: 'Animation credits' })).toHaveAttribute('href', '/animations/credits.txt')
   const hero = page.locator('.landing-window img')
   const heroWidth = info.project.name === 'mobile' ? 390 : 1280
   await expect.poll(() => hero.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(heroWidth)
@@ -47,7 +46,7 @@ test('real product previews respond to keyboard, theme, language, and mobile nav
   await expect(password).toHaveAttribute('type', 'password')
 })
 
-test('local Lottie assets play and fall back when reduced motion is requested', async ({ page }) => {
+test('LifeOS startup and completion motion respect reduced motion settings', async ({ page }) => {
   let releaseSession = () => {}
   const waiting = new Promise<void>(resolve => { releaseSession = resolve })
   await page.route('**/api/v1/me', async route => {
@@ -60,9 +59,12 @@ test('local Lottie assets play and fall back when reduced motion is requested', 
     await page.goto('/dashboard')
     const startup = page.getByRole('status')
     await expect(startup.getByText('Opening LifeOS…')).toBeVisible()
-    await expect(startup.locator('.lottie-player[data-ready] svg')).toBeVisible()
+    const dots = startup.locator('.startup-dots')
+    await expect(dots).toHaveAttribute('aria-hidden', 'true')
+    await expect(dots.locator('span')).toHaveCount(3)
+    await expect(dots.locator('span').first()).toHaveCSS('animation-name', 'startup-beat')
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await expect(startup.locator('.lottie-player svg')).toHaveCount(0)
+    await expect(dots.locator('span').first()).toHaveCSS('animation-name', 'none')
     await expect(startup.getByText('Opening LifeOS…')).toBeVisible()
   } finally { releaseSession() }
 
@@ -72,8 +74,11 @@ test('local Lottie assets play and fall back when reduced motion is requested', 
   const checkIn = page.getByRole('button', { name: 'Check in and reflect' })
   await checkIn.click()
   await expect(checkIn).toHaveAttribute('aria-pressed', 'true')
-  await expect(checkIn.locator('.lottie-player[data-ready] svg')).toBeVisible()
+  const check = checkIn.locator('.success-mark')
+  await expect(check).toBeVisible()
+  await expect(check).toHaveAttribute('aria-hidden', 'true')
+  await expect(check.locator('path')).toHaveCSS('animation-name', 'success-trace')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(checkIn.locator('.lottie-player svg')).toHaveCount(0)
-  await expect(checkIn.locator('.lottie-fallback svg')).toBeVisible()
+  await expect(check.locator('path')).toHaveCSS('animation-name', 'none')
+  await expect(check).toBeVisible()
 })

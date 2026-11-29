@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Landing } from './features/account/Public'
 import { ApiError, useData, type User } from './lib/api'
 import { Brand, ErrorPage, Loading, QueryError } from './components/common'
-import { LottieMotion } from './components/LottieMotion'
 import { PwaStatus } from './components/PwaStatus'
 import { useWorkspace } from './features/workspace/context'
 import { moduleKeys } from './features/workspace/navigation'
@@ -53,7 +52,10 @@ export function App() {
   const broken = session.isError && !(session.error instanceof ApiError && session.error.status === 401)
   const protectedLayout = session.isPending ? <main className="startup" role="status">
     <img src="/lifeos.svg" width="52" height="52" alt="LifeOS" />
-    <span className="startup-message"><LottieMotion asset="spinner" size={18} loop delay={180} fallback={<span className="button-spinner" />} /><span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span></span>
+    <span className="startup-message">
+      <span className="startup-dots" aria-hidden="true"><span /><span /><span /></span>
+      <span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span>
+    </span>
   </main>
     : broken ? <main className="session-state"><Brand /><QueryError error={session.error} retry={() => void session.refetch()} /></main>
     : !user ? <Navigate to="/login" replace /> : !user.preference?.onboarded ? <Navigate to="/onboarding" replace /> : <Shell key={user.id} user={user} />
