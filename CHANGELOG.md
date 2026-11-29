@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Consolidate duplicate backend ignore rules in the root `.gitignore`.
 - Rework the GitHub README with a fresh-clone quick start, workspace overview, and links to local development and verification.
 - Make `Start-LifeOS.bat` the standalone double-click Windows launcher.
 - Add browser-local theme and list-density settings, including a theme that follows the device. Credit Walid Chyboub in the bilingual homepage footer.
