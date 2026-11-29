@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Resources;
 use Carbon\CarbonImmutable as Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class Calendar
 {
@@ -40,7 +41,8 @@ class Calendar
                 $length = (int) $base->diffInSeconds($end);
                 foreach (Recurrence::between($base, $row->recurrence, $from->subSeconds($length), $to) as $start) {
                     $key = $start->utc()->format('YmdHis');
-                    $events[] = $this->item('events', $row, $start, $row->all_day, $start->addSeconds($length), $key, $categories[$row->category_id] ?? null);
+                    $events[] = $this->item('events', $row, $start, $row->all_day, $start->addSeconds($length), $key, $categories[$row->category_id] ?? null)
+                        + ['can_reschedule' => $row->recurrence === null];
                 }
             }
         }
@@ -117,6 +119,63 @@ class Calendar
         usort($events, fn ($a, $b) => [$a['starts_at'], $a['uid']] <=> [$b['starts_at'], $b['uid']]);
 
         return $events;
+    }
+
+    public function conflicts(array $items): array
+    {
+        $latestEnding = null;
+        $conflicts = [];
+        foreach ($items as $index => $item) {
+            if ($item['all_day'] || $item['completed'] || ! $item['ends_at'] || $item['ends_at'] <= $item['starts_at']) {
+                continue;
+            }
+            if ($latestEnding !== null && $items[$latestEnding]['ends_at'] > $item['starts_at']) {
+                $conflicts[$latestEnding] = $conflicts[$index] = true;
+            }
+            if ($latestEnding === null || $item['ends_at'] > $items[$latestEnding]['ends_at']) {
+                $latestEnding = $index;
+            }
+        }
+        foreach ($conflicts as $index => $value) {
+            $items[$index]['conflict'] = $value;
+        }
+
+        return $items;
+    }
+
+    public function reschedule(User $user, int $id, array $input): void
+    {
+        DB::transaction(function () use ($user, $id, $input) {
+            DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
+            $event = $this->records->query('events', $user->id)->lockForUpdate()->findOrFail($id);
+            if ($event->recurrence !== null) {
+                throw ValidationException::withMessages(['date' => __('Edit recurring events from their record editor.')]);
+            }
+            if ($event->all_day && isset($input['minutes'])) {
+                throw ValidationException::withMessages(['minutes' => __('All-day events do not have a timed duration.')]);
+            }
+            $zone = $event->all_day ? $event->timezone : ($user->preference?->timezone ?? 'UTC');
+            $oldStart = Date::parse($event->starts_at, 'UTC')->setTimezone($zone);
+            $oldEnd = $event->ends_at ? Date::parse($event->ends_at, 'UTC')->setTimezone($zone) : null;
+            $start = $oldStart;
+            if (isset($input['date'])) {
+                $wallTime = $input['date'].' '.$oldStart->format('H:i:s');
+                $start = Date::parse($wallTime, $zone);
+                if ($start->format('Y-m-d H:i:s') !== $wallTime) {
+                    throw ValidationException::withMessages(['date' => __('That clock time is unavailable on the selected date.')]);
+                }
+            }
+            $end = match (true) {
+                isset($input['minutes']) => $start->utc()->addMinutes($input['minutes']),
+                $oldEnd === null => null,
+                (bool) $event->all_day => $start->addDays((int) $oldStart->startOfDay()->diffInDays($oldEnd->startOfDay())),
+                default => $start->utc()->addSeconds((int) $oldStart->diffInSeconds($oldEnd)),
+            };
+            $this->records->save('events', $user->id, [
+                'starts_at' => $start->utc()->toIso8601String(),
+                'ends_at' => $end?->utc()->toIso8601String(),
+            ], $id);
+        });
     }
 
     private function projectedTasks(User $user, Date $from, Date $to): array

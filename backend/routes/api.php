@@ -31,11 +31,15 @@ Route::prefix('v1')->group(function () {
         Route::get('focus', [Focus::class, 'index']);
         Route::post('focus/sessions', [Focus::class, 'store']);
         Route::patch('focus/sessions/{id}', [Focus::class, 'update'])->whereNumber('id');
-        Route::get('planning/{period}', [Planning::class, 'show'])->whereIn('period', ['day', 'week']);
-        Route::put('planning/{period}', [Planning::class, 'update'])->whereIn('period', ['day', 'week']);
+        Route::get('planning/{period}', [Planning::class, 'show'])->whereIn('period', ['day', 'week', 'month', 'year']);
+        Route::put('planning/{period}', [Planning::class, 'update'])->whereIn('period', ['day', 'week', 'month', 'year']);
+        Route::get('planning/study-objectives', [Planning::class, 'studyObjectives']);
+        Route::put('planning/study-objectives', [Planning::class, 'saveStudyObjective']);
+        Route::delete('planning/study-objectives/{course}', [Planning::class, 'deleteStudyObjective'])->where('course', '[1-9][0-9]{0,17}');
         Route::get('calendar', [Workspace::class, 'calendar']);
         Route::get('calendar/ics', [Workspace::class, 'calendar'])->name('calendar.export');
         Route::post('calendar/ics', [Workspace::class, 'calendarImport']);
+        Route::put('calendar/events/{id}/schedule', [Workspace::class, 'rescheduleEvent'])->where('id', '[1-9][0-9]{0,17}');
         Route::get('finance', [Workspace::class, 'finance']);
         Route::get('finance/csv', [Workspace::class, 'financeExport']);
         Route::post('finance/csv', [Workspace::class, 'financeImport']);
@@ -46,11 +50,13 @@ Route::prefix('v1')->group(function () {
         Route::get('analytics', [Workspace::class, 'analytics']);
         Route::get('analytics/csv', [Workspace::class, 'analytics'])->name('analytics.export');
         Route::get('journal/export', [Workspace::class, 'journalExport']);
+        Route::get('notes/{id}/markdown', [Workspace::class, 'noteMarkdown'])->where('id', '[1-9][0-9]{0,17}');
         Route::delete('journal/all', [Workspace::class, 'journalDestroy'])->middleware('throttle:account');
         Route::get('search', [Workspace::class, 'search']);
         Route::get('notifications', [Workspace::class, 'notifications']);
         Route::put('notifications/read', [Workspace::class, 'readNotifications']);
         Route::put('notifications/{id}/read', [Workspace::class, 'readNotification'])->whereUuid('id');
+        Route::put('notifications/{id}/snooze', [Workspace::class, 'snoozeNotification'])->whereUuid('id');
         Route::post('tasks/bulk', [Record::class, 'bulk']);
         Route::put('tasks/order', [Record::class, 'order']);
 

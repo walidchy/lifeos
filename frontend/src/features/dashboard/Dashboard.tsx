@@ -115,7 +115,8 @@ export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
     {visible.length ? <div className="dashboard-grid dashboard-widgets">{visible.map(key => {
       const { icon: Icon, to, tone } = widgets[key]
       const heading = todayOnly && key === 'calendar' ? 'Today’s schedule' : widgetLabels[key]
-      return <section className="panel dashboard-panel" key={key}><div className="panel-heading"><span className={'tile-icon ' + tone}><Icon size={17} /></span><h2>{t(heading)}</h2>{to && <Link to={to} className="panel-link">{t('View all')} <ArrowUpRight size={14} /></Link>}</div>{panels[key]}</section>
+      const wide = !todayOnly && user.preference?.widget_sizes?.[key] === 'wide'
+      return <section className={'panel dashboard-panel' + (wide ? ' dashboard-panel-wide' : '')} key={key}><div className="panel-heading"><span className={'tile-icon ' + tone}><Icon size={17} /></span><h2>{t(heading)}</h2>{to && <Link to={to} className="panel-link">{t('View all')} <ArrowUpRight size={14} /></Link>}</div>{panels[key]}</section>
     })}</div> : !todayOnly && <section className="panel"><Empty title={t('No widgets visible')} action={<Button variant="outline" onClick={() => setCustomize(true)}>{t('Customize')}</Button>} /></section>}
     {customize && <Customize onClose={() => setCustomize(false)} />}
     {habitEntry && <HabitCheckIn habit={habitEntry} date={habitEntry.date} close={() => setHabitEntry(undefined)} />}
@@ -154,17 +155,32 @@ function Customize({ onClose }: { onClose: () => void }) {
   const [order, setOrder] = useState([...initial, ...Object.keys(widgets).filter(key => !initial.includes(key))])
   const [shown, setShown] = useState(initial)
   const [dragging, setDragging] = useState<string>()
+  const [dropTarget, setDropTarget] = useState<string>()
+  const [sizes, setSizes] = useState<Record<string, 'wide'>>({ ...user.preference?.widget_sizes })
   const [busy, setBusy] = useState(false)
   const cache = useQueryClient()
   const move = (key: string, target: number) => setOrder(old => { const next = old.filter(item => item !== key); next.splice(target, 0, key); return next })
-  return <Modal open onClose={onClose} title={t('Customize')} description={t('Choose which widgets are visible and set their order.')}>
-    <div className="widget-settings">{order.map((key, index) => <div className="widget-setting" key={key} draggable onDragStart={() => setDragging(key)} onDragOver={e => e.preventDefault()} onDrop={() => { if (dragging) move(dragging, index); setDragging(undefined) }}>
-      <GripVertical size={17} /><label><input type="checkbox" checked={shown.includes(key)} onChange={e => setShown(e.target.checked ? [...shown, key] : shown.filter(item => item !== key))} /> {t(widgetLabels[key])}</label>
+  const endDrag = () => { setDragging(undefined); setDropTarget(undefined) }
+  return <Modal open onClose={onClose} title={t('Customize')} description={t('Choose which widgets to show, how wide they are, and where they appear.')}>
+    <div className="widget-settings">{order.map((key, index) => <div className="widget-setting" key={key}
+      data-drop-target={dropTarget === key || undefined}
+      onDragOver={event => { if (dragging && dragging !== key) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDropTarget(key) } }}
+      onDrop={event => { event.preventDefault(); if (dragging && dragging !== key) move(dragging, index); endDrag() }}>
+      <span className="widget-drag-handle" aria-hidden="true" draggable onDragStart={event => {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', key)
+        setDragging(key)
+      }} onDragEnd={endDrag}><GripVertical size={17} /></span>
+      <label><input type="checkbox" checked={shown.includes(key)} onChange={e => setShown(e.target.checked ? [...shown, key] : shown.filter(item => item !== key))} /> {t(widgetLabels[key])}</label>
+      <select aria-label={t('Widget width') + ' · ' + t(widgetLabels[key])} value={sizes[key] ?? 'standard'} onChange={event => {
+        const { value } = event.target
+        setSizes(current => { const next = { ...current }; if (value === 'wide') next[key] = 'wide'; else delete next[key]; return next })
+      }}><option value="standard">{t('Standard')}</option><option value="wide">{t('Full width')}</option></select>
       <div><button type="button" className="icon-action" aria-label={t('Move up') + ' · ' + t(widgetLabels[key])} disabled={index === 0} onClick={() => move(key, index - 1)}>↑</button><button type="button" className="icon-action" aria-label={t('Move down') + ' · ' + t(widgetLabels[key])} disabled={index === order.length - 1} onClick={() => move(key, index + 1)}>↓</button></div>
     </div>)}</div>
-    <div className="form-footer"><Button variant="ghost" disabled={busy} onClick={() => { setOrder(Object.keys(widgets)); setShown(Object.keys(widgets)) }}>{t('Reset layout')}</Button><Button variant="outline" onClick={onClose}>{t('Cancel')}</Button><Button disabled={busy} onClick={async () => {
+    <div className="form-footer"><Button variant="ghost" disabled={busy} onClick={() => { setOrder(Object.keys(widgets)); setShown(Object.keys(widgets)); setSizes({}) }}>{t('Reset layout')}</Button><Button variant="outline" onClick={onClose}>{t('Cancel')}</Button><Button busy={busy} onClick={async () => {
       setBusy(true)
-      try { const result = await api<{ data: User }>('/me/preferences', 'PUT', { widgets: order.filter(key => shown.includes(key)) }); cache.setQueryData(['/me'], result.data); onClose() }
+      try { const result = await api<{ data: User }>('/me/preferences', 'PUT', { widgets: order.filter(key => shown.includes(key)), widget_sizes: sizes }); cache.setQueryData(['/me'], result.data); onClose() }
       catch (error) { toast.error(errorText(error)) } finally { setBusy(false) }
     }}>{t('Save')}</Button></div>
   </Modal>

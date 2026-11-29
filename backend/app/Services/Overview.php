@@ -14,6 +14,7 @@ class Overview
     {
         $id = $user->id;
         $tasks = $this->records->query('tasks', $id)->whereNull('archived_at')->where('due_on', $today->toDateString())->where('status', '!=', 'cancelled');
+        $taskCounts = $tasks->clone()->selectRaw("count(*) AS total, count(*) FILTER (WHERE status = 'completed') AS done")->first();
         $habits = $this->habits->summaries($user, $this->records->query('habits', $id)->where('status', 'active')->get())->where('scheduled_today', true)->values();
         $projects = $this->records->query('projects', $id)->where('status', 'active');
         $sources = array_intersect($this->calendar->enabledSources($user), ['exams', 'assignments', 'events', 'classes', 'milestones']);
@@ -39,9 +40,9 @@ class Overview
             'date' => $date, 'local_hour' => Date::now($today->timezone)->hour,
             'priorities' => $this->planning->entry($user, 'day', $today)['priorities'],
             'focus_seconds' => $this->focus->focusSecondsToday($user, $today),
-            'unread_notifications' => $user->unreadNotifications()->count(),
+            'unread_notifications' => $user->inboxNotifications()->whereNull('read_at')->count(),
             'tasks' => $this->records->relatedMany($tasks->clone()->orderBy('position')->orderBy('id')->limit(8)->get()),
-            'task_count' => $tasks->count(), 'tasks_done' => $tasks->clone()->where('status', 'completed')->count(),
+            'task_count' => (int) $taskCounts->total, 'tasks_done' => (int) $taskCounts->done,
             'habits' => $habits, 'habits_done' => $habits->where('today_done', true)->count(),
             'events' => array_slice($upcoming, 0, 6), 'event_count' => count($upcoming), 'today_events' => $todayEvents,
             'projects' => $this->records->relatedMany($projects->clone()->latest('updated_at')->limit(5)->get()),

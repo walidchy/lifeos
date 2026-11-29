@@ -15,6 +15,41 @@ class SchedulerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_snoozing_uses_local_days_and_returns_the_same_unread_notification_at_expiry(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-03-07T17:00:00Z'));
+        $owner = User::factory()->create();
+        $owner->preference()->create(['timezone' => 'America/New_York', 'reminders_enabled' => true]);
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/v1/tasks', ['title' => 'Return the book', 'due_on' => '2026-03-07', 'due_time' => '12:00', 'remind_minutes' => 0])->assertCreated();
+        $scheduler = app(DispatchScheduledWork::class);
+        $this->assertSame(0, $scheduler->run());
+        $id = $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data')->json('data.0.id');
+        $snooze = '/api/v1/notifications/'.$id.'/snooze';
+        $this->putJson($snooze, ['duration' => 'invalid'])->assertUnprocessable();
+        $this->putJson($snooze, ['duration' => 'day'])->assertNoContent();
+        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/notifications?view=snoozed')->assertOk()->assertJsonPath('data.0.snoozed_until', '2026-03-08T16:00:00.000000Z');
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.unread_notifications', 0);
+        $this->putJson('/api/v1/notifications/read')->assertNoContent();
+        $this->assertNull($owner->notifications()->findOrFail($id)->read_at);
+        $this->travelTo(CarbonImmutable::parse('2026-03-08T15:59:59Z'));
+        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(0, 'data');
+        $this->travelTo(CarbonImmutable::parse('2026-03-08T16:00:00Z'));
+        $this->assertSame(0, $scheduler->run());
+        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.read_at', null);
+        $this->getJson('/api/v1/notifications?view=snoozed')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('data.unread_notifications', 1);
+        $this->putJson($snooze, ['duration' => 'hour'])->assertNoContent();
+        Sanctum::actingAs(User::factory()->create());
+        $this->putJson($snooze, ['duration' => 'clear'])->assertNotFound();
+        $this->getJson('/api/v1/notifications?view=snoozed')->assertOk()->assertJsonCount(0, 'data');
+        Sanctum::actingAs($owner);
+        $this->putJson($snooze, ['duration' => 'clear'])->assertNoContent();
+        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.snoozed_until', null);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
     public function test_retries_generate_each_occurrence_and_reminder_once(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-04-03T12:00:00Z'));

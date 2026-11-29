@@ -1,5 +1,5 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Plus, Search, Upload } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Plus, Search, TriangleAlert, Upload } from 'lucide-react'
+import { useMemo, useState, type DragEvent, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -29,6 +29,8 @@ export function Calendar() {
   const [detail, setDetail] = useState<CalendarItem>()
   const [remove, setRemove] = useState<CalendarItem>()
   const [importOpen, setImportOpen] = useState(false)
+  const [dragging, setDragging] = useState<CalendarItem>()
+  const [saving, setSaving] = useState(false)
   const cache = useQueryClient()
   const [params, setParams] = useSearchParams()
   const month = getMonth(selected)
@@ -67,6 +69,39 @@ export function Calendar() {
   }
   const create = (day = selected) => openEditor({ resource: 'events', defaults: { starts_at: day + 'T09:00' } })
   const createLabel = (day: string) => t('Add event on') + ' ' + niceDay(day, locale, { dateStyle: 'long' })
+  const itemDate = (item: CalendarItem) => item.all_day ? item.local_date : localDay(zone, new Date(item.starts_at))
+  const movable = (item: CalendarItem) => item.can_reschedule && !saving
+  const dragProps = (item: CalendarItem) => ({
+    draggable: !!movable(item),
+    'aria-description': item.conflict ? t('Scheduling conflict') : undefined,
+    onDragStart: (event: DragEvent) => {
+      event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.uid)
+      setDragging(item)
+    },
+    onDragEnd: () => setDragging(undefined),
+  })
+  const dropProps = (day: string) => ({
+    'data-drop-day': dragging && day !== itemDate(dragging) ? true : undefined,
+    onDragOver: (event: DragEvent) => {
+      if (dragging && day !== itemDate(dragging)) { event.preventDefault(); event.dataTransfer.dropEffect = 'move' }
+    },
+    onDrop: (event: DragEvent) => {
+      if (!dragging || day === itemDate(dragging)) return
+      event.preventDefault()
+      void reschedule(dragging, { date: day }).catch(error => toast.error(errorText(error)))
+      setDragging(undefined)
+    },
+  })
+  async function reschedule(item: CalendarItem, input: { date?: string; minutes?: number }) {
+    setSaving(true)
+    try {
+      await api('/calendar/events/' + item.id + '/schedule', 'PUT', input)
+      setDetail(undefined)
+      await cache.invalidateQueries({ predicate: entry => /^\/(?:calendar|events|dashboard|planning)(?:$|[/?])/.test(String(entry.queryKey[0])) })
+      toast.success(t('Event schedule updated.'))
+    } finally { setSaving(false) }
+  }
+  const warning = (item: CalendarItem) => item.conflict && <TriangleAlert className="calendar-conflict" size={13} aria-hidden="true" />
   return <>
     <PageHeading title={t('Calendar')} description={t('Your events, deadlines, and routines in one place.')} actions={<>
       <Button variant="outline" onClick={() => setImportOpen(true)}><Upload size={17} /> {t('Import ICS')}</Button>
@@ -88,22 +123,42 @@ export function Calendar() {
         <div className="segmented">{calendarViews.map(view => <button type="button" key={view} aria-pressed={mode === view} onClick={() => chooseMode(view)}>{t(view)}</button>)}</div></div></div>
       {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <div className="month-grid">
         {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
-        {days.map(day => <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day}>
+        {days.map(day => <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day} {...dropProps(day)}>
           <div className="day-cell-top"><button className="day-number" type="button" aria-label={niceDay(day, locale, { dateStyle: 'long' })} onClick={() => { setSelected(day); setMode('day') }}>{Number(day.slice(8))}</button><button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button></div>
-          {onDay(day).slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)}>{item.title}</button>)}
+          {onDay(day).slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
           {onDay(day).length > 3 && <button type="button" className="more-events" onClick={() => { setSelected(day); setMode('day') }}>+{onDay(day).length - 3} {t('more')}</button>}
         </div>)}
-      </div> : <div className="agenda">{days.map(day => <section key={day}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)}>{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
+      </div> : <div className="agenda">{days.map(day => <section key={day} {...dropProps(day)}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
     </section>
     {importOpen && <CalendarImport close={() => setImportOpen(false)} />}
     {list.isSuccess && q && !items.length && <Empty title={t('No matching records')} />}
     {detail && <Modal open title={detail.title} description={time(detail) + ' · ' + (detail.projected ? t('Projected recurring task') : t(schemas[detail.source]?.plural ?? detail.source))} onClose={() => setDetail(undefined)}>
+      {detail.conflict && <p className="calendar-conflict-note"><TriangleAlert size={16} aria-hidden="true" /> {t('Overlaps another timed entry in this calendar view.')}</p>}
+      {detail.can_reschedule && <ScheduleForm item={detail} date={itemDate(detail)} busy={saving} save={input => reschedule(detail, input)} />}
       <div className="form-footer">{detail.source === 'events' && <Button variant="danger" onClick={() => { setRemove(detail); setDetail(undefined) }}>{t('Delete event')}</Button>}<Button variant="outline" onClick={() => setDetail(undefined)}>{t('Close')}</Button>{schemas[detail.source] && <Button onClick={async () => {
         try { const response = await api<{ data: Row }>('/' + detail.source + '/' + detail.id); setDetail(undefined); openEditor({ resource: detail.source, row: response.data }) } catch (error) { toast.error(errorText(error)) }
       }}>{detail.projected ? t('Edit task series') : t('Edit ' + schemas[detail.source].singular)}</Button>}</div>
     </Modal>}
     {remove && <Confirm title={t('Delete event?')} description={t('This removes the event and any occurrences on your calendar.')} close={() => setRemove(undefined)} action={async () => { await api('/events/' + remove.id, 'DELETE'); void cache.invalidateQueries(); toast.success('Event deleted.') }} />}
   </>
+}
+
+function ScheduleForm({ item, date, busy, save }: { item: CalendarItem; date: string; busy: boolean; save: (input: { date: string; minutes?: number }) => Promise<void> }) {
+  const { t } = useWorkspace()
+  const [failure, setFailure] = useState('')
+  const duration = item.ends_at ? (Date.parse(item.ends_at) - Date.parse(item.starts_at)) / 60000 : 0
+  return <form className="calendar-schedule-form" onSubmit={event => {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const minutes = fields.get('minutes')
+    setFailure('')
+    void save({ date: String(fields.get('date')), ...(minutes ? { minutes: Number(minutes) } : {}) }).catch(error => setFailure(errorText(error)))
+  }}>
+    <label className="field">{t('Move to date')}<input name="date" type="date" defaultValue={date} required /></label>
+    {!item.all_day && <label className="field">{t('Duration in minutes')}<input name="minutes" type="number" min={1} max={10080} defaultValue={Number.isInteger(duration) && duration > 0 && duration <= 10080 ? duration : ''} /></label>}
+    <Button type="submit" variant="outline" size="sm" busy={busy}>{t('Save schedule')}</Button>
+    {failure && <p className="form-error" role="alert">{failure}</p>}
+  </form>
 }
 
 function CalendarImport({ close }: { close: () => void }) {

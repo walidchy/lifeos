@@ -21,7 +21,9 @@ class Finance
             ->whereBetween('t.occurred_on', [$start->toDateString(), $through->toDateString()])
             ->selectRaw('a.currency, t.category_id, sum(t.amount_minor) AS amount_minor')->groupBy('a.currency', 't.category_id')->get();
         $expenses = $spend->keyBy(fn ($row) => $row->currency.':'.$row->category_id);
-        $budgets = DB::table('budgets')->where('user_id', $id)->where('month_on', $start->toDateString())->get()->map(function ($budget) use ($expenses, $categories) {
+        $elapsedDays = $through->day;
+        $monthDays = $start->daysInMonth;
+        $budgets = DB::table('budgets')->where('user_id', $id)->where('month_on', $start->toDateString())->get()->map(function ($budget) use ($expenses, $categories, $elapsedDays, $monthDays) {
             $budget->category = $categories[$budget->category_id] ?? 'Other';
             $budget->spent_minor = (int) ($expenses->get($budget->currency.':'.$budget->category_id)?->amount_minor ?? 0);
             $budget->status = match (true) {
@@ -30,6 +32,13 @@ class Finance
                 $budget->spent_minor * 5 >= $budget->amount_minor * 4 => 'near',
                 default => 'on_track',
             };
+            $spent = $budget->spent_minor;
+            $budget->forecast = $spent > 0 && $elapsedDays >= 7 && $elapsedDays < $monthDays ? [
+                'amount_minor' => intdiv($spent, $elapsedDays) * $monthDays
+                    + intdiv(($spent % $elapsedDays) * $monthDays + intdiv($elapsedDays, 2), $elapsedDays),
+                'elapsed_days' => $elapsedDays,
+                'month_days' => $monthDays,
+            ] : null;
 
             return $budget;
         });
@@ -57,14 +66,14 @@ class Finance
             'accounts' => $accounts->values()->map(fn ($row) => ['id' => $row->id, 'title' => $row->title, 'currency' => $row->currency, 'balance_minor' => $row->balance_minor]),
             'upcoming' => $upcoming,
             'savings' => DB::table('savings_goals')->where('user_id', $id)->groupBy('currency')->selectRaw('currency, sum(saved_minor) AS amount')->pluck('amount', 'currency'),
-            'budgets' => $budgets->map(fn ($row) => ['id' => $row->id, 'category' => $row->category, 'currency' => $row->currency, 'amount_minor' => (int) $row->amount_minor, 'spent_minor' => $row->spent_minor, 'status' => $row->status]),
+            'budgets' => $budgets->map(fn ($row) => ['id' => $row->id, 'category' => $row->category, 'currency' => $row->currency, 'amount_minor' => (int) $row->amount_minor, 'spent_minor' => $row->spent_minor, 'status' => $row->status, 'forecast' => $row->forecast]),
             'categories' => $spend->map(fn ($row) => ['currency' => $row->currency, 'category_id' => $row->category_id, 'name' => $categories[$row->category_id] ?? 'Uncategorized', 'amount_minor' => (int) $row->amount_minor]),
         ];
     }
 
-    private function monthlySeries(int $user, Date $month, Date $through): array
+    private function monthlySeries(int $user, Date $month, Date $through, int $months = 6): array
     {
-        $start = $month->subMonths(5);
+        $start = $month->subMonths($months - 1);
         $rows = DB::table('financial_transactions AS t')->join('financial_accounts AS a', 'a.id', '=', 't.account_id')
             ->where('t.user_id', $user)->whereIn('t.kind', ['income', 'expense'])
             ->whereBetween('t.occurred_on', [$start->toDateString(), $through->toDateString()])
@@ -105,12 +114,12 @@ class Finance
     public function overview(int $user, Date $today): array
     {
         $accounts = $this->balances($user, $today);
-        $start = $today->startOfMonth();
+        [$previous, $current] = $this->monthlySeries($user, $today->startOfMonth(), $today, 2);
 
         return [
             'balances' => $accounts->groupBy('currency')->map->sum('balance_minor')->all(),
-            'monthly' => $this->totals($user, $start, $today),
-            'previous' => $this->totals($user, $start->subMonth(), $start->subDay()),
+            'monthly' => $current['totals'],
+            'previous' => $previous['totals'],
         ];
     }
 

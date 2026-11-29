@@ -12,11 +12,17 @@ use Illuminate\Support\Str;
 
 class DispatchScheduledWork
 {
-    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance, private Planning $planning) {}
+    public function __construct(private Records $records, private Calendar $calendar, private Finance $finance, private Planning $planning, private FocusTimer $focus) {}
 
     public function run(): int
     {
         $failed = 0;
+        try {
+            $this->focus->settleDue();
+        } catch (\Throwable $error) {
+            $failed++;
+            report($error);
+        }
         User::with('preference')->chunkById(100, function ($users) use (&$failed) {
             foreach ($users as $user) {
                 try {
@@ -153,7 +159,7 @@ class DispatchScheduledWork
             || DB::table('focus_sessions')->where('user_id', $user->id)->where('study', true)->where(fn ($q) => $q
                 ->whereBetween('finished_at', [$start->utc(), $next->subSecond()->utc()])->orWhereBetween('ends_at', [$start->utc(), $next->subSecond()->utc()]))->exists();
         if ($activity) {
-            $report = $this->planning->week($user, $start, $now->startOfDay());
+            $report = $this->planning->review($user, $start, $now->startOfDay(), 'week');
             $this->deliver($user, $key, [
                 'title' => 'Weekly review ready', 'source' => 'weekly-review', 'week_start' => $start->toDateString(),
                 'summary' => [

@@ -77,6 +77,8 @@ class AccountController extends Controller
             'currency' => 'sometimes|in:'.implode(',', Resources::CURRENCIES), 'intentions' => 'nullable|string|max:4000',
             'modules' => 'sometimes|array|max:9', 'modules.*' => ['distinct', Rule::in(Resources::MODULES)],
             'widgets' => 'sometimes|array|max:8', 'widgets.*' => ['distinct', Rule::in(Resources::WIDGETS)],
+            'widget_sizes' => 'sometimes|array:'.implode(',', Resources::WIDGETS), 'widget_sizes.*' => 'in:wide',
+            'focus_goal_minutes' => 'nullable|integer|between:1,720',
             'quiet_start' => 'nullable|required_with:quiet_end|date_format:H:i', 'quiet_end' => 'nullable|required_with:quiet_start|date_format:H:i',
             'grading_scale' => 'sometimes|numeric|between:1,1000', 'onboarded' => 'sometimes|boolean',
             'reminders_enabled' => 'sometimes|boolean', 'email_notifications' => 'sometimes|boolean',
@@ -167,7 +169,7 @@ class AccountController extends Controller
         foreach (Resources::MAP as $resource => $table) {
             $data[$resource] = $records->relatedMany($records->query($resource, $user->id)->get());
         }
-        foreach (['habit_completions', 'goal_progress', 'activity_logs', 'reminders', 'recurrence_occurrences', 'focus_sessions', 'planner_entries'] as $table) {
+        foreach (['habit_completions', 'goal_progress', 'activity_logs', 'reminders', 'recurrence_occurrences', 'focus_sessions', 'planner_entries', 'study_objectives'] as $table) {
             $data[$table] = DB::table($table)->where('user_id', $user->id)->get();
         }
         $data['account'] = $user->load('preference');

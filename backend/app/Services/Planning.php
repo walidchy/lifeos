@@ -60,15 +60,21 @@ class Planning
         ];
     }
 
-    public function week(User $user, Date $start, Date $today): array
+    public function review(User $user, Date $start, Date $today, string $period): array
     {
         $modules = $user->preference?->modules ?? Resources::MODULES;
-        $until = min($start->addDays(6), $today);
+        $end = match ($period) {
+            'month' => $start->endOfMonth(),
+            'year' => $start->endOfYear(),
+            default => $start->addDays(6),
+        };
+        $until = min($end, $today);
         $bounds = [$start->utc(), $until->endOfDay()->utc()];
         $days = [$start->toDateString(), $until->toDateString()];
         $data = [
             'completed' => [], 'completed_count' => 0, 'missed' => [], 'missed_count' => 0, 'habits_done' => 0,
             'habits_scheduled' => 0, 'study_minutes' => 0, 'timed_study_minutes' => 0, 'finance' => [], 'goals' => [], 'suggestions' => [],
+            'to' => $end->toDateString(),
         ];
         if (in_array('tasks', $modules, true)) {
             $tasks = $this->records->query('tasks', $user->id);
@@ -102,13 +108,13 @@ class Planning
                     ->orWhere(fn ($running) => $running->where('state', 'running')->whereBetween('ends_at', [$bounds[0], $completedBefore])))
                 ->sum('duration_seconds') / 60;
             if (! $data['study_minutes'] && ! $data['timed_study_minutes']) {
-                $data['suggestions'][] = 'Set aside one study session for next week.';
+                $data['suggestions'][] = $period === 'week' ? 'Set aside one study session for next week.' : 'Set aside a study session for the next period.';
             }
         }
         if (in_array('finance', $modules, true)) {
             $data['finance'] = $this->finance->totals($user->id, $start, $until);
             if (array_filter($data['finance'], fn ($currency) => $currency['expense'] > $currency['income'])) {
-                $data['suggestions'][] = 'Review currencies where expenses exceeded income this week.';
+                $data['suggestions'][] = $period === 'week' ? 'Review currencies where expenses exceeded income this week.' : 'Review currencies where expenses exceeded income in this period.';
             }
             if (array_filter($this->finance->budgetHistory($user->id, $start, $until),
                 fn ($budget) => $budget['spent_minor'] * 5 >= $budget['amount_minor'] * 4)) {
@@ -125,5 +131,42 @@ class Planning
         }
 
         return $data;
+    }
+
+    public function studyObjectives(User $user, Date $start, Date $today)
+    {
+        $until = min($start->addDays(6), $today);
+        $completed = $this->records->query('study-sessions', $user->id)->where('completed', true)
+            ->whereBetween('due_on', [$start->toDateString(), $until->toDateString()])
+            ->selectRaw('course_id, sum(minutes) AS minutes')->groupBy('course_id');
+        $end = min($until->endOfDay()->utc(), Date::now('UTC'));
+        $bounds = [$start->utc(), $end];
+        $timed = DB::table('focus_sessions')->where('user_id', $user->id)->where('kind', 'focus')->where('study', true)
+            ->whereNotNull('course_id')
+            ->where(fn ($query) => $query->where('state', 'completed')->whereBetween('finished_at', $bounds)
+                ->orWhere(fn ($running) => $running->where('state', 'running')->whereBetween('ends_at', $bounds)))
+            ->selectRaw('course_id, sum(duration_seconds) / 60 AS minutes')->groupBy('course_id');
+
+        return DB::table('study_objectives AS o')->join('courses AS c', 'c.id', '=', 'o.course_id')
+            ->leftJoinSub($completed, 'logged', 'logged.course_id', '=', 'o.course_id')
+            ->leftJoinSub($timed, 'timed', 'timed.course_id', '=', 'o.course_id')
+            ->where('o.user_id', $user->id)->where('o.starts_on', $start->toDateString())->orderBy('c.title')->orderBy('o.course_id')
+            ->selectRaw('o.course_id, c.title, o.target_minutes, coalesce(logged.minutes, 0)::int AS logged_minutes, coalesce(timed.minutes, 0)::int AS timed_minutes')->get();
+    }
+
+    public function saveStudyObjective(User $user, Date $start, int $course, int $minutes): void
+    {
+        DB::transaction(function () use ($user, $start, $course, $minutes): void {
+            abort_unless($this->records->query('courses', $user->id)->lockForUpdate()->find($course), 404);
+            DB::table('study_objectives')->upsert([
+                'user_id' => $user->id, 'course_id' => $course, 'starts_on' => $start->toDateString(), 'target_minutes' => $minutes,
+            ], ['user_id', 'starts_on', 'course_id'], ['target_minutes']);
+        });
+    }
+
+    public function deleteStudyObjective(User $user, Date $start, int $course): bool
+    {
+        return DB::table('study_objectives')->where('user_id', $user->id)
+            ->where('starts_on', $start->toDateString())->where('course_id', $course)->delete() === 1;
     }
 }

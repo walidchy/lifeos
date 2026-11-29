@@ -133,6 +133,9 @@ class RecordController extends Controller
         if ($sort !== null) {
             $query->reorder();
         }
+        if ($resource === 'notes' && ! $options) {
+            $query->orderByDesc('pinned');
+        }
         if ($sort === 'name') {
             $nameColumn = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
             $query->orderByRaw('lower('.$nameColumn.' collate pg_catalog.pg_c_utf8)');

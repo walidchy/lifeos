@@ -23,18 +23,30 @@ class FocusTimer
     public function summary(User $user): array
     {
         $now = Date::now('UTC')->setMicrosecond(0);
-        $this->completeElapsed($user, $now);
-        $active = $this->withReferences($user)->whereIn('focus_sessions.state', ['running', 'paused'])->first();
-        $history = $this->withReferences($user)->whereIn('focus_sessions.state', ['completed', 'cancelled'])
-            ->latest('focus_sessions.id')->paginate(10)->through($this->present(...));
+        $active = $this->withReferences($user)->where(function (Builder $query) use ($now) {
+            $query->where('state', 'paused')
+                ->orWhere(fn (Builder $running) => $running->where('state', 'running')->where('ends_at', '>', $now));
+        })->first();
+        $history = $this->withReferences($user)->where(function (Builder $query) use ($now) {
+            $query->whereIn('state', ['completed', 'cancelled'])
+                ->orWhere(fn (Builder $elapsed) => $elapsed->where('state', 'running')->where('ends_at', '<=', $now));
+        })->latest('focus_sessions.id')->paginate(10)->through(function (object $session) {
+            if ($session->state === 'running') {
+                $session->state = 'completed';
+                $session->finished_at = $session->ends_at;
+                $session->ends_at = null;
+            }
+
+            return $this->present($session);
+        });
 
         $local = $now->setTimezone($user->preference?->timezone ?? 'UTC');
         $week = $local->startOfWeek(CarbonInterface::MONDAY)->utc();
         $day = $local->startOfDay()->utc();
-        $totals = $this->sessions($user)->where('state', 'completed')->where('kind', 'focus')
-            ->whereBetween('finished_at', [$week, $now])
-            ->selectRaw('SUM(duration_seconds) AS focus_week, SUM(duration_seconds) FILTER (WHERE finished_at >= ?) AS focus_today, '
-                .'SUM(duration_seconds) FILTER (WHERE study) AS study_week, SUM(duration_seconds) FILTER (WHERE study AND finished_at >= ?) AS study_today', [$day, $day])->first();
+        $totals = $this->sessions($user)->whereIn('state', ['completed', 'running'])->where('kind', 'focus')
+            ->whereRaw('COALESCE(finished_at, ends_at) BETWEEN ? AND ?', [$week, $now])
+            ->selectRaw('SUM(duration_seconds) AS focus_week, SUM(duration_seconds) FILTER (WHERE COALESCE(finished_at, ends_at) >= ?) AS focus_today, '
+                .'SUM(duration_seconds) FILTER (WHERE study) AS study_week, SUM(duration_seconds) FILTER (WHERE study AND COALESCE(finished_at, ends_at) >= ?) AS study_today', [$day, $day])->first();
 
         return [
             'server_time' => $now->toIso8601String(),
@@ -96,7 +108,17 @@ class FocusTimer
 
     private function completeElapsed(User $user, Date $now): void
     {
-        $this->sessions($user)->where('state', 'running')->where('ends_at', '<=', $now)->update([
+        $this->settle($this->sessions($user), $now);
+    }
+
+    public function settleDue(): void
+    {
+        $this->settle(DB::table('focus_sessions'), Date::now('UTC')->setMicrosecond(0));
+    }
+
+    private function settle(Builder $sessions, Date $now): void
+    {
+        $sessions->where('state', 'running')->where('ends_at', '<=', $now)->update([
             'state' => 'completed', 'finished_at' => DB::raw('ends_at'), 'ends_at' => null, 'updated_at' => $now,
         ]);
     }

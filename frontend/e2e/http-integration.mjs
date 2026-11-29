@@ -181,6 +181,36 @@ await check('Daily plans and weekly reflections are persisted per account', asyn
   await api(owner, 'PUT', week, { reflection: 'Start on Monday' });
   assert.equal((await api(owner, 'GET', week)).data.entry.reflection, 'Start on Monday');
 });
+await check('Month and year reflections remain separate and owner-scoped', async () => {
+  const monthReview = '/planning/month?date=' + date;
+  const yearReview = '/planning/year?date=' + date;
+  await api(owner, 'PUT', monthReview, { reflection: 'Monthly check-in' });
+  await api(owner, 'PUT', yearReview, { reflection: 'Annual review' });
+  assert.equal((await api(owner, 'GET', monthReview)).data.entry.reflection, 'Monthly check-in');
+  assert.equal((await api(owner, 'GET', yearReview)).data.entry.reflection, 'Annual review');
+  assert.equal((await api(outsider, 'GET', yearReview)).data.entry.reflection, null);
+});
+await check('Study objectives require an owned course and can be removed', async () => {
+  const path = '/planning/study-objectives';
+  const body = { course_id: ids.courses, target_minutes: 120 };
+  await api(outsider, 'PUT', path, body, 422);
+  await api(owner, 'PUT', path, body, 204);
+  const [objective] = (await api(owner, 'GET', path)).data.objectives;
+  assert.equal(objective.course_id, ids.courses);
+  assert.equal(objective.target_minutes, 120);
+  await api(outsider, 'DELETE', path + '/' + ids.courses, undefined, 404);
+  await api(owner, 'DELETE', path + '/' + ids.courses, undefined, 204);
+  assert.deepEqual((await api(owner, 'GET', path)).data.objectives, []);
+});
+await check('Markdown export is private and includes the saved note', async () => {
+  const path = '/notes/' + ids.notes + '/markdown';
+  const response = await owner.request('/api/v1' + path);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/markdown/);
+  assert.match(response.headers.get('cache-control'), /\bno-store\b/);
+  assert.match(response.value, /## Reading/);
+  await api(outsider, 'GET', path, undefined, 404);
+});
 await check('Calendar upload validates and deduplicates ICS events', async () => {
   const calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:ics-api@example.test',
     'SUMMARY:API study event', 'DTSTART;VALUE=DATE:' + date.replaceAll('-', ''), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');

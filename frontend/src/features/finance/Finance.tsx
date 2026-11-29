@@ -14,7 +14,7 @@ import { label } from '../records/schema'
 import { RelationPicker } from '../records/RelationPicker'
 import './finance.css'
 
-type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number; status: 'on_track' | 'near' | 'reached' | 'over' }
+type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number; status: 'on_track' | 'near' | 'reached' | 'over'; forecast: { amount_minor: number; elapsed_days: number; month_days: number } | null }
 type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; category_id: number | null; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[];
   report_month: string; report_through: string; series: { month: string; totals: FinanceTotals }[] }
 const sections = [['Overview', ''], ['Transactions', 'transactions'], ['Accounts', 'accounts'], ['Budgets', 'budgets'], ['Subscriptions', 'subscriptions'], ['Savings goals', 'savings']]
@@ -131,6 +131,11 @@ function BudgetList({ budgets }: { budgets: Budget[] }) {
   const { user } = useWorkspace()
   if (!budgets.length) return <Empty title={t('No budgets set for this month')} />
   const status = { on_track: '', near: 'Near budget limit', reached: 'Budget limit reached', over: 'Over budget' }
-  return <ul className="dashboard-list progress-list">{budgets.map(budget => <li key={budget.id}><div><strong>{budget.category}</strong>{status[budget.status] && <span className="record-meta">{t(status[budget.status])}</span>}
-    <Progress label={budget.category} value={budget.spent_minor / budget.amount_minor * 100} /></div><span className="small">{money(budget.spent_minor, budget.currency, user.preference?.language)} / {money(budget.amount_minor, budget.currency, user.preference?.language)}</span></li>)}</ul>
+  return <>
+    <ul className="dashboard-list progress-list">{budgets.map(budget => <li key={budget.id}><div><strong>{budget.category}</strong>{status[budget.status] && <span className="record-meta">{t(status[budget.status])}</span>}
+      <Progress label={budget.category} value={budget.spent_minor / budget.amount_minor * 100} />
+      {budget.forecast && <span className={'record-meta' + (budget.forecast.amount_minor > budget.amount_minor ? ' negative' : '')}>{t('Projected month-end spending')} {money(budget.forecast.amount_minor, budget.currency, user.preference?.language)}</span>}</div>
+      <span className="small">{money(budget.spent_minor, budget.currency, user.preference?.language)} / {money(budget.amount_minor, budget.currency, user.preference?.language)}</span></li>)}</ul>
+    {budgets.some(budget => budget.forecast) && <details className="finance-data"><summary>{t('How the forecast is calculated')}</summary><p className="muted small">{t('Spending so far is divided by elapsed calendar days, including today, and multiplied by the days in the month. The estimate assumes the same pace and does not include future entries.')}</p></details>}
+  </>
 }
