@@ -56,6 +56,8 @@ php artisan schedule:work
 
 Open [LifeOS](http://127.0.0.1:5173/) when Vite is ready. The scheduler handles recurring tasks and expenses, in-app reminders, and weekly summaries. To run a single pass, use `php artisan lifeos:scheduled-work` from `backend`. Press `Ctrl+C` in the scheduler, Vite, and Laravel windows to stop LifeOS. Leave the PostgreSQL service running.
 
+For a second local instance, configure a separate database and cookie in that PowerShell session first. Set `$env:LIFEOS_API_PORT = '8040'` and `$env:LIFEOS_WEB_PORT = '5240'` before starting the batch file, then browse to `http://127.0.0.1:5240/`. The launcher configures the Vite proxy and Sanctum origin for those ports. The database connection still comes from the Laravel configuration and any process-only overrides. [Separate demo setup](#run-a-separate-demo-workspace)
+
 For optional email, configure the mail transport in `backend/.env`. Password resets use that transport, and optional reminder email also needs `LIFEOS_MAIL_ENABLED=true` and a database queue worker. Start the worker from `backend` with `php artisan queue:work database --tries=1`.
 
 ## Upgrade an existing workspace
@@ -78,6 +80,8 @@ Set-Location ..
 ```
 
 Earlier releases that predate the reminder privacy migration remove obsolete queued reminder email payloads during upgrade. In-app reminder records remain available. An upgrade from the earlier schema was tested against restored synthetic data. [Migration verification](FINAL_REPORT.md#h-functional-testing-report)
+
+The workspace migrations add layout, focus targets, reviews, note pins, notification snoozes, and study objectives. Forward migration preserves existing rows. Rollback of extended review periods and study objectives stops when records depend on those changes. Keep a PostgreSQL backup before downgrading.
 
 ## Troubleshoot local startup
 
