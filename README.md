@@ -95,7 +95,7 @@ Set-Location 'C:\Users\HP\Desktop\LifeOS'
 .\Start-LifeOS.bat
 ```
 
-The launcher checks migration status before opening separate PowerShell windows for Laravel, Vite, and the scheduler. Run `.\Start-LifeOS.bat -CheckOnly` to verify the setup by itself. If either web port is in use, stop the existing LifeOS instance or other listener before starting. Wait for Vite to show its local URL, then open [LifeOS](http://127.0.0.1:5173/).
+The launcher checks migration status before opening separate Command Prompt windows for Laravel, Vite, and the scheduler. Run `.\Start-LifeOS.bat -CheckOnly` to verify the setup by itself. If either web port is in use, stop the existing LifeOS instance or other listener before starting. Wait for Vite to show its local URL, then open [LifeOS](http://127.0.0.1:5173/).
 
 #### Start the services manually
 
