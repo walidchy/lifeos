@@ -119,7 +119,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       </div>
       <nav aria-label={t('Footer navigation')}>
         <a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a>
-        <Link to="/login">{t('Log in')}</Link><a href="/animations/credits.txt">{t('Animation credits')}</a>
+        <Link to="/login">{t('Log in')}</Link>
       </nav>
     </footer>
   </div>
