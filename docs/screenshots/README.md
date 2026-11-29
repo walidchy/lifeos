@@ -1,6 +1,6 @@
 # LifeOS screenshots
 
-The current designs were captured from the local application. Workspace previews use synthetic records in a separate `lifeos_demo` PostgreSQL database.
+The current designs were captured from the local application. Workspace previews show Walid’s demo account with synthetic records in a separate `lifeos_demo` PostgreSQL database.
 
 | Surface | Capture |
 | --- | --- |
@@ -12,4 +12,6 @@ The current designs were captured from the local application. Workspace previews
 | Forms | [Desktop sign-in](sign-in-desktop.jpg) · [Mobile task editor](task-editor-mobile-dark.jpg) |
 | Demo modules | [Finance](../../frontend/public/showcase/finance-light.jpg) · [Education](../../frontend/public/showcase/education-light.jpg) · [Habits](../../frontend/public/showcase/growth-light.jpg) |
 | Planning | [Projects](projects-desktop.jpg) · [Tasks](tasks-desktop.jpg) · [Calendar](calendar-desktop.jpg) |
+| Task timeline | [Desktop](tasks-timeline-1440.jpg) · [Mobile, French and dark](tasks-timeline-390.jpg) |
+| Finance and study | [Financial chart data](finance-chart-data.jpg) · [Mobile filtered transactions](finance-ledger-mobile.jpg) · [Mobile grade simulator](grade-simulator-mobile.jpg) |
 | Reference and progress | [Notes](notes-desktop.jpg) · [Focus timer](focus-desktop.jpg) · [Analytics](analytics-desktop.jpg) |
