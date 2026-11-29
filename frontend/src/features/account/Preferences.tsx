@@ -1,4 +1,4 @@
-import { Download, Grip, Monitor, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { Download, Grip, Keyboard, Monitor, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import { useAppearance } from '../../lib/appearance'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { api, errorText, saveFile, type User } from '../../lib/api'
 import { Brand, Confirm, PageHeading } from '../../components/common'
 import { Button } from '../../components/ui/button'
+import { Modal } from '../../components/ui/dialog'
 import { useWorkspace } from '../workspace/context'
 import { moduleKeys, nav } from '../workspace/navigation'
 import { translate } from '../../lib/i18n'
@@ -32,11 +33,24 @@ export function Onboarding({ user }: { user: User }) {
 export function Settings() {
   const { user, t } = useWorkspace()
   const [params, setParams] = useSearchParams()
+  const [shortcuts, setShortcuts] = useState(false)
   const tab = ['appearance', 'categories', 'tags'].find(option => option === params.get('tab')) ?? 'preferences'
   return <>
-    <PageHeading title={t('Settings')} description={t('Manage your preferences, workspace modules, and reminders.')} actions={<Button asChild variant="outline"><Link to="/profile"><UserRound size={17} /> {t('Profile')}</Link></Button>} />
+    <PageHeading title={t('Settings')} description={t('Manage your preferences, workspace modules, and reminders.')} actions={<>
+      <Button variant="outline" onClick={() => setShortcuts(true)}><Keyboard size={17} /> {t('Keyboard shortcuts')}</Button>
+      <Button asChild variant="outline"><Link to="/profile"><UserRound size={17} /> {t('Profile')}</Link></Button>
+    </>} />
     <div className="tabs">{['Preferences', 'Appearance', 'Categories', 'Tags'].map(option => <button type="button" className={tab === option.toLowerCase() ? 'active' : ''} aria-pressed={tab === option.toLowerCase()} key={option} onClick={() => setParams(option === 'Preferences' ? {} : { tab: option.toLowerCase() }, { replace: true })}>{t(option)}</button>)}</div>
     {tab === 'preferences' ? <section className="panel padded"><PreferencesForm user={user} /></section> : tab === 'appearance' ? <AppearanceSettings /> : <RecordList key={tab} resource={tab} />}
+    {shortcuts && <Modal open title={t('Keyboard shortcuts')} onClose={() => setShortcuts(false)}>
+      <dl className="shortcut-list">
+        <div><dt>{t('Open the command palette')}</dt><dd><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></dd></div>
+        <div><dt>{t('Move through command results')}</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd></div>
+        <div><dt>{t('Open the selected command result')}</dt><dd><kbd>{t('Enter key')}</kbd></dd></div>
+        <div><dt>{t('Move between controls')}</dt><dd><kbd>Tab</kbd> · <kbd>{t('Shift key')}</kbd> + <kbd>Tab</kbd></dd></div>
+        <div><dt>{t('Close a dialog or menu')}</dt><dd><kbd>Esc</kbd></dd></div>
+      </dl>
+    </Modal>}
   </>
 }
 

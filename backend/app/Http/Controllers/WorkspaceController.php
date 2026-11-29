@@ -51,7 +51,21 @@ class WorkspaceController extends Controller
             ]);
         }
 
-        return ['data' => $items];
+        return ['data' => $this->calendar->conflicts($items)];
+    }
+
+    public function rescheduleEvent(Request $request, int $id)
+    {
+        $user = $request->user();
+        abort_unless(in_array('calendar', $user->preference?->modules ?? Resources::MODULES, true), 403);
+        $input = $request->validate([
+            'date' => 'required_without:minutes|date_format:Y-m-d',
+            'minutes' => 'required_without:date|integer|between:1,10080',
+        ]);
+
+        $this->calendar->reschedule($user, $id, $input);
+
+        return response()->noContent();
     }
 
     public function calendarImport(Request $request, IcsImporter $importer)
@@ -234,6 +248,17 @@ class WorkspaceController extends Controller
             ->header('Content-Disposition', 'attachment; filename="journal.json"')->header('Cache-Control', 'private, no-store');
     }
 
+    public function noteMarkdown(Request $request, int $id)
+    {
+        $note = $this->records->query('notes', $request->user()->id)->findOrFail($id);
+
+        return response('# '.$note->title."\n\n".($note->description ?? '')."\n", 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="lifeos-note-'.$id.'.md"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function journalDestroy(Request $request)
     {
         $request->validate(['password' => 'required|current_password:web']);
@@ -267,19 +292,51 @@ class WorkspaceController extends Controller
 
     public function notifications(Request $request)
     {
-        return $request->user()->notifications()->paginate(25);
+        $input = $request->validate(['view' => 'nullable|in:inbox,snoozed']);
+        $user = $request->user();
+        $query = ($input['view'] ?? 'inbox') === 'snoozed'
+            ? $user->notifications()->where('snoozed_until', '>', now())->reorder('snoozed_until')
+            : $user->inboxNotifications();
+
+        return $query->orderBy('id')->paginate(25)->through(function ($notification) {
+            $data = $notification->toArray();
+            $data['snoozed_until'] = $notification->snoozed_until ? Date::parse($notification->snoozed_until, 'UTC')->toISOString() : null;
+
+            return $data;
+        });
     }
 
     public function readNotification(Request $request, string $id)
     {
-        $request->user()->notifications()->findOrFail($id)->markAsRead();
+        $request->user()->inboxNotifications()->findOrFail($id)->markAsRead();
 
         return response()->noContent();
     }
 
     public function readNotifications(Request $request)
     {
-        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        $request->user()->inboxNotifications()->whereNull('read_at')->update(['read_at' => now()]);
+
+        return response()->noContent();
+    }
+
+    public function snoozeNotification(Request $request, string $id)
+    {
+        $input = $request->validate(['duration' => 'required|in:hour,day,week,clear']);
+        $user = $request->user();
+        $notice = $user->notifications()->findOrFail($id);
+        $local = Date::now($user->preference?->timezone ?? 'UTC');
+        $until = match ($input['duration']) {
+            'hour' => $local->utc()->addHour(),
+            'day' => $local->addDay(),
+            'week' => $local->addWeek(),
+            'clear' => null,
+        };
+        $notice->snoozed_until = $until?->utc();
+        if ($until !== null) {
+            $notice->read_at = null;
+        }
+        $notice->save();
 
         return response()->noContent();
     }

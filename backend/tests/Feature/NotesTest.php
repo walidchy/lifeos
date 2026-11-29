@@ -34,10 +34,15 @@ class NotesTest extends TestCase
             ->assertJsonPath('data.0.project_title', 'Book project')->assertJsonPath('data.0.goal_title', 'Finish reading');
         $this->getJson('/api/v1/categories?module=notes&options=1')->assertOk()->assertJsonCount(1, 'data');
         $this->putJson($path.'/'.$note, ['title' => 'Updated private title'])->assertOk()->assertJsonPath('data.tag_ids', [$tag]);
+        $this->putJson($path.'/'.$note, ['pinned' => true])->assertOk()->assertJsonPath('data.pinned', true);
+        $this->getJson($path.'?sort=newest')->assertOk()->assertJsonPath('data.0.id', $note)->assertJsonPath('data.0.pinned', true);
+        $this->get($path.'/'.$note.'/markdown')->assertOk()->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+            ->assertSee('# Updated private title')->assertSee('The narrative changes in chapter three.');
         $this->assertDatabaseHas('activity_logs', ['resource' => 'notes', 'resource_id' => $note, 'title' => null]);
         $this->getJson('/api/v1/me/export')->assertOk()->assertJsonFragment(['title' => 'Updated private title', 'tag_ids' => [$tag]]);
 
         Sanctum::actingAs(User::factory()->create());
+        $this->get($path.'/'.$note.'/markdown')->assertNotFound();
         $this->getJson($path.'?q=narrative&tag_id='.$tag)->assertOk()->assertJsonCount(0, 'data');
         $this->postJson($path, [
             'title' => 'Cross-account references', 'category_id' => $category, 'tag_ids' => [$tag],

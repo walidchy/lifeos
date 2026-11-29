@@ -35,6 +35,9 @@ class FocusTest extends TestCase
         $this->getJson('/api/v1/focus')->assertOk()->assertJsonPath('data.active', null)->assertJsonPath('data.history.data.0.state', 'completed')
             ->assertJsonPath('data.history.data.0.task_title', 'Review chapter')->assertJsonPath('data.history.data.0.course_title', 'Literature')
             ->assertJsonPath('data.totals.study_today', 120)->assertJsonPath('data.totals.study_week', 120);
+        $this->assertDatabaseHas('focus_sessions', ['id' => $session, 'state' => 'running', 'finished_at' => null]);
+        $this->artisan('lifeos:scheduled-work')->assertSuccessful();
+        $this->assertDatabaseHas('focus_sessions', ['id' => $session, 'state' => 'completed', 'ends_at' => null]);
         $this->deleteJson('/api/v1/courses/'.$course)->assertNoContent();
         $this->getJson('/api/v1/focus')->assertOk()->assertJsonPath('data.history.data.0.course_id', null)->assertJsonPath('data.totals.study_today', 120);
     }
@@ -68,5 +71,24 @@ class FocusTest extends TestCase
         $this->patchJson($path, ['action' => 'resume'])->assertOk()->assertJsonPath('data.state', 'cancelled');
         $this->getJson('/api/v1/focus')->assertOk()->assertJsonPath('data.totals.study_week', 0);
         $this->postJson('/api/v1/focus/sessions', ['kind' => 'long_break', 'minutes' => 15])->assertCreated();
+    }
+
+    public function test_layout_and_daily_focus_goal_are_validated_and_persisted_per_owner(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $this->putJson('/api/v1/me/preferences', ['widget_sizes' => ['unknown' => 'wide']])->assertUnprocessable();
+        $this->putJson('/api/v1/me/preferences', ['widget_sizes' => ['calendar' => 'unknown']])->assertUnprocessable();
+        $this->putJson('/api/v1/me/preferences', ['focus_goal_minutes' => 721])->assertUnprocessable();
+        $this->putJson('/api/v1/me/preferences', ['widgets' => ['calendar', 'tasks'], 'widget_sizes' => ['calendar' => 'wide'], 'focus_goal_minutes' => 90])->assertOk();
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.preference.widgets.0', 'calendar')
+            ->assertJsonPath('data.preference.widget_sizes.calendar', 'wide')->assertJsonPath('data.preference.focus_goal_minutes', 90);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.preference', null);
+
+        Sanctum::actingAs($owner);
+        $this->putJson('/api/v1/me/preferences', ['widget_sizes' => [], 'focus_goal_minutes' => null])->assertOk()
+            ->assertJsonPath('data.preference.widget_sizes', [])->assertJsonPath('data.preference.focus_goal_minutes', null);
     }
 }

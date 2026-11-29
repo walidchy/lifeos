@@ -109,7 +109,8 @@ final class Resources
                 'entry_on' => ['required', 'date_format:Y-m-d', $unique('entry_on')],
                 'mood' => 'nullable|in:great,good,neutral,low,difficult', 'achievements' => 'nullable|string|max:10000',
             ],
-            'notes' => $named + $tags + [
+            'notes' => $rangeNamed + $tags + [
+                'pinned' => 'sometimes|boolean',
                 'category_id' => $category('notes'), 'course_id' => $link('courses'),
                 'project_id' => $link('projects'), 'goal_id' => $link('goals'),
             ],

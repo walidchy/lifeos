@@ -12,6 +12,62 @@ class PlanningTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_study_objectives_link_owned_course_activity_to_the_local_week_and_are_exportable(): void
+    {
+        $this->travelTo(Date::parse('2026-03-30T03:30:00Z'));
+        $owner = User::factory()->create();
+        $owner->preference()->create(['timezone' => 'America/New_York']);
+        Sanctum::actingAs($owner);
+        $path = '/api/v1/planning/study-objectives';
+        $course = $this->postJson('/api/v1/courses', ['title' => 'Chemistry'])->assertCreated()->json('data.id');
+        $this->putJson($path, ['course_id' => $course, 'target_minutes' => 10081])->assertUnprocessable();
+        $this->putJson($path, ['course_id' => $course, 'target_minutes' => 120])->assertNoContent();
+        $this->putJson($path.'?date=2026-03-25', ['course_id' => $course, 'target_minutes' => 90])->assertNoContent();
+        foreach ([['2026-03-29', 35, true], ['2026-03-29', 55, false], ['2026-03-30', 20, true]] as [$date, $minutes, $completed]) {
+            $this->postJson('/api/v1/study-sessions', ['title' => 'Kinetics', 'course_id' => $course, 'due_on' => $date,
+                'minutes' => $minutes, 'completed' => $completed])->assertCreated();
+        }
+        $this->postJson('/api/v1/focus/sessions', ['kind' => 'focus', 'minutes' => 10, 'course_id' => $course])->assertCreated();
+        $this->travelTo(Date::parse('2026-03-30T03:45:00Z'));
+        $this->getJson($path)->assertOk()->assertJsonPath('data.from', '2026-03-23')->assertJsonPath('data.current', true)
+            ->assertJsonPath('data.objectives.0.course_id', $course)->assertJsonPath('data.objectives.0.target_minutes', 90)
+            ->assertJsonPath('data.objectives.0.logged_minutes', 35)->assertJsonPath('data.objectives.0.timed_minutes', 10);
+        $this->getJson('/api/v1/me/export')->assertOk()->assertJsonCount(1, 'study_objectives');
+        $this->travelTo(Date::parse('2026-03-30T04:00:00Z'));
+        $this->getJson($path)->assertOk()->assertJsonCount(0, 'data.objectives');
+        $prior = '?date=2026-03-29';
+        $this->getJson($path.$prior)->assertOk()->assertJsonPath('data.current', false)->assertJsonPath('data.objectives.0.logged_minutes', 35);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson($path.$prior)->assertOk()->assertJsonCount(0, 'data.objectives');
+        $this->putJson($path.$prior, ['course_id' => $course, 'target_minutes' => 70])->assertUnprocessable();
+        $this->deleteJson($path.'/'.$course.$prior)->assertNotFound();
+        Sanctum::actingAs($owner);
+        $this->deleteJson($path.'/'.$course.$prior)->assertNoContent();
+        $this->putJson($path, ['course_id' => $course, 'target_minutes' => 120])->assertNoContent();
+        $this->deleteJson('/api/v1/courses/'.$course)->assertNoContent();
+        $this->assertDatabaseCount('study_objectives', 0);
+    }
+
+    public function test_month_and_year_reviews_have_separate_owner_scoped_reflections_and_real_totals(): void
+    {
+        $this->travelTo(Date::parse('2026-06-12T12:00:00Z'));
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/v1/tasks', ['title' => 'Current work', 'status' => 'completed'])->assertCreated();
+        $this->putJson('/api/v1/planning/month?date=2026-06-05', ['reflection' => 'June reflection'])->assertOk();
+        $this->putJson('/api/v1/planning/year', ['reflection' => 'Year reflection'])->assertOk();
+        $this->getJson('/api/v1/planning/month')->assertOk()->assertJsonPath('data.from', '2026-06-01')
+            ->assertJsonPath('data.to', '2026-06-30')->assertJsonPath('data.entry.reflection', 'June reflection')->assertJsonPath('data.completed_count', 1);
+        $this->getJson('/api/v1/planning/year')->assertOk()->assertJsonPath('data.from', '2026-01-01')
+            ->assertJsonPath('data.to', '2026-12-31')->assertJsonPath('data.entry.reflection', 'Year reflection')->assertJsonPath('data.completed_count', 1);
+        $this->getJson('/api/v1/planning/month?date=2026-05-02')->assertOk()->assertJsonPath('data.completed_count', 0)
+            ->assertJsonPath('data.entry.reflection', null);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/planning/year')->assertOk()->assertJsonPath('data.entry.reflection', null)->assertJsonPath('data.completed_count', 0);
+    }
+
     public function test_plans_are_owned_dated_validated_and_exported(): void
     {
         $this->travelTo(Date::parse('2026-12-01T02:00:00Z'));

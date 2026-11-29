@@ -11,6 +11,29 @@ class CalendarTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_owned_events_can_be_rescheduled_across_dst_and_calendar_flags_overlaps(): void
+    {
+        $owner = User::factory()->create();
+        $owner->preference()->create(['timezone' => 'America/New_York']);
+        Sanctum::actingAs($owner);
+        $create = fn ($title, $start, $end) => $this->postJson('/api/v1/events', [
+            'title' => $title, 'starts_at' => $start, 'ends_at' => $end, 'timezone' => 'America/New_York',
+        ])->assertCreated()->json('data.id');
+        $id = $create('Planning', '2026-03-07T09:00', '2026-03-07T10:00');
+        $create('Overlap', '2026-03-09T09:30', '2026-03-09T10:00');
+        $create('Adjacent', '2026-03-09T10:15', '2026-03-09T11:00');
+        $path = '/api/v1/calendar/events/'.$id.'/schedule';
+        $this->putJson($path, ['date' => '2026-03-09', 'minutes' => 75])->assertNoContent();
+        $this->getJson('/api/v1/calendar?from=2026-03-09&to=2026-03-09')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.starts_at', '2026-03-09T13:00:00+00:00')
+            ->assertJsonPath('data.0.ends_at', '2026-03-09T14:15:00+00:00')->assertJsonPath('data.0.conflict', true)
+            ->assertJsonPath('data.1.conflict', true)->assertJsonMissingPath('data.2.conflict');
+        $this->putJson($path, ['minutes' => 0])->assertUnprocessable();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->putJson($path, ['date' => '2026-03-10'])->assertNotFound();
+    }
+
     public function test_class_occurrences_and_ics_respect_semester_and_workspace_filters(): void
     {
         $user = User::factory()->create();

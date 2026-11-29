@@ -25,7 +25,12 @@ class FinanceTest extends TestCase
             $save('transactions', ['title' => $title, 'kind' => 'expense', 'amount_minor' => 1250, 'account_id' => $account,
                 'category_id' => $category, 'occurred_on' => $date]);
         }
-        $this->getJson('/api/v1/finance?month=2026-03')->assertOk()->assertJsonFragment(['category_id' => $food, 'currency' => 'EUR', 'amount_minor' => 1250]);
+        $save('budgets', ['category_id' => $food, 'currency' => 'EUR', 'month_on' => '2026-03-01', 'amount_minor' => 2000]);
+        $save('budgets', ['category_id' => $food, 'currency' => 'EUR', 'month_on' => '2026-02-01', 'amount_minor' => 2000]);
+        $this->getJson('/api/v1/finance?month=2026-03')->assertOk()
+            ->assertJsonFragment(['category_id' => $food, 'currency' => 'EUR', 'amount_minor' => 1250])
+            ->assertJsonPath('data.budgets.0.forecast', ['amount_minor' => 2422, 'elapsed_days' => 16, 'month_days' => 31]);
+        $this->getJson('/api/v1/finance?month=2026-02')->assertOk()->assertJsonPath('data.budgets.0.forecast', null);
         $query = '/api/v1/transactions?kind=expense&currency=EUR&from=2026-03-01&to=2026-03-16';
         $this->getJson($query.'&category_id='.$food)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Market');
         $this->getJson($query.'&uncategorized=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Uncategorized fare');

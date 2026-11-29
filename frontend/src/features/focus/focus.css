@@ -7,3 +7,14 @@
 .focus-totals { display: grid; gap: 8px; margin-block: 14px 0; }
 .focus-totals > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding-block: 5px; }
 .focus-totals dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.focus-sound { margin-block-start: 15px; }
+.focus-goal { margin-block-start: 16px; padding-block-start: 14px; border-block-start: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.focus-goal .field { flex: 1 1 150px; }
+.focus-goal p { flex-basis: 100%; }
+.focus-goal-progress { margin-block-start: 12px; }
+.focus-goal-progress p { margin-block-end: 6px; }
+.modal-content.fullscreen-dialog { inset: 0; transform: none; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; background: var(--bg); animation: none; }
+.immersive-timer { display: grid; place-content: center; justify-items: center; gap: 10px; flex: 1; text-align: center; }
+.immersive-timer .focus-clock { font-size: clamp(3.5rem, 18vw, 9rem); }
+.immersive-timer .focus-actions { justify-content: center; }
+.focus-finished { display: inline-flex; align-items: center; gap: 10px; }

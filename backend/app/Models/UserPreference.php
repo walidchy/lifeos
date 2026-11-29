@@ -13,7 +13,7 @@ class UserPreference extends Model
     protected function casts(): array
     {
         return [
-            'modules' => 'array', 'widgets' => 'array', 'onboarded' => 'boolean',
+            'modules' => 'array', 'widgets' => 'array', 'widget_sizes' => 'array', 'focus_goal_minutes' => 'integer', 'onboarded' => 'boolean',
             'reminders_enabled' => 'boolean', 'email_notifications' => 'boolean',
         ];
     }

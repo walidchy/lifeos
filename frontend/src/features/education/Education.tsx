@@ -9,6 +9,7 @@ import { RecordList } from '../records/RecordList'
 import { dayNames } from '../records/schema'
 import { Timetable } from './Timetable'
 import { GradeSimulation, type SimulationCourse } from './GradeSimulation'
+import { StudyObjectives } from './StudyObjectives'
 
 const sections = [['Overview', ''], ['Courses', 'courses'], ['Classes', 'classes'], ['Exams', 'exams'], ['Assignments', 'assignments'], ['Grades', 'grades'], ['Study planner', 'study-sessions'], ['Academic years', 'academic-years'], ['Semesters', 'semesters'], ['Professors', 'professors']]
 type GradeSummary = { average: number | null; scale: number; courses: { id: number; title: string; average: number }[]; simulation_courses: SimulationCourse[] }
@@ -34,6 +35,7 @@ export function Education({ page = '' }: { page?: string }) {
       {page === 'grades' && <div className="section-gap dashboard-grid">{gradePanel}{summary && <GradeSimulation courses={summary.simulation_courses} scale={summary.scale} />}</div>}
       {page === 'classes' && <Timetable />}
       {page === 'study-sessions' && <div className="dashboard-grid section-gap">{studyPanel}
+        <StudyObjectives />
         <section className="panel padded" aria-label={t('Upcoming study sessions')}>
           <h2>{t('Upcoming study sessions')}</h2>
           {planned.isPending ? <Loading count={2} /> : planned.isError ? <QueryError error={planned.error} retry={() => void planned.refetch()} /> :
