@@ -2,6 +2,7 @@
 
 ## Premium redesign
 
+- Renamed the isolated demo profile to Walid and recaptured the dashboard, homepage, and portfolio screens that show the demo name.
 - Tasks now have a date-grouped timeline, a task-filtered calendar shortcut, and a browser preference for the workspace and each project. Projects have a grid, a list, a status filter, and a clearer progress detail. Finance category figures open the transactions behind the selected amount, and the income and expenses chart has a readable data table. Education's grade simulator uses recorded assessment weights and shows a projected course average without editing grades.
 - Calendar can jump to a specific date and remember its selected view. Timed events that end exactly at midnight stay on the day they occupy. Submitting a form shows a shared progress indicator. The Laravel maintenance view preserves HTTP 503 and follows browser language and color scheme.
 - The module pass verified populated Tasks, Projects, Finance, and grade simulation at desktop, tablet, and mobile sizes. Laravel passed 59 tests and 1,147 assertions. Frontend lint, five tests, TypeScript, and the production build passed. Desktop and mobile Chromium passed the final checks for record drafts and saved sorting, the calendar midnight boundary, and private offline fallback. Settings now keep the selected tab and sort across reloads.

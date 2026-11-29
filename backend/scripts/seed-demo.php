@@ -37,7 +37,7 @@ $records = $app->make(Records::class);
 $checkIns = $app->make(Habits::class);
 
 $connection->transaction(function () use ($records, $checkIns, $email, $password, $today, $date) {
-    $user = User::create(['name' => 'Camille Morgan', 'email' => $email, 'password' => $password]);
+    $user = User::create(['name' => 'Walid', 'email' => $email, 'password' => $password]);
     $user->preference()->create([
         'language' => 'en', 'timezone' => 'Europe/Paris', 'currency' => 'EUR', 'onboarded' => true,
         'modules' => Resources::MODULES, 'widgets' => Resources::WIDGETS,
