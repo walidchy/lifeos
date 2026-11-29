@@ -9,8 +9,8 @@ import { Button } from '../../components/ui/button'
 import { useWorkspace } from '../workspace/context'
 import { label, schemas } from './schema'
 
-export function RecordList({ resource, fixed = {}, createDefaults = {}, title, search = true, rowContent }: {
-  resource: string; fixed?: Record<string, string | number | undefined>; createDefaults?: Record<string, unknown>; title?: string; search?: boolean; rowContent?: (row: Row) => ReactNode;
+export function RecordList({ resource, fixed = {}, createDefaults = {}, title, search = true, rowContent, className = '' }: {
+  resource: string; fixed?: Record<string, string | number | undefined>; createDefaults?: Record<string, unknown>; title?: string; search?: boolean; rowContent?: (row: Row) => ReactNode; className?: string;
 }) {
   const { t, openEditor, user } = useWorkspace()
   const [params, setParams] = useSearchParams()
@@ -28,7 +28,7 @@ export function RecordList({ resource, fixed = {}, createDefaults = {}, title, s
     if (value) next.set(key, value); else next.delete(key)
     setPage(1); setParams(next, { replace: true })
   }
-  return <section className="panel record-panel">
+  return <section className={`panel record-panel ${className}`.trim()}>
     <div className="record-toolbar"><h2>{t(title ?? schema.plural)}</h2><div className="heading-actions">
       {search && <label className="inline-search"><Search size={16} /><input type="search" aria-label={t('Search ' + schema.plural.toLowerCase())} placeholder={t('Search') + '…'} maxLength={120} value={q} onChange={event => updateFilter('q', event.target.value)} /></label>}
       <label className="record-sort"><ArrowDownUp size={14} aria-hidden="true" /><select aria-label={t('Sort records')} value={sort} onChange={event => updateFilter('sort', event.target.value)}>{orders.map(([value, name]) => <option key={value} value={value}>{t(name)}</option>)}</select></label>

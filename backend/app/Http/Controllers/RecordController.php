@@ -22,14 +22,20 @@ class RecordController extends Controller
             'q' => 'nullable|string|max:120', 'page' => 'sometimes|integer|min:1', 'limit' => 'sometimes|integer|between:1,100',
             'view' => 'sometimes|in:today,upcoming,overdue,all,completed,archived', 'status' => 'nullable|string|max:30',
             'kind' => $resource === 'transactions' ? 'nullable|in:income,expense,transfer' : 'exclude',
+            'currency' => $resource === 'transactions' ? 'nullable|in:'.implode(',', Resources::CURRENCIES) : 'exclude',
+            'uncategorized' => $resource === 'transactions' ? 'sometimes|boolean' : 'exclude',
             'project_id' => 'nullable|integer', 'goal_id' => 'nullable|integer', 'course_id' => 'nullable|integer',
             'tag_id' => 'nullable|integer', 'category_id' => 'nullable|integer', 'priority' => 'nullable|in:low,medium,high,urgent',
             'entry_on' => 'nullable|date_format:Y-m-d',
-            'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
+            'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d'.($request->filled('from') ? '|after_or_equal:from' : ''),
             'module' => 'nullable|in:'.implode(',', Resources::CATEGORY_MODULES),
             'options' => 'sometimes|boolean', 'exclude' => 'nullable|integer|min:1',
             'upcoming' => 'sometimes|boolean',
-            'sort' => $resource === 'budgets' ? 'sometimes|in:newest,oldest' : 'sometimes|in:newest,oldest,name',
+            'sort' => 'sometimes|in:'.match ($resource) {
+                'budgets' => 'newest,oldest',
+                'tasks' => 'newest,oldest,name,due',
+                default => 'newest,oldest,name',
+            },
             'ids' => ['nullable', 'string', 'max:524', 'regex:/^[1-9][0-9]{0,17}(,[1-9][0-9]{0,17}){0,24}$/D'],
         ]);
         $options = $filters['options'] ?? false;
@@ -87,8 +93,18 @@ class RecordController extends Controller
                 ->when(isset($filters['from']), fn ($q) => $q->where('entry_on', '>=', $filters['from']))
                 ->when(isset($filters['to']), fn ($q) => $q->where('entry_on', '<=', $filters['to']));
         }
-        if ($resource === 'transactions' && isset($filters['kind'])) {
-            $query->where('kind', $filters['kind']);
+        if ($resource === 'transactions') {
+            $query->when(isset($filters['kind']), fn ($q) => $q->where('kind', $filters['kind']))
+                ->when(isset($filters['from']), fn ($q) => $q->where('occurred_on', '>=', $filters['from']))
+                ->when(isset($filters['to']), fn ($q) => $q->where('occurred_on', '<=', $filters['to']));
+            if (! empty($filters['uncategorized'])) {
+                $query->whereNull('category_id');
+            } elseif (isset($filters['category_id'])) {
+                $query->where('category_id', $filters['category_id']);
+            }
+            if (isset($filters['currency'])) {
+                $query->whereIn('account_id', $this->records->query('accounts', $user->id)->where('currency', $filters['currency'])->select('id'));
+            }
         }
         foreach (['milestones' => 'project_id', 'goal-milestones' => 'goal_id', 'grades' => 'course_id', 'classes' => 'course_id', 'assignments' => 'course_id', 'exams' => 'course_id', 'study-sessions' => 'course_id'] as $type => $key) {
             if ($resource === $type && isset($filters[$key])) {
@@ -120,6 +136,9 @@ class RecordController extends Controller
         if ($sort === 'name') {
             $nameColumn = in_array($resource, ['categories', 'tags'], true) ? 'name' : 'title';
             $query->orderByRaw('lower('.$nameColumn.' collate pg_catalog.pg_c_utf8)');
+        }
+        if ($sort === 'due') {
+            $query->orderByRaw('due_on asc nulls last, due_time asc nulls last');
         }
         $result = $query->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc')
             ->paginate($filters['limit'] ?? 30, $options ? $columns : ['*']);

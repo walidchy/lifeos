@@ -2,7 +2,7 @@ import { Download, Grip, ShieldCheck, UserRound } from 'lucide-react'
 import { useAppearance } from '../../lib/appearance'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, errorText, saveFile, type User } from '../../lib/api'
 import { Brand, Confirm, PageHeading } from '../../components/common'
@@ -31,10 +31,11 @@ export function Onboarding({ user }: { user: User }) {
 
 export function Settings() {
   const { user, t } = useWorkspace()
-  const [tab, setTab] = useState('preferences')
+  const [params, setParams] = useSearchParams()
+  const tab = ['categories', 'tags'].find(option => option === params.get('tab')) ?? 'preferences'
   return <>
     <PageHeading title={t('Settings')} description={t('Manage your preferences, workspace modules, and reminders.')} actions={<Button asChild variant="outline"><Link to="/profile"><UserRound size={17} /> {t('Profile')}</Link></Button>} />
-    <div className="tabs">{['Preferences', 'Categories', 'Tags'].map(option => <button type="button" className={tab === option.toLowerCase() ? 'active' : ''} key={option} onClick={() => setTab(option.toLowerCase())}>{t(option)}</button>)}</div>
+    <div className="tabs">{['Preferences', 'Categories', 'Tags'].map(option => <button type="button" className={tab === option.toLowerCase() ? 'active' : ''} aria-pressed={tab === option.toLowerCase()} key={option} onClick={() => setParams(option === 'Preferences' ? {} : { tab: option.toLowerCase() }, { replace: true })}>{t(option)}</button>)}</div>
     {tab === 'preferences' ? <section className="panel padded"><PreferencesForm user={user} /></section> : <RecordList key={tab} resource={tab} />}
   </>
 }
@@ -90,7 +91,7 @@ function PreferencesForm({ user, onboarding, onSaved }: { user: User; onboarding
       <label className="field">{t('Quiet period ends')}<input name="quiet_end" type="time" defaultValue={pref?.quiet_end?.slice(0, 5) ?? ''} /></label>
     </div></fieldset>}
     {failure && <p className="form-error" role="alert">{failure}</p>}
-    <div className="form-footer">{onboarding && choosingModules && <Button type="button" variant="outline" disabled={busy} onClick={() => setChoosingModules(false)}>{t('Back')}</Button>}<Button disabled={busy}>{busy ? t('Saving…') : onboarding ? t(choosingModules ? 'Open workspace' : 'Continue') : t('Save settings')}</Button></div>
+    <div className="form-footer">{onboarding && choosingModules && <Button type="button" variant="outline" disabled={busy} onClick={() => setChoosingModules(false)}>{t('Back')}</Button>}<Button busy={busy}>{busy ? t('Saving…') : onboarding ? t(choosingModules ? 'Open workspace' : 'Continue') : t('Save settings')}</Button></div>
   </form>
 }
 

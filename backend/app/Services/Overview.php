@@ -163,19 +163,23 @@ class Overview
     {
         $scale = (float) ($user->preference?->grading_scale ?? 20);
         $averages = [];
+        $simulation = [];
         $total = $weight = 0;
         $byCourse = $this->records->query('grades', $user->id)->get()->groupBy('course_id');
-        foreach ($this->records->query('courses', $user->id)->get() as $course) {
+        foreach ($this->records->query('courses', $user->id)->orderBy('id')->get() as $course) {
             $grades = $byCourse->get($course->id);
+            $assessmentWeight = (float) ($grades?->sum('weight') ?? 0);
+            $weightedPoints = (float) ($grades?->sum(fn ($grade) => $grade->score / $grade->maximum * $grade->weight) ?? 0);
+            $simulation[] = ['id' => $course->id, 'title' => $course->title, 'weight' => $assessmentWeight, 'points' => $weightedPoints];
             if (! $grades) {
                 continue;
             }
-            $score = $grades->sum(fn ($grade) => $grade->score / $grade->maximum * $grade->weight) / $grades->sum('weight') * $scale;
+            $score = $weightedPoints / $assessmentWeight * $scale;
             $total += $score * $course->weight;
             $weight += $course->weight;
             $averages[] = ['id' => $course->id, 'title' => $course->title, 'average' => round($score, 2)];
         }
 
-        return ['average' => $weight ? round($total / $weight, 2) : null, 'scale' => $scale, 'courses' => $averages];
+        return ['average' => $weight ? round($total / $weight, 2) : null, 'scale' => $scale, 'courses' => $averages, 'simulation_courses' => $simulation];
     }
 }

@@ -119,7 +119,9 @@ class ModulesTest extends TestCase
         $b = $this->createRecord('courses', ['title' => 'Design', 'weight' => 1]);
         $this->createRecord('grades', ['title' => 'Midterm', 'course_id' => $a, 'score' => 15, 'maximum' => 20]);
         $this->createRecord('grades', ['title' => 'Project', 'course_id' => $b, 'score' => 90, 'maximum' => 100]);
-        $this->getJson('/api/v1/grade-summary')->assertOk()->assertJsonPath('data.average', 15.75)->assertJsonPath('data.scale', 20);
+        $this->getJson('/api/v1/grade-summary')->assertOk()->assertJsonPath('data.average', 15.75)->assertJsonPath('data.scale', 20)
+            ->assertJsonPath('data.simulation_courses.0.id', $a)->assertJsonPath('data.simulation_courses.0.weight', 1)
+            ->assertJsonPath('data.simulation_courses.0.points', 0.75);
         $this->createRecord('study-sessions', ['title' => 'Revision', 'course_id' => $a, 'due_on' => '2026-11-27', 'minutes' => 75]);
         $this->getJson('/api/v1/analytics?period=week&date=2026-11-27')->assertOk()->assertJsonPath('data.study_minutes', 75);
     }

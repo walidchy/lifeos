@@ -58,7 +58,7 @@ class Finance
             'upcoming' => $upcoming,
             'savings' => DB::table('savings_goals')->where('user_id', $id)->groupBy('currency')->selectRaw('currency, sum(saved_minor) AS amount')->pluck('amount', 'currency'),
             'budgets' => $budgets->map(fn ($row) => ['id' => $row->id, 'category' => $row->category, 'currency' => $row->currency, 'amount_minor' => (int) $row->amount_minor, 'spent_minor' => $row->spent_minor, 'status' => $row->status]),
-            'categories' => $spend->map(fn ($row) => ['currency' => $row->currency, 'name' => $categories[$row->category_id] ?? 'Uncategorized', 'amount_minor' => (int) $row->amount_minor]),
+            'categories' => $spend->map(fn ($row) => ['currency' => $row->currency, 'category_id' => $row->category_id, 'name' => $categories[$row->category_id] ?? 'Uncategorized', 'amount_minor' => (int) $row->amount_minor]),
         ];
     }
 

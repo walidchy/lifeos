@@ -8,9 +8,10 @@ import { recordPath } from '../workspace/navigation'
 import { RecordList } from '../records/RecordList'
 import { dayNames } from '../records/schema'
 import { Timetable } from './Timetable'
+import { GradeSimulation, type SimulationCourse } from './GradeSimulation'
 
 const sections = [['Overview', ''], ['Courses', 'courses'], ['Classes', 'classes'], ['Exams', 'exams'], ['Assignments', 'assignments'], ['Grades', 'grades'], ['Study planner', 'study-sessions'], ['Academic years', 'academic-years'], ['Semesters', 'semesters'], ['Professors', 'professors']]
-type GradeSummary = { average: number | null; scale: number; courses: { id: number; title: string; average: number }[] }
+type GradeSummary = { average: number | null; scale: number; courses: { id: number; title: string; average: number }[]; simulation_courses: SimulationCourse[] }
 export function Education({ page = '' }: { page?: string }) {
   const { user, t, openEditor } = useWorkspace()
   const grades = useData<GradeSummary>('/grade-summary', page === '' || page === 'grades')
@@ -30,7 +31,7 @@ export function Education({ page = '' }: { page?: string }) {
       {gradePanel}{studyPanel}
       <section className="panel padded"><h2><BookOpen size={19} /> {t('Upcoming exams')}</h2>{exams.isPending ? <Loading count={2} /> : exams.isError ? <QueryError error={exams.error} retry={() => void exams.refetch()} /> : upcoming.length ? <ul className="dashboard-list">{upcoming.map(row => <li key={row.id}><span className="date-chip">{niceDay(str(row, 'due_on'), locale)}</span><span className="item-title">{str(row, 'title')}</span><span className="pill">{countdown(str(row, 'due_on'))} {t('days')}</span></li>)}</ul> : <Empty title={t('No upcoming exams')} />}</section>
     </div> : <>
-      {page === 'grades' && <div className="section-gap">{gradePanel}</div>}
+      {page === 'grades' && <div className="section-gap dashboard-grid">{gradePanel}{summary && <GradeSimulation courses={summary.simulation_courses} scale={summary.scale} />}</div>}
       {page === 'classes' && <Timetable />}
       {page === 'study-sessions' && <div className="dashboard-grid section-gap">{studyPanel}
         <section className="panel padded" aria-label={t('Upcoming study sessions')}>

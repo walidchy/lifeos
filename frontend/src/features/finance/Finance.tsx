@@ -1,7 +1,7 @@
 import { useAppearance } from '../../lib/appearance'
 import { ArrowDownLeft, ArrowUpRight, Download, Plus, Upload, Wallet } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { NavLink, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { toast } from 'sonner'
@@ -11,12 +11,15 @@ import { Button } from '../../components/ui/button'
 import { useWorkspace } from '../workspace/context'
 import { RecordList } from '../records/RecordList'
 import { label } from '../records/schema'
+import { RelationPicker } from '../records/RelationPicker'
+import './finance.css'
 
 type Budget = { id: number; category: string; currency: string; amount_minor: number; spent_minor: number; status: 'on_track' | 'near' | 'reached' | 'over' }
-type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[];
+type Summary = { balances: Record<string, number>; monthly: FinanceTotals; previous: FinanceTotals; savings: Record<string, number>; budgets: Budget[]; categories: { currency: string; category_id: number | null; name: string; amount_minor: number }[]; upcoming: { id: number; title: string; date: string; currency: string; amount_minor: number }[]; accounts: { id: number; title: string; currency: string; balance_minor: number }[];
   report_month: string; report_through: string; series: { month: string; totals: FinanceTotals }[] }
 const sections = [['Overview', ''], ['Transactions', 'transactions'], ['Accounts', 'accounts'], ['Budgets', 'budgets'], ['Subscriptions', 'subscriptions'], ['Savings goals', 'savings']]
 const transactionKinds = ['income', 'expense', 'transfer']
+const currencies = ['MAD', 'EUR', 'USD']
 
 export function Finance({ page = '' }: { page?: string }) {
   const { t, user, openEditor } = useWorkspace()
@@ -26,6 +29,18 @@ export function Finance({ page = '' }: { page?: string }) {
   const [params, setParams] = useSearchParams()
   const selectedKind = params.get('kind') ?? ''
   const kind = transactionKinds.includes(selectedKind) ? selectedKind : ''
+  const ledgerCurrency = currencies.find(code => code === params.get('currency')) ?? ''
+  const category = params.get('category') ?? ''
+  const from = params.get('from') ?? ''
+  const to = params.get('to') ?? ''
+  const ledger = { kind: kind || undefined, currency: ledgerCurrency || undefined, from: from || undefined, to: to || undefined,
+    category_id: /^[1-9]\d*$/.test(category) ? category : undefined, uncategorized: category === 'none' ? 1 : undefined }
+  function changeLedger(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
   const currentMonth = localDay(user.preference?.timezone ?? 'UTC').slice(0, 7)
   const month = page === '' ? params.get('month') ?? '' : ''
   const summary = useData<Summary>(query('/finance', { month }))
@@ -38,7 +53,7 @@ export function Finance({ page = '' }: { page?: string }) {
   const codes = [...new Set([preferred, currency, ...Object.keys(data?.balances ?? {}), ...Object.keys(data?.savings ?? {}), ...(data?.budgets ?? []).map(budget => budget.currency)])]
   const current = data?.monthly[currency] ?? { income: 0, expense: 0 }
   const previous = data?.previous[currency] ?? { income: 0, expense: 0 }
-  const chart = data?.series.map(row => ({ name: niceDay(row.month + '-01', language, { month: 'short' }), ...(row.totals[currency] ?? { income: 0, expense: 0 }) })) ?? []
+  const chart = data?.series.map(row => ({ month: row.month, name: niceDay(row.month + '-01', language, { month: 'short' }), ...(row.totals[currency] ?? { income: 0, expense: 0 }) })) ?? []
   const exportCsv = () => void saveFile('/finance/csv', 'transactions.csv').catch(error => toast.error(errorText(error)))
   const exportMonth = (month: string) => void saveFile(query('/finance/csv', { month }), 'lifeos-finance-' + month + '.csv').catch(error => toast.error(errorText(error)))
   const importCsv = async (selected?: File) => {
@@ -51,7 +66,7 @@ export function Finance({ page = '' }: { page?: string }) {
   }
   const addTransaction = (type: 'income' | 'expense') => openEditor({ resource: 'transactions', defaults: { kind: type } })
   return <>
-    <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export CSV')}</Button></> : page === '' && accounts.isSuccess && (accounts.data.data.length ? <>
+    <PageHeading title={t('Finance')} description={t('Track accounts, spending, and savings in your own currencies.')} actions={page === 'transactions' ? <><input className="sr-only" tabIndex={-1} ref={file} type="file" accept=".csv,text/csv" onChange={e => void importCsv(e.target.files?.[0])} /><Button variant="outline" disabled={uploading} onClick={() => file.current?.click()}><Upload size={16} /> {uploading ? t('Importing…') : t('Import CSV')}</Button><Button variant="outline" onClick={exportCsv}><Download size={16} /> {t('Export all transactions')}</Button></> : page === '' && accounts.isSuccess && (accounts.data.data.length ? <>
       <Button variant="outline" onClick={() => addTransaction('income')}><ArrowDownLeft size={16} /> {t('Add income')}</Button>
       <Button onClick={() => addTransaction('expense')}><Plus size={17} /> {t('Add expense')}</Button>
     </> : <Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={17} /> {t('Add account')}</Button>)} />
@@ -69,14 +84,15 @@ export function Finance({ page = '' }: { page?: string }) {
           return <div className="stat-card" key={String(name)}><span className={'tile-icon ' + tone}><Glyph size={18} /></span><span className="stat-label">{t(String(name))}</span><strong>{format(Number(value))}</strong></div>
         })}
       </div>
-      <div className="dashboard-grid">
+      <div className="dashboard-grid finance-overview-grid">
         <section className="panel padded"><h2>{t('Income and expenses over six months')}</h2>
           {chart.some(row => row.income || row.expense) ? <>
             <p className="muted">{t('Spending change from previous month')} <strong>{format(current.expense - previous.expense)}</strong></p>
             <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name={t('Income')} fill="var(--chart-green)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name={t('Expenses')} fill="var(--chart-amber)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+            <details className="finance-data"><summary>{t('View chart data')}</summary><table><thead><tr><th scope="col">{t('Month')}</th><th scope="col">{t('Income')}</th><th scope="col">{t('Expenses')}</th></tr></thead><tbody>{chart.map(row => <tr key={row.month}><th scope="row">{niceDay(row.month + '-01', language, { month: 'short', year: 'numeric' })}</th><td>{format(row.income)}</td><td>{format(row.expense)}</td></tr>)}</tbody></table></details>
           </> : <Empty title={t('No monthly activity yet')} description={t('Add a transaction to compare income and expenses.')} />}
         </section>
-        <section className="panel padded"><h2>{t('Spending by category')}</h2>{data?.categories.some(row => row.currency === currency) ? <ul className="dashboard-list progress-list">{data.categories.filter(row => row.currency === currency).sort((a, b) => b.amount_minor - a.amount_minor).map((row, index) => <li key={index}><div><span>{row.name}</span><Progress value={row.amount_minor / current.expense * 100} label={row.name} /></div><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No expenses in this report month')} />}</section>
+        <section className="panel padded"><h2>{t('Spending by category')}</h2>{data?.categories.some(row => row.currency === currency) ? <ul className="dashboard-list progress-list">{data.categories.filter(row => row.currency === currency).sort((a, b) => b.amount_minor - a.amount_minor).map(row => <li key={row.category_id ?? 'none'}><div><Link className="finance-category-link" to={query('/finance/transactions', { kind: 'expense', currency, from: data.report_month + '-01', to: data.report_through, category: row.category_id ?? 'none' })}>{row.category_id === null ? t('Uncategorized') : row.name} <ArrowUpRight size={14} aria-hidden="true" /></Link><Progress value={row.amount_minor / current.expense * 100} label={row.name} /></div><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No expenses in this report month')} />}</section>
         <section className="panel padded"><h2>{t('Budget utilization')}</h2><BudgetList budgets={data?.budgets.filter(row => row.currency === currency) ?? []} /></section>
         <section className="panel padded"><h2>{t('Upcoming recurring expenses')}</h2>{data?.upcoming.filter(row => row.currency === currency).length ? <ul className="dashboard-list">{data.upcoming.filter(row => row.currency === currency).map(row => <li key={row.id + row.date}><span className="date-chip">{niceDay(row.date, language)}</span><span className="item-title">{row.title}</span><strong>{format(row.amount_minor)}</strong></li>)}</ul> : <Empty title={t('No recurring expenses coming up')} />}</section>
       </div>
@@ -84,12 +100,15 @@ export function Finance({ page = '' }: { page?: string }) {
       {['accounts', 'budgets'].includes(page) && summary.isError && <QueryError error={summary.error} retry={() => void summary.refetch()} />}
       {page === 'budgets' && !!data?.budgets.length && <section className="panel padded section-gap"><h2>{t('This month’s budgets')}</h2><BudgetList budgets={data.budgets} /></section>}
       {page === 'transactions' && accounts.isSuccess && !accounts.data.data.length && <section className="panel section-gap"><Empty icon={Wallet} title={t('Add an account first')} description={t('Transactions belong to a cash or bank account.')} action={<Button onClick={() => openEditor({ resource: 'accounts' })}><Plus size={16} /> {t('Add account')}</Button>} /></section>}
-      {page === 'transactions' && <div className="filter-line"><label>{t('Transaction type')} <select value={kind} onChange={event => {
-        const next = new URLSearchParams(params)
-        if (event.target.value) next.set('kind', event.target.value); else next.delete('kind')
-        setParams(next, { replace: true })
-      }}><option value="">{t('All types')}</option>{transactionKinds.map(type => <option key={type} value={type}>{t(label(type))}</option>)}</select></label></div>}
-      <RecordList key={page + ':' + kind} resource={page} fixed={page === 'transactions' && kind ? { kind } : {}} search={page !== 'budgets'} rowContent={row => {
+      {page === 'transactions' && <div className="filter-line finance-ledger-filters">
+        <label>{t('Transaction type')} <select aria-label={t('Transaction type')} value={kind} onChange={event => changeLedger('kind', event.target.value)}><option value="">{t('All types')}</option>{transactionKinds.map(type => <option key={type} value={type}>{t(label(type))}</option>)}</select></label>
+        <label>{t('Currency')} <select aria-label={t('Currency')} value={ledgerCurrency} onChange={event => changeLedger('currency', event.target.value)}><option value="">{t('All currencies')}</option>{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
+        <label>{t('Start date')} <input type="date" value={from} max={to || undefined} onChange={event => changeLedger('from', event.target.value)} /></label>
+        <label>{t('End date')} <input type="date" value={to} min={from || undefined} onChange={event => changeLedger('to', event.target.value)} /></label>
+        {category === 'none' ? <Button variant="outline" size="sm" onClick={() => changeLedger('category', '')}>{t('Uncategorized')} ×</Button> : <RelationPicker resource="categories" module="finance" label="Category" emptyLabel="All categories" value={category} change={value => changeLedger('category', value)} />}
+        {Object.values(ledger).some(Boolean) && <Button variant="ghost" size="sm" onClick={() => setParams({}, { replace: true })}>{t('Clear filters')}</Button>}
+      </div>}
+      <RecordList key={page + ':' + JSON.stringify(ledger)} resource={page} fixed={page === 'transactions' ? ledger : {}} search={page !== 'budgets'} rowContent={row => {
         const code = str(row, 'currency')
         const date = str(row, 'occurred_on') || str(row, 'month_on') || str(row, 'due_on')
         const destination = str(row, 'destination_title')
