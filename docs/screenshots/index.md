@@ -1,4 +1,4 @@
-# LifeOS screenshots
+# LifeOS screenshot gallery
 
 The current designs were captured from the local application. Workspace previews show Walid’s demo account with synthetic records in a separate `lifeos_demo` PostgreSQL database.
 

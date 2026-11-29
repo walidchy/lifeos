@@ -14,7 +14,7 @@ Choose English or French, an account time zone, a currency, and a grading scale 
 
 ![LifeOS dashboard with today's priorities, tasks, focus time, and reminders](frontend/public/showcase/productivity-light.jpg)
 
-[Browse the public, desktop, and mobile screenshots](docs/screenshots/README.md).
+[Browse the public, desktop, and mobile screenshots](docs/screenshots/index.md).
 
 ## Windows setup
 
@@ -221,7 +221,7 @@ To use an installed Chromium browser on Windows, set `$env:LIFEOS_BROWSER_PATH =
 - [Data model and architecture](docs/architecture.md)
 - [User guide](docs/user-guide.md)
 - [REST API reference](docs/api.md)
-- [Security and privacy](docs/security.md)
+- [Security and privacy](SECURITY.md)
 - [Vercel, Laravel hosting, and managed PostgreSQL](docs/deployment.md)
 - [MVP coverage and known limitations](docs/status.md)
 - [Windows PostgreSQL backup and recovery](docs/recovery.md)
