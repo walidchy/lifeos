@@ -1,5 +1,7 @@
 # LifeOS
 
+By Walid Chyboub.
+
 LifeOS is a private personal workspace for tasks, schedules, money, habits, projects, studies, goals, and journaling. The dashboard reads your own PostgreSQL records.
 
 The Focus timer retains its state between visits, supports configurable breaks, and can track study time with a linked course or task.
@@ -8,7 +10,7 @@ Knowledge notes support Markdown, categories, tags, and related courses, project
 Calendar can import supported `.ics` events and export the selected date range and filters. [Calendar import limits](docs/api.md#module-actions-and-exports)
 Finance can report a past or current month, compare six months of activity by currency, flag budget thresholds, and download the selected month's ledger.
 Education shows a semester-aware weekly timetable and can start a planned study session directly from an upcoming exam.
-Choose English or French, an account time zone, a currency, and a grading scale in Settings. The workspace layout can mirror its navigation for RTL locales.
+Choose English or French, an account time zone, a currency, and a grading scale in Settings. In Appearance, choose a theme and list density for the current browser. The workspace layout can mirror its navigation for RTL locales.
 
 [Learn how to use each LifeOS module](docs/user-guide.md).
 
@@ -223,5 +225,5 @@ To use an installed Chromium browser on Windows, set `$env:LIFEOS_BROWSER_PATH =
 - [REST API reference](docs/api.md)
 - [Security and privacy](SECURITY.md)
 - [Vercel, Laravel hosting, and managed PostgreSQL](docs/deployment.md)
-- [MVP coverage and known limitations](docs/status.md)
+- [Final verification, requirement coverage, and limitations](docs/FINAL_REPORT.md)
 - [Windows PostgreSQL backup and recovery](docs/recovery.md)

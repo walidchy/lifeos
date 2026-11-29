@@ -7,3 +7,6 @@ https://lottiefiles.com/free-animation/simple-spinner-UTojkvSbyC
 Both Lottie JSON animations and the adapted checkmark are distributed under the Lottie Simple License.
 https://lottiefiles.com/page/license
 See LICENSE.txt for the full terms.
+
+The lottie-web SVG player is distributed under the MIT License.
+See PLAYER-LICENSE.txt for the full terms.

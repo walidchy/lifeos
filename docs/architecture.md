@@ -16,6 +16,14 @@ Record search uses the built-in `pg_c_utf8` collation shared by the native Postg
 
 Focus timers store a server deadline or a paused duration. A PostgreSQL partial unique index limits each owner to one active timer. Daily and weekly planner entries use one owner-scoped row per period start. Review totals come from their source records.
 
+## Frontend conventions
+
+Geist Variable supplies workspace text and tabular numerals. The homepage pairs it with a Georgia italic headline. Use `--bg`, `--surface`, `--surface-subtle`, `--text` and `--muted` for theme-aware surfaces. Use the control, panel and large radius tokens consistently. Pair chart colors with labels and amounts. Use `--focus` and native controls for keyboard access. Complex editors use a responsive side panel with sticky actions. Short decisions use centered dialogs that preserve the underlying draft.
+
+The public header changes at 1050 px and the preview stacks at 720 px. Auth uses one column at 760 px, and the workspace collapses its navigation into an icon rail or keyboard-trapped drawer. Motion honors the browser reduced-motion preference. [Asset credits](asset-credits.md)
+
+The guarded `lifeos_demo` seeder and alternate Windows ports are documented in the [final report](FINAL_REPORT.md#separate-demo). The gallery uses real application renders backed by synthetic data.
+
 ```mermaid
 erDiagram
   USER ||--|| USER_PREFERENCE : configures
