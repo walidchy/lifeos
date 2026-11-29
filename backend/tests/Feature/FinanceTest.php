@@ -12,6 +12,28 @@ class FinanceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_spending_report_drills_into_the_same_owned_currency_category_and_dates(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 3, 16));
+        Sanctum::actingAs(User::factory()->create());
+        $save = fn ($resource, $data) => $this->postJson('/api/v1/'.$resource, $data)->assertCreated()->json('data.id');
+        $eur = $save('accounts', ['title' => 'Euro cash', 'kind' => 'cash', 'currency' => 'EUR']);
+        $usd = $save('accounts', ['title' => 'Dollar cash', 'kind' => 'cash', 'currency' => 'USD']);
+        $food = $save('categories', ['name' => 'Groceries', 'module' => 'finance']);
+        foreach ([['Market', $eur, $food, '2026-03-10'], ['Earlier market', $eur, $food, '2026-02-23'],
+            ['Dollar market', $usd, $food, '2026-03-10'], ['Uncategorized fare', $eur, null, '2026-03-12']] as [$title, $account, $category, $date]) {
+            $save('transactions', ['title' => $title, 'kind' => 'expense', 'amount_minor' => 1250, 'account_id' => $account,
+                'category_id' => $category, 'occurred_on' => $date]);
+        }
+        $this->getJson('/api/v1/finance?month=2026-03')->assertOk()->assertJsonFragment(['category_id' => $food, 'currency' => 'EUR', 'amount_minor' => 1250]);
+        $query = '/api/v1/transactions?kind=expense&currency=EUR&from=2026-03-01&to=2026-03-16';
+        $this->getJson($query.'&category_id='.$food)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Market');
+        $this->getJson($query.'&uncategorized=1')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Uncategorized fare');
+        $this->getJson('/api/v1/transactions?to=2026-03-01')->assertOk()->assertJsonCount(1, 'data');
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson($query.'&category_id='.$food)->assertOk()->assertJsonCount(0, 'data');
+    }
+
     public function test_transfers_change_account_balances_without_altering_cash_flow_or_mixing_currency(): void
     {
         Sanctum::actingAs(User::factory()->create());

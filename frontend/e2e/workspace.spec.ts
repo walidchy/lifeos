@@ -98,6 +98,8 @@ test('record editors protect drafts and generic lists sort owned records', async
   await expect(page.locator('.record-title')).toHaveText(['alpha', 'Bravo', 'Zulu'])
   await page.getByLabel('Sort records').selectOption('oldest')
   await expect(page.locator('.record-title')).toHaveText(['Zulu', 'alpha', 'Bravo'])
+  await page.reload()
+  await expect(page.locator('.record-title')).toHaveText(['Zulu', 'alpha', 'Bravo'])
   await page.getByRole('button', { name: 'Delete Bravo' }).click()
   await expect(page.getByRole('dialog', { name: 'Delete tag?' })).toContainText('Bravo')
 })
@@ -126,6 +128,25 @@ test('today shows saved priorities and dashboard layout can be restored', async 
   await settings.getByRole('button', { name: 'Reset layout' }).click()
   await settings.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
+})
+
+test('calendar keeps the chosen view and excludes an event that ended at midnight', async ({ page }) => {
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const event = await page.request.post('/api/v1/events', { headers, data: { title: 'Ends at midnight',
+    starts_at: '2026-02-13T23:30:00+01:00', ends_at: '2026-02-14T00:00:00+01:00', timezone: 'Africa/Casablanca' } })
+  expect(event.status()).toBe(201)
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'day', exact: true }).click()
+  const date = page.getByLabel('Jump to date')
+  await date.fill('2026-02-13')
+  await expect(page.getByRole('button', { name: 'Ends at midnight' })).toBeVisible()
+  await date.fill('2026-02-14')
+  await expect(page.getByText('Nothing scheduled.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ends at midnight' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'day', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expectPageFits(page)
 })
 
 test('registration, tasks, events, finance and habits update the real dashboard', async ({ page }, info) => {
@@ -683,7 +704,8 @@ test('production PWA caches its public assets and gives a private offline fallba
   })
   expect(cached).toContain('/offline.html')
   expect(cached.some(path => /^\/assets\/.*\.js$/.test(path))).toBeTruthy()
-  expect(cached.every(path => /^\/(?:assets\/[^/]+|offline\.html|manifest\.webmanifest|lifeos\.svg|apple-touch-icon\.png|pwa-(?:192|512)\.png)$/.test(path))).toBeTruthy()
+  expect(cached).toEqual(expect.arrayContaining(['/appearance-init.js', '/fonts/geist.woff2']))
+  expect(cached.every(path => /^\/(?:assets\/[^/]+|offline\.html|manifest\.webmanifest|lifeos\.svg|apple-touch-icon\.png|pwa-(?:192|512)\.png|appearance-init\.js|fonts\/geist\.woff2)$/.test(path))).toBeTruthy()
 
   await context.setOffline(true)
   try {

@@ -4,12 +4,21 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class PrivacyResponseTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_maintenance_view_keeps_the_http_status_and_localizes_the_message(): void
+    {
+        config(['app.debug' => false]);
+        Route::get('/test-maintenance-view', fn () => abort(503));
+        $this->get('/test-maintenance-view')->assertStatus(503)->assertSee('LifeOS is temporarily unavailable');
+        $this->get('/test-maintenance-view', ['Accept-Language' => 'fr'])->assertStatus(503)->assertSee('LifeOS est temporairement indisponible');
+    }
 
     public function test_private_reads_and_exports_include_cache_protection(): void
     {

@@ -23,8 +23,11 @@
 .error-card h1 { font-size: clamp(1.65rem, 5vw, 2.8rem); line-height: 1.1; font-weight: 660; }
 .error-card p { color: var(--muted); }
 .error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.button-spinner { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
+  .button-spinner { animation: button-spin .72s linear infinite; }
   .success-mark path { stroke-dasharray: 1; animation: draw-success 1s cubic-bezier(.167, .167, .833, .833) both; }
+  @keyframes button-spin { to { transform: rotate(1turn); } }
   @keyframes draw-success { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }
 @media (display-mode: standalone) {

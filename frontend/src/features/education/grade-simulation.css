@@ -1,0 +1,9 @@
+.grade-simulation > p { margin-top: 7px; }
+.grade-simulation-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-block: 13px; }
+.grade-simulation-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.grade-simulation-result > div { background: var(--surface-subtle); padding: 9px; border-radius: var(--radius-control); }
+.grade-simulation-result > div:nth-child(2) { background: var(--green-soft); color: var(--accent); }
+.grade-simulation-result dt { font-size: .8rem; color: var(--muted); }
+.grade-simulation-result dd { margin: 2px 0 0; font-size: 1.19rem; font-weight: 680; font-variant-numeric: tabular-nums; }
+.grade-simulation > .button { margin-top: 10px; }
+@media (max-width: 420px) { .grade-simulation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

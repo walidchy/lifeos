@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Confirm } from '../../components/common'
+import { SuccessMark } from '../../components/SuccessMark'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import { api, ApiError, errorText, localDay, type Row } from '../../lib/api'
@@ -96,7 +97,9 @@ export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close
     try {
       const result = await api<{ data: Row }>('/' + spec.resource + (spec.row ? '/' + spec.row.id : ''), spec.row ? 'PUT' : 'POST', body)
       void queryClient.invalidateQueries({ predicate: entry => entry.queryKey[0] !== '/me' })
-      toast.success(t('Record saved.'))
+      const completedGoal = spec.resource === 'goals' && result.data.status === 'completed' && spec.row?.status !== 'completed'
+      if (completedGoal) toast.success(t('Goal completed.'), { icon: <SuccessMark size={17} /> })
+      else toast.success(t('Record saved.'))
       onSaved?.(result.data)
       close()
     } catch (error) {
@@ -117,7 +120,7 @@ export function RecordEditor({ spec, close, onSaved }: { spec: EditorSpec; close
         {fields.filter(field => !field.when || values[field.when[0]] === field.when[1]).map(field => <EditorField key={field.key} field={field} control={form.control} resource={spec.resource} exclude={spec.row?.id} existing={Boolean(spec.row)} onAddAccount={field.key === 'account_id' ? () => setAddingAccount(true) : undefined} />)}
       </div>
       {failure && <p role="alert" className="form-error">{failure}</p>}
-      <div className="form-footer"><Button type="button" variant="outline" disabled={isSubmitting} onClick={requestClose}>{t('Cancel')}</Button><Button disabled={isSubmitting}>{isSubmitting ? t('Saving…') : t('Save')}</Button></div>
+      <div className="form-footer"><Button type="button" variant="outline" disabled={isSubmitting} onClick={requestClose}>{t('Cancel')}</Button><Button busy={isSubmitting}>{isSubmitting ? t('Saving…') : t('Save')}</Button></div>
     </form>
   </Modal>{addingAccount && <RecordEditor spec={{ resource: 'accounts' }} close={() => setAddingAccount(false)} onSaved={account => {
     form.setValue('account_id', String(account.id), { shouldDirty: true, shouldValidate: true })

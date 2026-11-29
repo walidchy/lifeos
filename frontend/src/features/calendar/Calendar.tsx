@@ -13,6 +13,8 @@ import { schemas } from '../records/schema'
 const sourceTone: Record<string, string> = { events: 'blue', tasks: 'green', exams: 'violet', assignments: 'violet', 'study-sessions': 'violet', habits: 'teal', classes: 'blue', subscriptions: 'amber', projects: 'green', milestones: 'green', 'goal-milestones': 'teal' }
 const getMonth = (day: string, offset = 0) => new Date(Date.UTC(toDate(day).getUTCFullYear(), toDate(day).getUTCMonth() + offset, 1, 12)).toISOString().slice(0, 10)
 const emptyItems: CalendarItem[] = []
+const calendarViews = ['day', 'week', 'month'] as const
+type CalendarView = (typeof calendarViews)[number]
 
 export function Calendar() {
   const { user, t, openEditor } = useWorkspace()
@@ -20,7 +22,10 @@ export function Calendar() {
   const locale = user.preference?.language ?? 'en'
   const today = localDay(zone)
   const [selected, setSelected] = useState(today)
-  const [mode, setMode] = useState('month')
+  const modeKey = `lifeos.calendar-view.${user.id}`
+  const [mode, setMode] = useState<CalendarView>(() => {
+    try { return calendarViews.find(view => view === localStorage.getItem(modeKey)) ?? 'month' } catch { return 'month' }
+  })
   const [detail, setDetail] = useState<CalendarItem>()
   const [remove, setRemove] = useState<CalendarItem>()
   const [importOpen, setImportOpen] = useState(false)
@@ -41,7 +46,10 @@ export function Calendar() {
     const grouped = new Map<string, CalendarItem[]>()
     for (const event of items) {
       const start = event.all_day ? event.local_date : localDay(zone, new Date(event.starts_at))
-      const end = event.ends_at ? event.all_day ? event.local_end : localDay(zone, new Date(event.ends_at)) : null
+      const endTime = event.ends_at ? Date.parse(event.ends_at) : NaN
+      const startTime = Date.parse(event.starts_at)
+      // A timed appointment that ends at midnight does not occupy the following day.
+      const end = event.all_day ? event.local_end : endTime > startTime ? localDay(zone, new Date(endTime - 1)) : null
       for (let day = start > from ? start : from; day <= to && day <= (end ?? start); day = shiftDay(day, 1)) {
         const list = grouped.get(day) ?? []
         list.push(event)
@@ -53,6 +61,10 @@ export function Calendar() {
   const onDay = (day: string) => entriesByDay.get(day) ?? emptyItems
   const time = (item: CalendarItem) => item.all_day ? t('All day') : new Intl.DateTimeFormat(locale, { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(item.starts_at))
   const step = (amount: number) => setSelected(value => mode === 'month' ? getMonth(value, amount) : shiftDay(value, amount * (mode === 'week' ? 7 : 1)))
+  function chooseMode(view: CalendarView) {
+    setMode(view)
+    try { localStorage.setItem(modeKey, view) } catch { /* The selected view still applies to this visit. */ }
+  }
   const create = (day = selected) => openEditor({ resource: 'events', defaults: { starts_at: day + 'T09:00' } })
   const createLabel = (day: string) => t('Add event on') + ' ' + niceDay(day, locale, { dateStyle: 'long' })
   return <>
@@ -72,7 +84,8 @@ export function Calendar() {
         if (event.target.value) next.set('source', event.target.value); else next.delete('source')
         setParams(next, { replace: true })
       }}><option value="">{t('All sources')}</option>{Object.keys(sourceTone).map(resource => <option key={resource} value={resource}>{t(schemas[resource]?.plural ?? resource)}</option>)}</select>
-        <div className="segmented">{['day', 'week', 'month'].map(view => <button type="button" key={view} aria-pressed={mode === view} onClick={() => setMode(view)}>{t(view)}</button>)}</div></div></div>
+        <input type="date" className="calendar-jump" aria-label={t('Jump to date')} value={selected} onChange={event => { if (event.target.value) setSelected(event.target.value) }} />
+        <div className="segmented">{calendarViews.map(view => <button type="button" key={view} aria-pressed={mode === view} onClick={() => chooseMode(view)}>{t(view)}</button>)}</div></div></div>
       {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <div className="month-grid">
         {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
         {days.map(day => <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day}>

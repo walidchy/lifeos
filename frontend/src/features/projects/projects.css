@@ -1,0 +1,27 @@
+.project-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-block: 0 12px; }
+.project-filters label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.project-gallery .record-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr)); gap: 12px; padding: 14px; }
+.project-gallery .record-row { flex-direction: column; align-items: stretch; gap: 13px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-subtle); }
+.project-gallery .record-details { display: grid; align-content: start; gap: 8px; }
+.project-gallery .row-actions { margin-top: auto; align-self: end; }
+.project-glyph, .project-progress-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.project-glyph svg { color: var(--accent); }
+.project-gallery .record-title { font-size: 1.13rem; }
+.project-gallery .record-title:hover, .project-list a.record-title:hover { color: var(--accent); text-decoration: underline; }
+.project-summary { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; font-size: .87rem; }
+.project-progress-label, .project-deadline { font-size: .78rem; }
+.project-progress-label span { color: var(--muted); }
+.project-deadline { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
+.project-state-active { color: var(--accent); background: var(--green-soft); }
+.project-state-completed { color: var(--teal-text); background: var(--teal-soft); }
+.project-list .project-glyph { justify-content: flex-start; }
+.project-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); gap: 16px 25px; }
+.project-overview h2 { margin-top: 9px; }
+.project-overview .progress-track { margin-top: 8px; }
+.project-overview dl { align-self: center; margin: 0; }
+.project-overview dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.project-overview dl dt { color: var(--muted); }
+.project-overview dl dd { margin: 0; }
+.project-overview .external-links { grid-column: 1 / -1; }
+.milestone-list .record-list { border-inline-start: 2px solid var(--green-soft); margin-inline-start: 11px; }
+@media (max-width: 570px) { .project-overview { grid-template-columns: minmax(0, 1fr); } }

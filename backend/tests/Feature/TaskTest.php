@@ -11,6 +11,25 @@ class TaskTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_task_timeline_orders_owner_records_by_due_date_and_time_before_pagination(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson('/api/v1/tasks', ['title' => 'Another account', 'due_on' => '2026-01-04'])->assertCreated();
+        Sanctum::actingAs(User::factory()->create());
+        foreach ([
+            ['title' => 'No deadline'],
+            ['title' => 'Later in the day', 'due_on' => '2026-01-06', 'due_time' => '15:00'],
+            ['title' => 'First on the day', 'due_on' => '2026-01-06', 'due_time' => '09:00'],
+        ] as $task) {
+            $this->postJson('/api/v1/tasks', $task)->assertCreated();
+        }
+
+        $this->getJson('/api/v1/tasks?sort=due&limit=2')->assertOk()->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.title', 'First on the day')->assertJsonPath('data.1.title', 'Later in the day');
+        $this->getJson('/api/v1/tasks?sort=due&limit=2&page=2')->assertOk()->assertJsonPath('data.0.title', 'No deadline');
+        $this->getJson('/api/v1/projects?sort=due')->assertUnprocessable();
+    }
+
     public function test_tasks_filter_complete_archive_and_remain_private(): void
     {
         $user = User::factory()->create();

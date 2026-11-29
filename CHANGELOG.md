@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a task timeline, project grid and list views, financial chart data and category drill-downs, and an academic grade simulator. Make Calendar jump to dates, remember its view, and display timed events correctly at midnight. Add animated form feedback and a bilingual maintenance view.
+
 - Add an animated homepage walkthrough with real mobile previews, a branded startup and error experience, an onboarding preview, and recent pages in the command palette.
 
 - Design the dashboard around saved priorities, focus time, and unread notifications. Add a dedicated Today view, restore defaults in dashboard customization, and refresh the portfolio screenshots.

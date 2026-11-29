@@ -64,7 +64,7 @@ export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) 
         {mode === 'reset-password' && <label className="field">{t('Confirm password')}<input type="password" autoComplete="new-password" aria-invalid={!!form.formState.errors.password_confirmation} {...form.register('password_confirmation')} />{form.formState.errors.password_confirmation && <span className="form-error">{t(form.formState.errors.password_confirmation.message ?? '')}</span>}</label>}
         {mode === 'login' && <Link className="auth-link align-end" to="/forgot-password">{t('Forgot password?')}</Link>}
         {failure && <p role="alert" className="form-error">{t(failure)}</p>}{message && <p role="status" className="success-message">{t(message)}</p>}
-        <Button disabled={form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'Please wait…' : cta)}</Button>
+        <Button busy={form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'Please wait…' : cta)}</Button>
       </form>
       <div className="auth-bottom">{mode === 'login' ? <>{t('New here?')} <Link to="/register">{t('Create an account')}</Link></> : <Link to="/login">{t(mode === 'register' ? 'Already have an account? Log in' : 'Back to log in')}</Link>}</div>
     </div></div>

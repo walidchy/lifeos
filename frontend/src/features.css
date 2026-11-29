@@ -111,6 +111,13 @@
 .record-editor .modal-heading { position: sticky; z-index: 2; top: 0; padding: 15px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .record-editor .editor-form { display: flex; flex: 1; flex-direction: column; gap: 15px; margin-top: 0; padding: 17px 20px 0; }
 .record-editor .form-footer { position: sticky; z-index: 2; bottom: 0; margin: auto -20px 0; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-content:not(.record-editor) { animation: dialog-enter var(--motion-enter) var(--ease-out); }
+  .modal-content.record-editor { --drawer-shift: 20px; animation: drawer-enter var(--motion-enter) var(--ease-out); }
+  :root[dir='rtl'] .modal-content.record-editor { --drawer-shift: -20px; }
+  @keyframes dialog-enter { from { opacity: .55; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes drawer-enter { from { opacity: .55; translate: var(--drawer-shift) 0; } to { opacity: 1; translate: 0 0; } }
+}
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 .modal-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .modal-heading > h2, .modal-content > p { overflow-wrap: anywhere; }
@@ -149,6 +156,7 @@
 .onboarding-page { max-width: 1180px; padding: clamp(20px, 4vw, 46px) clamp(16px, 4vw, 44px); }
 .onboarding-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; margin-top: 26px; }
 .onboarding-layout .onboarding-card { margin-top: 0; }
+.calendar-jump { max-width: 100%; }
 .onboarding-preview { display: grid; align-content: center; gap: 13px; min-width: 0; padding: clamp(18px, 3.4vw, 43px); background: var(--green-soft); border: 1px solid var(--border); border-radius: var(--radius); }
 .onboarding-preview h2 { font-size: clamp(1.35rem, 2.75vw, 2.48rem); line-height: 1.08; font-weight: 660; }
 .onboarding-preview p { color: var(--muted); }

@@ -1,0 +1,13 @@
+.task-timeline { display: grid; padding: clamp(11px, 2.4vw, 23px); }
+.task-timeline-group { position: relative; min-width: 0; padding: 0 0 20px 18px; border-inline-start: 1px solid var(--border-strong); }
+.task-timeline-group::before { content: ''; position: absolute; inset-inline-start: -5px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+.task-timeline-group:last-child { padding-bottom: 0; }
+.task-timeline-group h3 { font-weight: 660; font-size: .94rem; padding: 3px 0 8px; }
+.task-timeline-group .task-list { border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
+@media (max-width: 500px) {
+  .task-timeline-group { padding-inline-start: 11px; }
+  .task-timeline .task-row { display: grid; grid-template-columns: 16px 22px minmax(0, 1fr) auto; align-items: start; gap: 5px 6px; padding: 9px; }
+  .task-timeline .task-details { grid-column: 3 / -1; }
+  .task-timeline .task-row > .pill { grid-column: 3; grid-row: 2; justify-self: start; align-self: center; }
+  .task-timeline .task-row > .row-actions { grid-column: 4; grid-row: 2; }
+}
