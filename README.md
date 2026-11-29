@@ -6,7 +6,7 @@ LifeOS is a self-hosted personal workspace for planning your day, tracking spend
 
 [Windows setup](#windows-setup) · [User guide](docs/user-guide.md) · [Screenshot gallery](docs/screenshots/index.md) · [Project status](docs/FINAL_REPORT.md)
 
-![LifeOS dashboard showing a daily agenda, priorities, and finance and habit summaries](frontend/public/showcase/productivity-light.jpg)
+![LifeOS dashboard showing daily priorities, habit check-ins, and personal workspace summaries](docs/screenshots/dashboard-desktop-light.jpg)
 
 *Dashboard shown with synthetic demo data.*
 
@@ -14,11 +14,11 @@ LifeOS is a self-hosted personal workspace for planning your day, tracking spend
 
 | Workspace | Features |
 | --- | --- |
-| Planning | Review your day, set priorities, manage tasks and projects, and plan around a calendar. Use lists, a board, or a task timeline, and import or export calendar events as ICS. |
-| Money | Log income, expenses, and transfers. Track budgets, savings goals, subscriptions, and recurring charges. Review reports by currency and import or export CSV. |
-| Study | Organize semesters, courses, exams, assignments, grades, and study sessions. View your timetable and estimate how future grades would affect a course average. |
-| Routines and reflection | Track habits and goals, write journal entries and Markdown notes, run a focus timer, and save a weekly review. |
-| Workspace controls | Use `Ctrl+K` for search and quick actions. Choose English or French, light/dark/system appearance, and a comfortable or compact list density. |
+| Planning | Set daily priorities and review your week, month, or year. Manage tasks and projects on boards, move one-off calendar events, check for overlaps, and import or export ICS files. |
+| Money | Log income, expenses, transfers and subscriptions. Compare spending by currency, track savings and budgets, estimate month-end spending, and import or export CSV. |
+| Study | Organize semesters, courses, exams, assignments and grades. Set weekly goals per course and track progress from completed study sessions and the focus timer. |
+| Routines and reflection | Track habits and goals, write private journal entries, pin and export Markdown notes, and run a fullscreen focus timer with a saved daily goal. |
+| Workspace controls | Arrange and resize dashboard widgets, snooze reminders, and use `Ctrl+K` for search and quick actions. Choose English or French and light, dark, or system appearance. |
 
 The dashboard and reports use your own PostgreSQL records. Scheduled work handles recurring entries and in-app reminders. The local workspace needs no paid service.
 
