@@ -99,9 +99,16 @@ LifeOS has been verified for private local use on Windows. The browser suite che
 | Learn workflows and keyboard shortcuts | [User guide](docs/user-guide.md) |
 | Run tests, start services manually, or seed a demo | [Local development](docs/local-development.md) |
 | Upgrade or recover an existing workspace | [Upgrade guide](docs/local-development.md#upgrade-an-existing-workspace) · [Backup and recovery](docs/recovery.md) |
-| Review privacy controls or report a vulnerability | [Security policy](SECURITY.md) |
+| Review privacy controls or report a vulnerability | [Security and privacy](#security-and-privacy) |
 | Review hosting options | [Deployment notes](docs/deployment.md) |
-| See what changed | [Changelog](CHANGELOG.md) · [Development checkpoint](PROGRESS.md) |
 | Review artwork and font credits | [Asset credits](docs/asset-credits.md) |
+
+## Security and privacy
+
+LifeOS uses PostgreSQL-backed Sanctum sessions, CSRF protection, Argon2id password hashing, and owner-scoped record access. The service worker caches public assets and the offline page. Store `backend/.env`, the application key, and database backups privately. [Security verification](docs/FINAL_REPORT.md#g-security-report) · [Backup and recovery](docs/recovery.md)
+
+When private vulnerability reporting is available, send the maintainer the affected version, a brief description, and the impact. Keep credentials and personal records out of the report. [GitHub Security](https://github.com/walidchy/lifeos/security)
+
+## License and credits
 
 The backend package identifies its application license as proprietary. Bundled fonts and other credited assets have their own terms. [Package metadata](backend/composer.json) · [Asset credits](docs/asset-credits.md)
