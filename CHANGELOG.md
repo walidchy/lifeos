@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add browser-local theme and list-density settings, including a theme that follows the device. Credit Walid Chyboub in the bilingual homepage footer.
+- Play two locally bundled LottieFiles animations for completion and startup, with accessible reduced-motion fallbacks and creator credits.
 - Use Walid as the demo display name and refresh the preview images.
 
 - Add a task timeline, project grid and list views, financial chart data and category drill-downs, and an academic grade simulator. Make Calendar jump to dates, remember its view, and display timed events correctly at midnight. Add animated form feedback and a bilingual maintenance view.

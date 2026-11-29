@@ -23,13 +23,14 @@ const steps = [
 function WorkflowPreview() {
   const { t } = useAppearance()
   const section = useRef<HTMLElement>(null)
+  const selectedManually = useRef(false)
   const [active, setActive] = useState(0)
 
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 900px)')
     if (!('IntersectionObserver' in window)) return
     const observe = new IntersectionObserver(entries => {
-      if (!wide.matches) return
+      if (!wide.matches || selectedManually.current) return
       const visible = entries.find(entry => entry.isIntersecting)
       if (visible?.target instanceof HTMLElement) setActive(Number(visible.target.dataset.storyStep))
     }, { rootMargin: '-37% 0px -42% 0px' })
@@ -42,7 +43,10 @@ function WorkflowPreview() {
     <div className="workflow-copy">
       <h2 id="workflow-title">{t('From the first plan to the last check-in.')}</h2>
       <ol>{steps.map(({ title, detail, icon: Icon }, index) => <li key={title} data-story-step={index}>
-        <button type="button" aria-pressed={active === index} aria-controls="workflow-preview" onClick={() => setActive(index)}>{index === 2 && active === index ? <SuccessMark size={19} /> : <Icon size={19} aria-hidden="true" />}<span>{t(title)}</span></button>
+        <button type="button" aria-pressed={active === index} aria-controls="workflow-preview" onClick={() => {
+          selectedManually.current = true
+          setActive(index)
+        }}>{index === 2 && active === index ? <SuccessMark size={19} /> : <Icon size={19} aria-hidden="true" />}<span>{t(title)}</span></button>
         <p>{t(detail)}</p>
       </li>)}</ol>
     </div>
@@ -108,7 +112,16 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <Button asChild><Link to="/register">{t('Create an account')}</Link></Button>
       </section>
     </main>
-    <footer className="landing-footer landing-wrap"><Link to="/" aria-label="LifeOS home"><Brand /></Link><nav aria-label={t('Footer navigation')}><a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a><Link to="/login">{t('Log in')}</Link><a href="/animations/credits.txt">{t('Animation credits')}</a></nav></footer>
+    <footer className="landing-footer landing-wrap">
+      <div className="landing-footer-brand">
+        <Link to="/" aria-label="LifeOS home"><Brand /></Link>
+        <p>{t('By Walid Chyboub')}</p>
+      </div>
+      <nav aria-label={t('Footer navigation')}>
+        <a href="#product">{t('Product')}</a><a href="#features">{t('Features')}</a>
+        <Link to="/login">{t('Log in')}</Link><a href="/animations/credits.txt">{t('Animation credits')}</a>
+      </nav>
+    </footer>
   </div>
 }
 

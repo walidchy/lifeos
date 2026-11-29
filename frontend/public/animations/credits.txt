@@ -1,6 +1,9 @@
 Checkmark by Looply
 https://lottiefiles.com/free-animation/looply-03-checkmark-minimal-uMfGgQPq1F
 
-The original Lottie JSON and LifeOS SVG adaptation are distributed under the Lottie Simple License.
+Simple Spinner by Dheerendra Chaturvedi
+https://lottiefiles.com/free-animation/simple-spinner-UTojkvSbyC
+
+Both Lottie JSON animations and the adapted checkmark are distributed under the Lottie Simple License.
 https://lottiefiles.com/page/license
 See LICENSE.txt for the full terms.

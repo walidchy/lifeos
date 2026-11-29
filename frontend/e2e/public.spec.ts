@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test'
 test('real product previews respond to keyboard, theme, language, and mobile navigation', async ({ page }, info) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Your life, in sync.' })).toBeVisible()
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByText('By Walid Chyboub', { exact: true })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'Animation credits' })).toHaveAttribute('href', '/animations/credits.txt')
   const hero = page.locator('.landing-window img')
   const heroWidth = info.project.name === 'mobile' ? 390 : 1280
   await expect.poll(() => hero.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(heroWidth)
@@ -28,6 +31,7 @@ test('real product previews respond to keyboard, theme, language, and mobile nav
 
   await page.getByLabel('Language').selectOption('fr')
   await expect(page.getByRole('heading', { name: 'Votre vie, en harmonie.' })).toBeVisible()
+  await expect(footer.getByText('Par Walid Chyboub', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Mode sombre' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   const heroSource = info.project.name === 'mobile' ? 'dashboard-mobile-dark.jpg' : 'productivity-dark.jpg'
@@ -41,4 +45,35 @@ test('real product previews respond to keyboard, theme, language, and mobile nav
   await expect(password).toHaveAttribute('type', 'text')
   await page.getByRole('button', { name: 'Hide password' }).click()
   await expect(password).toHaveAttribute('type', 'password')
+})
+
+test('local Lottie assets play and fall back when reduced motion is requested', async ({ page }) => {
+  let releaseSession = () => {}
+  const waiting = new Promise<void>(resolve => { releaseSession = resolve })
+  await page.route('**/api/v1/me', async route => {
+    await waiting
+    await route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } })
+  }, { times: 1 })
+
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/dashboard')
+    const startup = page.getByRole('status')
+    await expect(startup.getByText('Opening LifeOS…')).toBeVisible()
+    await expect(startup.locator('.lottie-player[data-ready] svg')).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(startup.locator('.lottie-player svg')).toHaveCount(0)
+    await expect(startup.getByText('Opening LifeOS…')).toBeVisible()
+  } finally { releaseSession() }
+
+  await expect(page).toHaveURL(/\/login$/)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const checkIn = page.getByRole('button', { name: 'Check in and reflect' })
+  await checkIn.click()
+  await expect(checkIn).toHaveAttribute('aria-pressed', 'true')
+  await expect(checkIn.locator('.lottie-player[data-ready] svg')).toBeVisible()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(checkIn.locator('.lottie-player svg')).toHaveCount(0)
+  await expect(checkIn.locator('.lottie-fallback svg')).toBeVisible()
 })

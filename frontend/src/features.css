@@ -157,6 +157,24 @@
 .onboarding-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; margin-top: 26px; }
 .onboarding-layout .onboarding-card { margin-top: 0; }
 .calendar-jump { max-width: 100%; }
+.appearance-settings { display: grid; gap: 20px; }
+.appearance-settings fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.appearance-settings legend { margin-bottom: 11px; font-weight: 660; }
+.appearance-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: 11px; }
+.appearance-choice { min-width: 0; display: grid; gap: 8px; position: relative; padding: 9px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.appearance-choice:has(:checked) { border-color: var(--accent); background: var(--green-soft); }
+.appearance-choice:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.appearance-choice input { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; z-index: 1; }
+.appearance-sample { display: grid; align-content: end; gap: 4px; min-height: 58px; padding: 10px; border: 1px solid var(--border-strong); border-radius: 6px; }
+.appearance-sample i { display: block; width: 60%; height: 3px; border-radius: 2px; background: currentColor; opacity: .65; }
+.appearance-sample i:nth-child(2) { width: 44%; }
+.appearance-sample-light { background: #f7f8f3; color: #275641; }
+.appearance-sample-dark { background: #19231e; color: #a0dcb6; }
+.appearance-sample-system { background: linear-gradient(90deg, #f7f8f3 50%, #19231e 50%); color: #599877; }
+.appearance-option, .appearance-density { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.appearance-option { font-size: .85rem; font-weight: 620; }
+:root[data-density='compact'] :is(.record-row, .task-row, .dashboard-list > li) { min-height: 42px; padding-block: 6px; }
+@media (max-width: 420px) { .appearance-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .onboarding-preview { display: grid; align-content: center; gap: 13px; min-width: 0; padding: clamp(18px, 3.4vw, 43px); background: var(--green-soft); border: 1px solid var(--border); border-radius: var(--radius); }
 .onboarding-preview h2 { font-size: clamp(1.35rem, 2.75vw, 2.48rem); line-height: 1.08; font-weight: 660; }
 .onboarding-preview p { color: var(--muted); }

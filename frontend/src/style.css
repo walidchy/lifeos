@@ -14,11 +14,15 @@
 .pwa-notice { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 12px; min-width: 0; padding: 8px 14px; background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .pwa-notice svg { flex: none; }
 .startup { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--bg); color: var(--muted); }
-.startup img { animation: startup-breathe 1.6s ease-in-out infinite alternate; }
+.startup-message { display: flex; align-items: center; gap: 8px; }
 .startup [lang='fr'], :root[lang='fr'] .startup [lang='en'] { display: none; }
 :root[lang='fr'] .startup [lang='fr'] { display: initial; }
-@keyframes startup-breathe { from { opacity: .63; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .startup img { animation: none; } }
+.lottie-motion { display: inline-grid; flex: none; vertical-align: middle; }
+.lottie-player, .lottie-fallback { grid-area: 1 / 1; display: grid; place-items: center; }
+.lottie-player { visibility: hidden; }
+.lottie-player[data-ready] { visibility: visible; }
+.lottie-player[data-ready] + .lottie-fallback { visibility: hidden; }
+.lottie-checkmark .lottie-player path { stroke: currentColor; }
 .error-card { display: grid; justify-items: start; gap: 14px; margin-top: 23px; padding: clamp(19px, 5vw, 46px); border: 1px solid var(--border); border-radius: var(--radius-large); background: var(--surface); }
 .error-card h1 { font-size: clamp(1.65rem, 5vw, 2.8rem); line-height: 1.1; font-weight: 660; }
 .error-card p { color: var(--muted); }
@@ -26,9 +30,7 @@
 .button-spinner { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) {
   .button-spinner { animation: button-spin .72s linear infinite; }
-  .success-mark path { stroke-dasharray: 1; animation: draw-success 1s cubic-bezier(.167, .167, .833, .833) both; }
   @keyframes button-spin { to { transform: rotate(1turn); } }
-  @keyframes draw-success { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }
 @media (display-mode: standalone) {
   #root { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

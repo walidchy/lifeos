@@ -1,4 +1,6 @@
 const french: Record<string, string> = {
+  Appearance: 'Apparence', Theme: 'Thème', 'Follow device': 'Suivre l’appareil', 'List density': 'Densité des listes',
+  Comfortable: 'Confortable', Compact: 'Compacte', 'Appearance choices are saved in this browser.': 'Les choix d’apparence sont enregistrés dans ce navigateur.',
   'Jump to date': 'Aller à la date',
   'Grade simulator': 'Simulateur de notes', 'Expected score': 'Note attendue', 'Maximum score': 'Note maximale', 'Assessment weight': 'Coefficient de l’évaluation',
   'See how a future assessment could change your course average.': 'Voyez comment une prochaine évaluation pourrait modifier votre moyenne dans ce cours.',
@@ -13,6 +15,7 @@ const french: Record<string, string> = {
   'Recently visited': 'Pages récentes', 'Start with the tools you need.': 'Commencez avec les outils dont vous avez besoin.',
   'Your priorities and upcoming work will come together on your dashboard. You can change the modules whenever you need to.': 'Vos priorités et votre travail à venir se retrouvent sur le tableau de bord. Vous pouvez changer les modules à tout moment.',
   'Animation credits': 'Crédits des animations',
+  'By Walid Chyboub': 'Par Walid Chyboub',
   'Connect a focus session to a task or course and keep your attention on one thing at a time.': 'Associez une séance de concentration à une tâche ou à un cours et portez votre attention sur une chose à la fois.',
   'Log a routine and see how it has been going over the last eight weeks.': 'Suivez une habitude et retrouvez vos résultats des huit dernières semaines.',
   'LifeOS focus timer on a phone with its session and break controls.': 'Minuteur LifeOS sur téléphone avec les commandes de séance et de pause.',

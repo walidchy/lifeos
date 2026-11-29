@@ -77,6 +77,8 @@
 .landing-invitation .button { background: var(--landing-on-inverse); color: var(--landing-inverse); }
 .landing-invitation .button:hover { background: var(--landing-on-inverse-muted); }
 .landing-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 23px; border-top: 1px solid var(--border); }
+.landing-footer-brand { display: grid; justify-items: start; gap: 5px; }
+.landing-footer-brand p { color: var(--muted); font-size: .875rem; }
 .landing-footer nav { flex-wrap: wrap; }
 
 @media (max-width: 1050px) {
