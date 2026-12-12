@@ -242,7 +242,7 @@ const french: Record<string, string> = {
   'Previous page': 'Page précédente', 'Next page': 'Page suivante', 'Loading options…': 'Chargement des options…',
   'Could not load options. Try again.': 'Impossible de charger les options. Réessayez.', 'Create an account first': 'Créez d’abord un compte financier',
   'Expand sidebar': 'Développer la barre latérale', 'Collapse sidebar': 'Réduire la barre latérale', 'Loading editor…': 'Chargement du formulaire…',
-  'Clear filters': 'Effacer les filtres', 'Add event on': 'Ajouter un événement le', 'Something went wrong.': 'Une erreur est survenue.',
+  'Clear filters': 'Effacer les filtres', 'Add event on': 'Ajouter un événement le', 'Calendar items': 'Éléments du calendrier', 'Something went wrong.': 'Une erreur est survenue.',
   'Unable to reach LifeOS. Try again.': 'Impossible de joindre LifeOS. Réessayez.', 'Could not establish a secure session.': 'Impossible d’établir une session sécurisée.',
   'Page not found': 'Page introuvable', 'This page may have moved.': 'Cette page a peut-être été déplacée.', 'Access unavailable': 'Accès indisponible',
   'This page is unavailable for your account or the module is disabled.': 'Cette page est indisponible pour votre compte ou le module est désactivé.',

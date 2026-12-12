@@ -102,6 +102,26 @@ export function Calendar() {
     } finally { setSaving(false) }
   }
   const warning = (item: CalendarItem) => item.conflict && <TriangleAlert className="calendar-conflict" size={13} aria-hidden="true" />
+  const countFormat = new Intl.NumberFormat(locale)
+  const matchingDays = q.trim() ? days.filter(day => onDay(day).length > 0) : [selected]
+
+  function agendaDay(day: string) {
+    const entries = onDay(day)
+    return <section key={day} {...dropProps(day)}>
+      <div className="agenda-day">
+        <h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3>
+        <button type="button" className="icon-action" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={17} /></button>
+      </div>
+      {entries.length ? <ul className="dashboard-list">
+        {entries.map(item => <li key={item.uid}>
+          <span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span>
+          <button type="button" className="item-title" onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>
+          <span className="muted small">{time(item)}</span>
+        </li>)}
+      </ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}
+    </section>
+  }
+
   return <>
     <PageHeading title={t('Calendar')} description={t('Your events, deadlines, and routines in one place.')} actions={<>
       <Button variant="outline" onClick={() => setImportOpen(true)}><Upload size={17} /> {t('Import ICS')}</Button>
@@ -121,14 +141,37 @@ export function Calendar() {
       }}><option value="">{t('All sources')}</option>{Object.keys(sourceTone).map(resource => <option key={resource} value={resource}>{t(schemas[resource]?.plural ?? resource)}</option>)}</select>
         <input type="date" className="calendar-jump" aria-label={t('Jump to date')} value={selected} onChange={event => { if (event.target.value) setSelected(event.target.value) }} />
         <div className="segmented">{calendarViews.map(view => <button type="button" key={view} aria-pressed={mode === view} onClick={() => chooseMode(view)}>{t(view)}</button>)}</div></div></div>
-      {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <div className="month-grid">
-        {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
-        {days.map(day => <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day} {...dropProps(day)}>
-          <div className="day-cell-top"><button className="day-number" type="button" aria-label={niceDay(day, locale, { dateStyle: 'long' })} onClick={() => { setSelected(day); setMode('day') }}>{Number(day.slice(8))}</button><button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button></div>
-          {onDay(day).slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
-          {onDay(day).length > 3 && <button type="button" className="more-events" onClick={() => { setSelected(day); setMode('day') }}>+{onDay(day).length - 3} {t('more')}</button>}
-        </div>)}
-      </div> : <div className="agenda">{days.map(day => <section key={day} {...dropProps(day)}><div className="agenda-day"><h3>{niceDay(day, locale, { weekday: 'long', month: 'short', day: 'numeric' })}</h3><button type="button" className="icon-action" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={17} /></button></div>{onDay(day).length ? <ul className="dashboard-list">{onDay(day).map(item => <li key={item.uid}><span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span><button type="button" className="item-title" onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button><span className="muted small">{time(item)}</span></li>)}</ul> : <p className="muted agenda-empty">{t('Nothing scheduled.')}</p>}</section>)}</div>}
+      {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <>
+        <div className="month-grid">
+          {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
+          {days.map(day => {
+            const entries = onDay(day)
+            const dateLabel = niceDay(day, locale, { dateStyle: 'long' })
+            const dayNumber = countFormat.format(Number(day.slice(8)))
+            return <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day} {...dropProps(day)}>
+              <button
+                type="button"
+                className="calendar-date-select"
+                aria-label={dateLabel}
+                aria-description={entries.length ? t('Calendar items') + ' ' + countFormat.format(entries.length) : undefined}
+                aria-current={day === today ? 'date' : undefined}
+                aria-pressed={day === selected}
+                onClick={() => setSelected(day)}
+              >
+                <span>{dayNumber}</span>
+                {entries.length > 0 && <small aria-hidden="true">{countFormat.format(entries.length)}</small>}
+              </button>
+              <div className="day-cell-top">
+                <button className="day-number" type="button" aria-label={dateLabel} onClick={() => { setSelected(day); setMode('day') }}>{dayNumber}</button>
+                <button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button>
+              </div>
+              {entries.slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
+              {entries.length > 3 && <button type="button" className="more-events" onClick={() => { setSelected(day); setMode('day') }}>+{entries.length - 3} {t('more')}</button>}
+            </div>
+          })}
+        </div>
+        <div className="agenda month-agenda">{matchingDays.map(agendaDay)}</div>
+      </> : <div className="agenda">{days.map(agendaDay)}</div>}
     </section>
     {importOpen && <CalendarImport close={() => setImportOpen(false)} />}
     {list.isSuccess && q && !items.length && <Empty title={t('No matching records')} />}

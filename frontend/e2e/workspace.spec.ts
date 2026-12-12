@@ -173,6 +173,31 @@ test('calendar keeps the chosen view and excludes an event that ended at midnigh
   await expectPageFits(page)
 })
 
+test('phone month view opens a readable agenda without leaving the month', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'The compact month view is for narrow screens.')
+  await page.setViewportSize({ width: 320, height: 820 })
+  await register(page)
+  const headers = await workspaceHeaders(page)
+  const title = 'Project review with the whole study group'
+  const event = await page.request.post('/api/v1/events', {
+    headers,
+    data: { title, starts_at: '2026-02-17T11:00:00+01:00', ends_at: '2026-02-17T12:00:00+01:00', timezone: 'Africa/Casablanca' },
+  })
+  expect(event.status()).toBe(201)
+
+  await page.goto('/calendar')
+  await page.getByLabel('Jump to date').fill('2026-02-16')
+  const date = page.getByRole('button', { name: 'February 17, 2026', exact: true })
+  await expect(date).toHaveAccessibleDescription('Calendar items 1')
+  await expect(page.getByRole('button', { name: title })).toHaveCount(0)
+  await date.click()
+  await expect(date).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'month', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: title }).click()
+  await expect(page.getByRole('dialog', { name: title })).toBeVisible()
+  await expectPageFits(page)
+})
+
 test('appearance follows the device and persists the chosen list density', async ({ page }) => {
   await register(page)
   await page.goto('/settings?tab=appearance')
