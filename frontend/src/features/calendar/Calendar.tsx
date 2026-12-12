@@ -15,13 +15,18 @@ const getMonth = (day: string, offset = 0) => new Date(Date.UTC(toDate(day).getU
 const emptyItems: CalendarItem[] = []
 const calendarViews = ['day', 'week', 'month'] as const
 type CalendarView = (typeof calendarViews)[number]
+// Leave room for the preceding and following months in the calendar grid.
+function isCalendarDate(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '0101-01-01' || day > '9998-12-31') return false
+  const date = toDate(day)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day
+}
 
 export function Calendar() {
   const { user, t, openEditor } = useWorkspace()
   const zone = user.preference?.timezone ?? 'UTC'
   const locale = user.preference?.language ?? 'en'
   const today = localDay(zone)
-  const [selected, setSelected] = useState(today)
   const modeKey = `lifeos.calendar-view.${user.id}`
   const [mode, setMode] = useState<CalendarView>(() => {
     try { return calendarViews.find(view => view === localStorage.getItem(modeKey)) ?? 'month' } catch { return 'month' }
@@ -33,6 +38,8 @@ export function Calendar() {
   const [saving, setSaving] = useState(false)
   const cache = useQueryClient()
   const [params, setParams] = useSearchParams()
+  const date = params.get('date') ?? ''
+  const selected = isCalendarDate(date) ? date : today
   const month = getMonth(selected)
   const from = mode === 'month' ? startOfWeek(month) : mode === 'week' ? startOfWeek(selected) : selected
   const to = mode === 'month' ? shiftDay(startOfWeek(shiftDay(getMonth(month, 1), -1)), 6) : mode === 'week' ? shiftDay(from, 6) : selected
@@ -62,7 +69,13 @@ export function Calendar() {
   }, [items, from, to, zone])
   const onDay = (day: string) => entriesByDay.get(day) ?? emptyItems
   const time = (item: CalendarItem) => item.all_day ? t('All day') : new Intl.DateTimeFormat(locale, { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(item.starts_at))
-  const step = (amount: number) => setSelected(value => mode === 'month' ? getMonth(value, amount) : shiftDay(value, amount * (mode === 'week' ? 7 : 1)))
+  function chooseDate(day: string) {
+    if (day === selected || !isCalendarDate(day)) return
+    const next = new URLSearchParams(params)
+    next.set('date', day)
+    setParams(next, { preventScrollReset: true })
+  }
+  const step = (amount: number) => chooseDate(mode === 'month' ? getMonth(selected, amount) : shiftDay(selected, amount * (mode === 'week' ? 7 : 1)))
   function chooseMode(view: CalendarView) {
     setMode(view)
     try { localStorage.setItem(modeKey, view) } catch { /* The selected view still applies to this visit. */ }
@@ -128,7 +141,7 @@ export function Calendar() {
       <Button variant="outline" onClick={() => void saveFile(query('/calendar/ics', exportRange), 'lifeos.ics').catch(error => toast.error(errorText(error)))}><Download size={17} /> {t('Export ICS')}</Button>
       <Button onClick={() => create()}><Plus size={17} /> {t('New event')}</Button>
     </>} />
-    <section className="panel calendar-panel"><div className="record-toolbar"><div className="calendar-controls"><button type="button" aria-label={t('Previous period')} className="icon-action" onClick={() => step(-1)}><ChevronLeft size={19} /></button><h2>{niceDay(mode === 'month' ? month : selected, locale, { month: 'long', year: 'numeric', ...(mode === 'day' ? { day: 'numeric' } : {}) })}</h2><button type="button" aria-label={t('Next period')} className="icon-action" onClick={() => step(1)}><ChevronRight size={19} /></button><Button variant="outline" size="sm" onClick={() => setSelected(today)}>{t('Today')}</Button></div>
+    <section className="panel calendar-panel"><div className="record-toolbar"><div className="calendar-controls"><button type="button" aria-label={t('Previous period')} className="icon-action" onClick={() => step(-1)}><ChevronLeft size={19} /></button><h2>{niceDay(mode === 'month' ? month : selected, locale, { month: 'long', year: 'numeric', ...(mode === 'day' ? { day: 'numeric' } : {}) })}</h2><button type="button" aria-label={t('Next period')} className="icon-action" onClick={() => step(1)}><ChevronRight size={19} /></button><Button variant="outline" size="sm" onClick={() => chooseDate(today)}>{t('Today')}</Button></div>
       <div className="heading-actions"><label className="inline-search"><Search size={16} /><input
         type="search" aria-label={t('Search calendar')} placeholder={t('Search')} value={q} maxLength={120} onChange={event => {
           const next = new URLSearchParams(params)
@@ -139,7 +152,7 @@ export function Calendar() {
         if (event.target.value) next.set('source', event.target.value); else next.delete('source')
         setParams(next, { replace: true })
       }}><option value="">{t('All sources')}</option>{Object.keys(sourceTone).map(resource => <option key={resource} value={resource}>{t(schemas[resource]?.plural ?? resource)}</option>)}</select>
-        <input type="date" className="calendar-jump" aria-label={t('Jump to date')} value={selected} onChange={event => { if (event.target.value) setSelected(event.target.value) }} />
+        <input type="date" className="calendar-jump" aria-label={t('Jump to date')} value={selected} min="0101-01-01" max="9998-12-31" onChange={event => chooseDate(event.target.value)} />
         <div className="segmented">{calendarViews.map(view => <button type="button" key={view} aria-pressed={mode === view} onClick={() => chooseMode(view)}>{t(view)}</button>)}</div></div></div>
       {list.isPending ? <Loading count={5} /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : mode === 'month' ? <>
         <div className="month-grid">
@@ -156,17 +169,17 @@ export function Calendar() {
                 aria-description={entries.length ? t('Calendar items') + ' ' + countFormat.format(entries.length) : undefined}
                 aria-current={day === today ? 'date' : undefined}
                 aria-pressed={day === selected}
-                onClick={() => setSelected(day)}
+                onClick={() => chooseDate(day)}
               >
                 <span>{dayNumber}</span>
                 {entries.length > 0 && <small aria-hidden="true">{countFormat.format(entries.length)}</small>}
               </button>
               <div className="day-cell-top">
-                <button className="day-number" type="button" aria-label={dateLabel} onClick={() => { setSelected(day); setMode('day') }}>{dayNumber}</button>
+                <button className="day-number" type="button" aria-label={dateLabel} onClick={() => { chooseDate(day); setMode('day') }}>{dayNumber}</button>
                 <button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button>
               </div>
               {entries.slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
-              {entries.length > 3 && <button type="button" className="more-events" onClick={() => { setSelected(day); setMode('day') }}>+{entries.length - 3} {t('more')}</button>}
+              {entries.length > 3 && <button type="button" className="more-events" onClick={() => { chooseDate(day); setMode('day') }}>+{entries.length - 3} {t('more')}</button>}
             </div>
           })}
         </div>
