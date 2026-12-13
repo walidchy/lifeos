@@ -37,20 +37,26 @@ function backup(array $options, array $connection, string $bin): array
     }
     $archive = realpath($directory).DIRECTORY_SEPARATOR.'lifeos-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(8)).'.dump';
     $temporary = $archive.'.tmp';
+    $checksumFile = $archive.'.sha256';
     try {
         postgres('pg_dump', [...$connection, "--dbname=$database", '--format=custom', "--file=$temporary"], $bin);
         postgres('pg_restore', ['--list', $temporary], $bin, capture: true);
         $checksum = hash_file('sha256', $temporary);
-        if (! $checksum || ! rename($temporary, $archive) || file_put_contents($archive.'.sha256', $checksum.PHP_EOL) === false) {
+        if (! $checksum || file_put_contents($checksumFile, $checksum.PHP_EOL) !== strlen($checksum.PHP_EOL) || ! rename($temporary, $archive)) {
             throw new RuntimeException('Could not save the backup and its checksum.');
         }
+    } catch (Throwable $error) {
+        if (is_file($checksumFile)) {
+            unlink($checksumFile);
+        }
+        throw $error;
     } finally {
         if (is_file($temporary)) {
             unlink($temporary);
         }
     }
 
-    return ['archive' => $archive, 'checksum' => $archive.'.sha256', 'bytes' => filesize($archive)];
+    return ['archive' => $archive, 'checksum' => $checksumFile, 'bytes' => filesize($archive)];
 }
 
 function recover(array $options, array $connection, string $bin): array
@@ -73,10 +79,11 @@ function recover(array $options, array $connection, string $bin): array
     try {
         postgres('pg_restore', [...$connection, "--dbname=$database", "--role=$owner", '--no-owner', '--no-privileges', '--single-transaction', $archive], $bin);
         $migrations = postgres('psql', [
-            ...$connection, '-X', '-At', '--set=ON_ERROR_STOP=1', "--dbname=$database", '--command=SELECT count(*) FROM public.migrations;',
+            ...$connection, '-X', '-At', '--set=ON_ERROR_STOP=1', "--dbname=$database",
+            "--command=SELECT count(*) FROM public.migrations WHERE EXISTS (SELECT 1 FROM public.migrations WHERE migration = '2026_01_01_000000_create_lifeos_tables');",
         ], $bin, capture: true);
         if (! preg_match('/^[1-9]\d*$/D', $migrations)) {
-            throw new RuntimeException('No LifeOS migrations found.');
+            throw new RuntimeException('The LifeOS base migration was not found.');
         }
     } catch (Throwable $error) {
         throw new RuntimeException("Could not verify the restore in the new database $database. ".$error->getMessage(), previous: $error);

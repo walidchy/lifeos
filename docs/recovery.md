@@ -18,7 +18,9 @@ $recovery = php .\backend\scripts\database.php restore ("--archive=" + $backup.a
 $recovery
 ```
 
-To use an older backup, pass its full `.dump` path with `--archive`. Use an archive you created or obtained from a trusted source. The restore command verifies the checksum, creates a fresh `lifeos_recovered_*` database, restores the archive in one transaction, and confirms that it contains the LifeOS migrations. The PostgreSQL login needs permission to create a database and switch to the chosen owner role. [PostgreSQL restore options](https://www.postgresql.org/docs/18/app-pgrestore.html)
+To use an older backup, pass its full `.dump` path with `--archive`. Use an archive you created or obtained from a trusted source. The restore command verifies the checksum, creates a fresh `lifeos_recovered_*` database, restores the archive in one transaction, and checks for the LifeOS base migration. The PostgreSQL login needs permission to create a database and switch to the chosen owner role. [PostgreSQL restore options](https://www.postgresql.org/docs/18/app-pgrestore.html)
+
+LifeOS CI restores a fresh backup and compares the migration counts. It also checks that recovery rejects a modified archive and a valid archive from an unrelated application.
 
 ## Use the recovered database
 

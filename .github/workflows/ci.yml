@@ -48,6 +48,38 @@ jobs:
           php artisan migrate --force
           composer lint
           composer test
+      - name: Verify a PostgreSQL backup and restore
+        env:
+          PGPASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
+        run: |
+          bin=/usr/lib/postgresql/17/bin
+          if [ ! -x "$bin/pg_dump" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends postgresql-client-17
+          fi
+          backup=$(php backend/scripts/database.php backup --database=lifeos --user=lifeos --bin="$bin" --output="$RUNNER_TEMP/lifeos-recovery")
+          archive=$(jq -er '.archive' <<< "$backup")
+          recovery=$(php backend/scripts/database.php restore --archive="$archive" --user=lifeos --bin="$bin")
+          restored=$(jq -er '.database' <<< "$recovery")
+          client=("$bin/psql" -XAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -U lifeos)
+          original_count=$("${client[@]}" -d lifeos -c 'SELECT count(*) FROM public.migrations')
+          restored_count=$("${client[@]}" -d "$restored" -c 'SELECT count(*) FROM public.migrations')
+          test "$restored_count" = "$original_count"
+          printf '\000' >> "$archive"
+          if php backend/scripts/database.php restore --archive="$archive" --user=lifeos --bin="$bin" 2>"$RUNNER_TEMP/lifeos-checksum.log"; then
+            echo '::error::The recovery command accepted a corrupted archive.'
+            exit 1
+          fi
+          grep -F 'The archive checksum does not match' "$RUNNER_TEMP/lifeos-checksum.log"
+          "$bin/createdb" -h 127.0.0.1 -U lifeos recovery_other_app
+          "${client[@]}" -d recovery_other_app -c "CREATE TABLE migrations (migration text); INSERT INTO migrations VALUES ('other_app');"
+          other_backup=$(php backend/scripts/database.php backup --database=recovery_other_app --user=lifeos --bin="$bin" --output="$RUNNER_TEMP/lifeos-recovery")
+          other_archive=$(jq -er '.archive' <<< "$other_backup")
+          if php backend/scripts/database.php restore --archive="$other_archive" --user=lifeos --bin="$bin" 2>"$RUNNER_TEMP/lifeos-other-app.log"; then
+            echo '::error::The recovery command accepted an unrelated database.'
+            exit 1
+          fi
+          grep -F 'The LifeOS base migration was not found' "$RUNNER_TEMP/lifeos-other-app.log"
       - name: Install and check React
         working-directory: frontend
         run: |
