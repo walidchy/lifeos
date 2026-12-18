@@ -22,6 +22,12 @@ LifeOS is a self-hosted personal workspace for planning your day, tracking spend
 
 The dashboard and reports use your own PostgreSQL records. Scheduled work handles recurring entries and in-app reminders. The local workspace needs no paid service.
 
+## Choose a workspace
+
+- **Explore with sample data.** Complete setup through dependency installation, then follow [the isolated demo guide](docs/local-development.md#run-a-separate-demo-workspace). It uses `lifeos_demo` and a separate browser profile.
+- **Start with an empty account.** Follow the steps below. Create a task, refresh the page and check that the task remains on the dashboard.
+- **Run automated tests.** Use a disposable PostgreSQL database such as `lifeos_test`. Run `composer test` inside `backend/`. Inside `frontend/`, run `npm run lint`, `npm test` and `npm run build`. See [the test setup](docs/local-development.md) for database and browser settings.
+
 ## Windows setup
 
 Install **Git**, **PHP CLI 8.2+** with PDO PostgreSQL and Argon2id, **Composer 2**, **Node.js LTS** matching the declared engine range, and **PostgreSQL**. Have PostgreSQL running on port `5432` and put `php`, `composer`, `npm.cmd`, and `psql` on your PATH. [Frontend engine range](frontend/package.json) · [XAMPP, PATH, and optional Docker setup](docs/local-development.md)
