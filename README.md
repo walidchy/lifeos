@@ -102,6 +102,12 @@ Run `.\Start-LifeOS.bat -CheckOnly` to check the setup. Press `Ctrl+C` in each L
 
 Vite proxies local API and Sanctum requests to Laravel at `127.0.0.1:8000`. Laravel handles authentication, record ownership, and scheduled work. PostgreSQL stores workspace data, sessions, and jobs. [Architecture and data model](docs/architecture.md) · [REST API reference](docs/api.md)
 
+## Separate browser and API checks
+
+The [frontend scripts](frontend/package.json) distinguish component tests (`npm test`), API integration checks (`npm run test:api`) and browser journeys (`npm run e2e`). Run them from `frontend/`. For the integration suites, follow [local development](docs/local-development.md) to isolate test records from your personal workspace.
+
+[Weekly calendar](https://walidchyboub.com/projects/lifeos/#screen/3)
+
 ## Readiness and documentation
 
 LifeOS has been verified for private local use on Windows. The browser suite checks desktop and mobile Chromium. The installable app caches static assets and offers an offline page. Reading and saving private records requires the server. Public hosting and testing on physical devices and additional browser engines remain open. [Verification and known limitations](docs/FINAL_REPORT.md)
