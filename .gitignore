@@ -80,3 +80,11 @@ temp/
 playwright-report/
 test-results/
 blob-report/
+
+/.phpunit.cache/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+/test-results/
