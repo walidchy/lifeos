@@ -10,6 +10,12 @@ LifeOS is a self-hosted personal workspace for planning your day, tracking spend
 
 *Dashboard shown with synthetic demo data.*
 
+## Plan a study week
+
+In a demo workspace, compare the calendar with the tasks view. Use the study screen on a phone to check the objectives that belong to that plan.
+
+![Weekly planning in the demo calendar](docs/screenshots/calendar-desktop.jpg)
+
 ## What you can do
 
 | Workspace | Features |
