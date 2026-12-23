@@ -8,6 +8,8 @@ import { api, errorText, localDay, money, niceDay, num, str, useData, type Calen
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import { Empty, Loading, Progress, QueryError } from '../../components/common'
+import { DayArc, clock, type ArcItem } from '../../components/DayArc'
+import { minuteIn, useMinute } from '../../components/Scene'
 import { useWorkspace } from '../workspace/context'
 import { moduleKeys, recordPath, widgetLabels } from '../workspace/navigation'
 import { label, schemas } from '../records/schema'
@@ -21,15 +23,17 @@ type DashboardData = {
   finance: { monthly: FinanceTotals; previous: FinanceTotals; balances: Record<string, number> };
 }
 const widgets: Record<string, { icon: LucideIcon; to?: string; tone: string }> = {
-  tasks: { icon: ClipboardList, to: '/tasks', tone: 'green' },
-  habits: { icon: CircleCheck, to: '/habits', tone: 'violet' },
-  calendar: { icon: CalendarDays, to: '/calendar', tone: 'blue' },
-  finance: { icon: Wallet, to: '/finance', tone: 'amber' },
-  projects: { icon: FolderKanban, to: '/projects', tone: 'teal' },
-  education: { icon: GraduationCap, to: '/education', tone: 'blue' },
-  goals: { icon: Target, to: '/goals', tone: 'violet' },
-  activity: { icon: Activity, tone: 'green' },
+  tasks: { icon: ClipboardList, to: '/tasks', tone: 'clay' },
+  habits: { icon: CircleCheck, to: '/habits', tone: 'leaf' },
+  calendar: { icon: CalendarDays, to: '/calendar', tone: 'sky' },
+  finance: { icon: Wallet, to: '/finance', tone: 'ochre' },
+  projects: { icon: FolderKanban, to: '/projects', tone: 'fig' },
+  education: { icon: GraduationCap, to: '/education', tone: 'fig' },
+  goals: { icon: Target, to: '/goals', tone: 'rose' },
+  activity: { icon: Activity, tone: 'sky' },
 }
+
+const timeSpan = (minutes: number) => [minutes >= 60 && Math.floor(minutes / 60) + '\u00a0h', minutes % 60 && minutes % 60 + '\u00a0min'].filter(Boolean).join('\u00a0')
 
 export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
   const { user, t, openEditor } = useWorkspace()
@@ -42,6 +46,8 @@ export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
   const visible = (todayOnly ? ['tasks', 'calendar', 'habits'] : user.preference?.widgets ?? Object.keys(widgets)).filter(key => key === 'activity' || enabled.includes(key))
   const name = (user.preference?.preferred_name || user.name).split(/\s+/)[0]
   const language = user.preference?.language ?? 'en'
+  const zone = user.preference?.timezone ?? 'UTC'
+  const minute = useMinute(zone)
   const currency = user.preference?.currency ?? 'MAD'
   const toggle = async (resource: 'tasks' | 'habits', row: Row) => {
     const key = resource + ':' + row.id
@@ -60,6 +66,12 @@ export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
   const d = data.data
   const calendar = todayOnly ? d.today_events : d.events
   const greeting = t(d.local_hour < 12 ? 'Good morning' : d.local_hour < 18 ? 'Good afternoon' : 'Good evening')
+  const schedule: ArcItem[] = d.today_events.filter(event => !event.all_day).map(event => ({
+    id: event.uid, minute: minuteIn(zone, new Date(event.starts_at)), title: event.title, to: recordPath(event.source, event.id),
+    icon: event.source === 'events' ? CalendarDays : GraduationCap, tone: event.source === 'events' ? 'sky' : 'fig',
+  }))
+  const next = schedule.filter(item => item.minute >= minute).sort((a, b) => a.minute - b.minute)[0]
+  const wait = next ? next.minute - minute : 0
   const minutes = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(d.focus_seconds / 60)
   const stats = [
     { key: 'tasks', label: 'Today’s tasks', number: d.tasks_done + ' / ' + d.task_count, count: t('tasks completed'), to: '/tasks?view=today' },
@@ -95,10 +107,14 @@ export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
     activity: d.activity.length ? <ul className="dashboard-list">{d.activity.map((row, index) => <li key={index}><span className="timeline-dot" /><span className="item-title">{t(label(row.action))} · {row.title ?? t(schemas[row.resource]?.plural ?? label(row.resource))}</span><span className="muted small">{niceDay(row.created_at, language)}</span></li>)}</ul> : <Empty icon={Activity} title={t('No recent activity')} description={t('Your updates will appear here.')} />,
   }
   return <div className={'dashboard' + (todayOnly ? ' today-dashboard' : '')}>
-    <div className="dashboard-intro">
-      <div><p className="date-label"><CalendarDays size={15} /> {niceDay(d.date, language, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{todayOnly ? t('Today') : `${greeting}, ${name}.`}</h1></div>
-      {todayOnly ? <Button variant="outline" asChild><Link to="/dashboard">{t('Full dashboard')}</Link></Button> : <Button variant="outline" onClick={() => setCustomize(true)}><SlidersHorizontal size={16} /> {t('Customize')}</Button>}
-    </div>
+    <section className="day-hero">
+      <div className="dashboard-intro">
+        <div><p className="date-label">{niceDay(d.date, language, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p><h1>{todayOnly ? t('Today') : `${greeting}, ${name}.`}</h1>
+          <p className="day-next">{next ? <>{t('Next:')} <strong>{next.title}</strong> {t('at')} {clock(next.minute)}, {wait ? t('in {time}').replace('{time}', timeSpan(wait)) : t('now')}</> : t(schedule.length ? 'Everything on today’s schedule is behind you.' : 'Nothing is scheduled for a set time today.')}</p></div>
+        {todayOnly ? <Button variant="outline" asChild><Link to="/dashboard">{t('Full dashboard')}</Link></Button> : <Button variant="outline" onClick={() => setCustomize(true)}><SlidersHorizontal size={16} /> {t('Customize')}</Button>}
+      </div>
+      <DayArc minute={minute} items={schedule} label={t('Today’s schedule')} />
+    </section>
     <div className="dashboard-daily">
       <section className="dashboard-plan" aria-labelledby="dashboard-priorities">
         <div className="dashboard-plan-header"><h2 id="dashboard-priorities">{t('Today’s priorities')}</h2><Link to="/planner" className="panel-link">{t('Open planner')} <ArrowUpRight size={14} /></Link></div>
@@ -116,7 +132,7 @@ export function Dashboard({ todayOnly = false }: { todayOnly?: boolean }) {
       const { icon: Icon, to, tone } = widgets[key]
       const heading = todayOnly && key === 'calendar' ? 'Today’s schedule' : widgetLabels[key]
       const wide = !todayOnly && user.preference?.widget_sizes?.[key] === 'wide'
-      return <section className={'panel dashboard-panel' + (wide ? ' dashboard-panel-wide' : '')} key={key}><div className="panel-heading"><span className={'tile-icon ' + tone}><Icon size={17} /></span><h2>{t(heading)}</h2>{to && <Link to={to} className="panel-link">{t('View all')} <ArrowUpRight size={14} /></Link>}</div>{panels[key]}</section>
+      return <section className={'panel dashboard-panel' + (wide ? ' dashboard-panel-wide' : '')} key={key}><div className="panel-heading"><span className={'tile-icon tone-' + tone}><Icon size={17} /></span><h2>{t(heading)}</h2>{to && <Link to={to} className="panel-link">{t('View all')} <ArrowUpRight size={14} /></Link>}</div>{panels[key]}</section>
     })}</div> : !todayOnly && <section className="panel"><Empty title={t('No widgets visible')} action={<Button variant="outline" onClick={() => setCustomize(true)}>{t('Customize')}</Button>} /></section>}
     {customize && <Customize onClose={() => setCustomize(false)} />}
     {habitEntry && <HabitCheckIn habit={habitEntry} date={habitEntry.date} close={() => setHabitEntry(undefined)} />}
@@ -145,7 +161,7 @@ function FinanceTile({ monthly, previous, currency }: { monthly: FinanceTotals; 
   return <div className="finance-tile">
     <div className="finance-summary"><div><span className="muted small">{t('Net this month')}</span><strong>{money(current.income - current.expense, selected, language)}</strong></div>{currencies.length > 1 && <select aria-label={t('Currency')} value={selected} onChange={e => setSelected(e.target.value)}>{currencies.map(code => <option key={code}>{code}</option>)}</select>}</div>
     <div className="finance-legend"><span><ArrowDownLeft size={15} className="positive" /> {t('Income')} <b>{money(current.income, selected, language)}</b></span><span><ArrowUpRight size={15} className="negative" /> {t('Expenses')} <b>{money(current.expense, selected, language)}</b></span></div>
-    {hasValues ? <div className="mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ name: t('Previous month'), ...past }, { name: t('Month to date'), ...current }]} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={value => money(Number(value), selected, language)} /><Bar name={t('Income')} dataKey="income" fill="var(--chart-green)" radius={[4, 4, 0, 0]} /><Bar name={t('Expenses')} dataKey="expense" fill="var(--chart-amber)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="finance-zero muted small">{t('Add a transaction to see your monthly comparison.')}</p>}
+    {hasValues ? <div className="mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ name: t('Previous month'), ...past }, { name: t('Month to date'), ...current }]} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" tick={{ fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={value => money(Number(value), selected, language)} /><Bar name={t('Income')} dataKey="income" fill="var(--chart-in)" radius={[4, 4, 0, 0]} /><Bar name={t('Expenses')} dataKey="expense" fill="var(--chart-out)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="finance-zero muted small">{t('Add a transaction to see your monthly comparison.')}</p>}
   </div>
 }
 
