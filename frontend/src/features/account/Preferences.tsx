@@ -6,6 +6,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, errorText, saveFile, type User } from '../../lib/api'
 import { Brand, Confirm, PageHeading } from '../../components/common'
+import { Scene } from '../../components/Scene'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import { useWorkspace } from '../workspace/context'
@@ -17,14 +18,14 @@ export function Onboarding({ user }: { user: User }) {
   const navigate = useNavigate()
   const { dark, t } = useAppearance()
   if (user.preference?.onboarded) return <Navigate to="/dashboard" replace />
-  return <main className="onboarding-page">
+  return <main className="onboarding-page"><Scene minute={450} dim={dark} />
     <Link to="/" aria-label="LifeOS home"><Brand /></Link>
     <div className="onboarding-layout">
       <div className="onboarding-card panel"><PreferencesForm user={user} onboarding onSaved={() => navigate('/dashboard', { replace: true })} /></div>
       <aside className="onboarding-preview">
         <h2>{t('Start with the tools you need.')}</h2>
         <p>{t('Your priorities and upcoming work will come together on your dashboard. You can change the modules whenever you need to.')}</p>
-        <img src={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg`} width="1280" height="860" alt={t('LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.')} />
+        <img src={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg`} srcSet={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg 1920w`} sizes="1280px" width="1280" height="860" alt={t('LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.')} />
       </aside>
     </div>
   </main>
