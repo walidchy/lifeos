@@ -43,6 +43,7 @@ export function AppearanceProvider({ accountLanguage, children }: { accountLangu
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1326' : '#eef2f8')
     storePreference('lifeos.theme', theme)
   }, [dark, theme])
   useEffect(() => {
