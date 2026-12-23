@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Brand } from '../../components/common'
+import { DayArc } from '../../components/DayArc'
+import { Scene, sceneAt, useMinute } from '../../components/Scene'
 import { Button } from '../../components/ui/button'
 import { api, errorText, type User } from '../../lib/api'
 import { useAppearance } from '../../lib/appearance'
@@ -22,6 +24,7 @@ const messages: Record<Mode, [string, string, string]> = {
 }
 export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) {
   const { dark, t } = useAppearance()
+  const minute = useMinute(Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [params] = useSearchParams()
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState('')
@@ -55,8 +58,10 @@ export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) 
   })
   if (signedIn && (mode === 'login' || mode === 'register')) return <Navigate to="/dashboard" replace />
   const [title, description, cta] = messages[mode]
-  return <main className="auth-page">
-    <div className="auth-main"><div className="auth-header"><Link to="/" aria-label="LifeOS home"><Brand /></Link><PublicTools /></div><div className="auth-card"><h1>{t(title)}</h1><p>{t(description)}</p>
+  return <main className="auth-page" data-light={sceneAt(minute, dark).bright || undefined}>
+    <Scene minute={minute} dim={dark} /><div className="auth-sun" aria-hidden="true"><DayArc minute={minute} items={[]} label="" /></div>
+    <div className="auth-header"><Link to="/" aria-label="LifeOS home"><Brand /></Link><PublicTools /></div>
+    <div className="auth-body"><div className="auth-card"><h1>{t(title)}</h1><p>{t(description)}</p>
       <form className="auth-form" onSubmit={submit}>
         {mode === 'register' && <label className="field">{t('Full name')}<input autoComplete="name" placeholder="Alex Morgan" aria-invalid={!!form.formState.errors.name} {...form.register('name')} />{form.formState.errors.name && <span className="form-error">{t(form.formState.errors.name.message ?? '')}</span>}</label>}
         <label className="field">{t('Email address')}<input type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!form.formState.errors.email} {...form.register('email')} />{form.formState.errors.email && <span className="form-error">{t(form.formState.errors.email.message ?? '')}</span>}</label>
@@ -67,7 +72,8 @@ export function AuthPage({ mode, signedIn }: { mode: Mode; signedIn: boolean }) 
         <Button busy={form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'Please wait…' : cta)}</Button>
       </form>
       <div className="auth-bottom">{mode === 'login' ? <>{t('New here?')} <Link to="/register">{t('Create an account')}</Link></> : <Link to="/login">{t(mode === 'register' ? 'Already have an account? Log in' : 'Back to log in')}</Link>}</div>
-    </div></div>
-    <aside className="auth-art"><h2>{t('Your personal workspace.')}</h2><p>{t('A place for the things you manage every day.')}</p><img src={`/showcase/productivity-${dark ? 'dark' : 'light'}.jpg`} width="1280" height="860" alt={t('LifeOS dashboard showing tasks, calendar events, and habits for a populated demo workspace.')} /></aside>
+    </div>
+      <aside className="auth-art"><h2>{t('Your personal workspace.')}</h2><p>{t('A place for the things you manage every day.')}</p></aside>
+    </div>
   </main>
 }
