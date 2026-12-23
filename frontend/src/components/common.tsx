@@ -1,13 +1,21 @@
 import { useAppearance } from '../lib/appearance'
-import { AlertCircle, ArrowLeft, ArrowRight, CircleHelp, Inbox, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Inbox, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from './ui/button'
 import { Modal } from './ui/dialog'
+import { Scene } from './Scene'
 import { ApiError, errorText, type Page } from '../lib/api'
 
+export function BrandMark() {
+  return <svg viewBox="0 0 48 48" focusable="false" aria-hidden="true">
+    <defs><clipPath id="lifeos-mark"><rect width="48" height="48" rx="13" /></clipPath></defs>
+    <g clipPath="url(#lifeos-mark)"><rect width="48" height="48" fill="#1b2f5b" /><circle className="mark-sun" cx="31" cy="18.5" r="8.5" fill="#f6a93b" />
+      <path d="M-2 42 15.5 18.5 23 28.5l6-7.5L50 44v8H-2Z" fill="#fff" /><path d="M-2 40.5Q12 34 25 38.5T50 36v14H-2Z" fill="#c04e31" /></g>
+  </svg>
+}
 export function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className="brand"><span className="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 16.5 10.5 10l4 4L20 8.5" pathLength={1} /><path d="M4 21l6.5-6.5 4 4L20 13" pathLength={1} /><circle cx="12" cy="4.5" r="1.5" fill="currentColor" stroke="none" /></svg></span>{!compact && <span>Life<span>OS</span></span>}</span>
+  return <span className="brand"><span className="brand-icon" aria-hidden="true"><BrandMark /></span>{!compact && <span>Life<span>OS</span></span>}</span>
 }
 export function PageHeading({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return <div className="page-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="heading-actions">{actions}</div>}</div>
@@ -58,8 +66,10 @@ export function ErrorPage({ code = 404 }: { code?: number }) {
   const { t } = useAppearance()
   const message = errorMessages[code] ?? errorMessages[500]
   const signIn = code === 401 || code === 419
-  return <main className="error-page"><Brand /><section className="error-card">
-    <span className="tile-icon" aria-hidden="true"><CircleHelp size={23} /></span>
+  const digits = String(code)
+  const moon = digits.indexOf('0')
+  return <main className="error-page"><Scene minute={70} /><Brand /><section className="error-card">
+    <span className="error-code" role="img" aria-label={digits}>{[...digits].map((digit, index) => index === moon ? <i key={index} /> : <span key={index} aria-hidden="true">{digit}</span>)}</span>
     <h1>{t(message[0])}</h1><p>{t(message[1])}</p>
     <div className="error-actions">
       {code >= 500 || code === 408 || code === 429 ? <Button variant="outline" onClick={() => window.location.reload()}>{t('Try again')}</Button> : null}
@@ -85,4 +95,11 @@ const errorMessages: Record<number, [string, string]> = {
 export function Progress({ value, label }: { value: number; label: string }) {
   const bounded = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0))
   return <div className="progress-track" role="progressbar" aria-label={label} aria-valuenow={Math.round(bounded)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: bounded + '%' }} /></div>
+}
+
+export function Ring({ value, label, children }: { value: number; label: string; children: ReactNode }) {
+  const bounded = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0))
+  return <div className="progress-ring" role="progressbar" aria-label={label} aria-valuenow={Math.round(bounded)} aria-valuemin={0} aria-valuemax={100}>
+    <svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="37" /><circle className="ring-value" cx="44" cy="44" r="37" pathLength={100} strokeDasharray={`${bounded} 100`} /></svg><span>{children}</span>
+  </div>
 }

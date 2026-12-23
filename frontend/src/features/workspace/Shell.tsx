@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, errorText, useData, type Row, type User } from '../../lib/api'
 import { Brand, Loading, QueryError } from '../../components/common'
+import { Scene, sceneAt, useMinute } from '../../components/Scene'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
 import type { EditorSpec } from '../records/RecordEditor'
@@ -32,6 +33,8 @@ export function Shell({ user }: { user: User }) {
   const mainNav = [...nav, inbox, settings].filter(item => !moduleKeys.includes(item.key) || enabled.includes(item.key))
   const current = mainNav.find(item => location.pathname === item.to || location.pathname.startsWith(item.to + '/'))
   const currentPage = current?.key
+  const minute = useMinute(user.preference?.timezone ?? 'UTC')
+  const tall = location.pathname === '/dashboard' || location.pathname === '/today'
   const sidebar = useRef<HTMLElement>(null)
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const menuClose = useRef<HTMLButtonElement>(null)
@@ -117,7 +120,8 @@ export function Shell({ user }: { user: User }) {
           </div>
         </div>
       </aside>
-      <div className="workspace-main" inert={mobile}>
+      <div className={'workspace-main' + (tall ? ' is-tall' : '')} data-light={sceneAt(minute, dark).bright ? 'day' : 'night'} inert={mobile}>
+        <Scene className="workspace-scene" minute={minute} dim={dark} />
         <header className="topbar">
           <div className="topbar-left"><button ref={menuTrigger} className="icon-action mobile-trigger" type="button" aria-label={t('Open menu')} aria-controls="workspace-sidebar" aria-expanded={mobile} onClick={() => setMobile(true)}><Menu size={22} /></button><span className="breadcrumb"><span>{t('My workspace')}</span><span className="breadcrumb-slash">/</span><strong>{t(current?.label ?? (location.pathname === '/profile' ? 'Profile' : 'Notifications'))}</strong></span></div>
           <div className="topbar-actions">

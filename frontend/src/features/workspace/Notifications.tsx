@@ -46,7 +46,7 @@ export function Notifications() {
       const path = weekly ? query('/planner/review', { date: row.data.week_start }) : row.data.record_id ? recordPath(row.data.source, row.data.record_id) : '/dashboard'
       const summary = weekly ? row.data.summary : undefined
       return <li key={row.id}>
-        <span className={'tile-icon ' + (row.read_at ? '' : 'green')}><Bell size={17} /></span>
+        <span className={'tile-icon ' + (row.read_at ? '' : 'tone-clay')}><Bell size={17} /></span>
         <div className="item-title">
           <Link to={path} onClick={() => { if (view === 'inbox' && !row.read_at) void update('/' + row.id + '/read') }}>{weekly ? t(row.data.title) : row.data.title}</Link>
           <span className="record-meta">{niceDay(row.created_at, user.preference?.language)}</span>
