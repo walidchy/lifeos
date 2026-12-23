@@ -3,18 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f8f3" />
+    <meta name="theme-color" content="#eef2f8" />
     <meta name="description" content="LifeOS is a private workspace for your tasks, schedule, money, and habits." />
     <script src="/appearance-init.js"></script>
-    <link rel="icon" href="/lifeos.svg" />
+    <link rel="icon" href="/lifeos.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LifeOS" />
+    <meta property="og:title" content="LifeOS: your life, in sync" />
+    <meta property="og:description" content="Plan your time, manage your money, and make room for what matters in one personal workspace." />
+    <meta property="og:image" content="/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The LifeOS front page: the sun over the Atlas mountains and the ramparts of Marrakech, with a day’s plans on its path." />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>LifeOS — Your personal workspace</title>
   </head>
   <body>
     <div id="root">
       <main class="startup" role="status">
-        <img src="/lifeos.svg" width="52" height="52" alt="LifeOS" />
+        <svg class="startup-mark" viewBox="0 0 48 48" role="img" aria-label="LifeOS">
+          <defs><clipPath id="startup-shape"><rect width="48" height="48" rx="13" /></clipPath></defs>
+          <g clip-path="url(#startup-shape)"><rect width="48" height="48" fill="#1b2f5b" /><circle class="mark-sun" cx="31" cy="18.5" r="8.5" fill="#f6a93b" />
+            <path d="M-2 42 15.5 18.5 23 28.5l6-7.5L50 44v8H-2Z" fill="#fff" /><path d="M-2 40.5Q12 34 25 38.5T50 36v14H-2Z" fill="#c04e31" /></g>
+        </svg>
         <span class="startup-message">
           <span class="startup-dots" aria-hidden="true"><span></span><span></span><span></span></span>
           <span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span>
