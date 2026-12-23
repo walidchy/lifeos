@@ -1,4 +1,13 @@
 const french: Record<string, string> = {
+  'A sample day in LifeOS': 'Une journée d’exemple dans LifeOS', 'Drag the sun through a sample day': 'Déplacez le soleil dans une journée d’exemple', 'Move the sun through a sample day': 'Déplacer le soleil dans une journée d’exemple',
+  'Plan the day': 'Préparer la journée', 'Mobile development': 'Développement mobile', 'Lunch at the medina': 'Déjeuner à la médina',
+  'Project review': 'Revue de projet', Climbing: 'Escalade', 'A line before sleep': 'Une ligne avant de dormir',
+  'Finish the case study': 'Terminer l’étude de cas', 'Prepare the project review': 'Préparer la revue de projet', 'Book the guest house': 'Réserver la maison d’hôtes',
+  Room: 'Salle', 'Course average': 'Moyenne du cours', 'Eating out': 'Restaurants',
+  'Left in this budget': 'Reste dans ce budget', 'Draw the invoice layout': 'Dessiner la facture', 'Clean the repository': 'Nettoyer le dépôt',
+  'Index the orders table': 'Indexer la table des commandes', '5 of the last 7 days': '5 des 7 derniers jours', 'The case study finally reads well.': 'L’étude de cas se lit enfin bien.',
+  'Next:': 'À suivre :', 'at': 'à', 'in {time}': 'dans {time}', now: 'maintenant',
+  'Everything on today’s schedule is behind you.': 'Tout le programme du jour est derrière vous.', 'Nothing is scheduled for a set time today.': 'Rien n’est prévu à heure fixe aujourd’hui.',
   Appearance: 'Apparence', Theme: 'Thème', 'Follow device': 'Suivre l’appareil', 'List density': 'Densité des listes',
   Comfortable: 'Confortable', Compact: 'Compacte', 'Appearance choices are saved in this browser.': 'Les choix d’apparence sont enregistrés dans ce navigateur.',
   'Jump to date': 'Aller à la date',
