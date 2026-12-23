@@ -1,8 +1,10 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Lock } from 'lucide-react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Landing } from './features/account/Public'
 import { ApiError, useData, type User } from './lib/api'
-import { Brand, ErrorPage, Loading, QueryError } from './components/common'
+import { Brand, BrandMark, Empty, ErrorPage, Loading, QueryError } from './components/common'
+import { Button } from './components/ui/button'
 import { PwaStatus } from './components/PwaStatus'
 import { useWorkspace } from './features/workspace/context'
 import { moduleKeys } from './features/workspace/navigation'
@@ -30,8 +32,8 @@ const Analytics = lazy(() => import('./features/analytics/Analytics').then(modul
 const AuthPage = lazy(() => import('./features/account/AuthPage').then(module => ({ default: module.AuthPage })))
 
 function RequireModule({ name, children }: { name: string; children: ReactNode }) {
-  const { user } = useWorkspace()
-  return (user.preference?.modules ?? moduleKeys).includes(name) ? <>{children}</> : <ErrorPage code={403} />
+  const { user, t } = useWorkspace()
+  return (user.preference?.modules ?? moduleKeys).includes(name) ? <>{children}</> : <section className="panel"><Empty icon={Lock} title="Access unavailable" description="This page is unavailable for your account or the module is disabled." action={<Button asChild><Link to="/settings">{t('Settings')}</Link></Button>} /></section>
 }
 const modulePage = (name: string, view: ReactNode) => <RequireModule name={name}>{view}</RequireModule>
 
@@ -51,7 +53,7 @@ export function App() {
   const publicPath = ['/', '/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname)
   const broken = session.isError && !(session.error instanceof ApiError && session.error.status === 401)
   const protectedLayout = session.isPending ? <main className="startup" role="status">
-    <img src="/lifeos.svg" width="52" height="52" alt="LifeOS" />
+    <span className="startup-mark" role="img" aria-label="LifeOS"><BrandMark /></span>
     <span className="startup-message">
       <span className="startup-dots" aria-hidden="true"><span /><span /><span /></span>
       <span lang="en">Opening LifeOS…</span><span lang="fr">Ouverture de LifeOS…</span>
