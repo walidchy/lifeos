@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock, Coffee, Maximize, Pause, Play, Square, Timer, Volume2 } from 'lucide-react'
 import { Confirm, Empty, Loading, PageHeading, Pagination, Progress, QueryError } from '../../components/common'
@@ -25,6 +25,13 @@ type FocusData = {
 function stopwatch(seconds: number) {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0')
   return minutes + ':' + (seconds % 60).toString().padStart(2, '0')
+}
+
+/** Sixty minutes around the clock, with the time of this session filled in. */
+function Dial({ share, kind, children }: { share: number; kind: Kind; children: ReactNode }) {
+  return <div className={'focus-dial is-' + kind}><svg viewBox="0 0 260 260" aria-hidden="true">
+    {Array.from({ length: 60 }, (_, i) => <line key={i} className={i < Math.round(share * 60) ? 'on' : undefined} x1="130" y1={i % 5 ? 14 : 8} x2="130" y2="30" transform={`rotate(${i * 6} 130 130)`} />)}
+  </svg>{children}</div>
 }
 
 export function Focus() {
@@ -140,7 +147,7 @@ export function Focus() {
 
   const goal = user.preference?.focus_goal_minutes
   const timer = (showFullscreen: boolean) => active && <>
-    <div className="focus-clock" role="timer" aria-label={t('Time remaining')}>{stopwatch(seconds)}</div>
+    <Dial share={seconds / active.duration_seconds} kind={active.kind}><div className="focus-clock" role="timer" aria-label={t('Time remaining')}>{stopwatch(seconds)}</div></Dial>
     <p className="muted focus-session-description" role="status">{t(statuses[active.state])}{active.task_title && ' · ' + active.task_title}{active.course_title && ' · ' + active.course_title}</p>
     <div className="heading-actions focus-actions">
       <Button disabled={busy || seconds === 0} onClick={() => void change(active.state === 'paused' ? 'resume' : 'pause').catch(error => setFeedback(errorText(error)))}>
@@ -158,6 +165,7 @@ export function Focus() {
         <section className="panel padded focus-timer" aria-labelledby="focus-current">
           <h2 id="focus-current"><Timer size={19} /> {t(active ? modes[active.kind] : 'Set a timer')}</h2>
           {active ? timer(true) : <form className="focus-form editor-form" onSubmit={start}>
+            <Dial share={Math.min(1, Number(minutes[kind]) / 60)} kind={kind}><div className="focus-clock" aria-hidden="true">{stopwatch(Math.max(0, Number(minutes[kind]) || 0) * 60)}</div></Dial>
             <div className="segmented focus-modes" role="group" aria-label={t('Timer type')}>
               {Object.entries(modes).map(([key, label]) => <button type="button" key={key} aria-pressed={kind === key} onClick={() => setKind(key as Kind)}>{t(label)}</button>)}
             </div>
