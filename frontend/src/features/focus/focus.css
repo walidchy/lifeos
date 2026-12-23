@@ -1,7 +1,19 @@
 .focus-grid { align-items: start; }
 .focus-form { display: grid; gap: 14px; margin-block-start: 15px; }
+@media (min-width: 1180px) {
+  .focus-form { grid-template-columns: 250px minmax(0, 1fr); column-gap: 26px; align-items: start; }
+  .focus-form > .focus-dial { grid-row: 1 / span 7; align-self: center; }
+  .focus-form > :not(.focus-dial) { grid-column: 2; }
+}
 .focus-modes { justify-self: start; display: inline-flex; flex-wrap: wrap; }
-.focus-clock { margin-block: 12px 2px; font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.focus-clock { font-family: var(--type-display); font-size: clamp(2.6rem, 6vw, 3.7rem); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.focus-dial { --dial: var(--clay); position: relative; display: grid; place-items: center; width: min(100%, 268px); aspect-ratio: 1; margin: 4px auto; }
+.focus-dial.is-short_break { --dial: var(--leaf); }
+.focus-dial.is-long_break { --dial: var(--sky); }
+.focus-dial svg { position: absolute; inset: 0; }
+.focus-dial line { stroke: var(--border-strong); stroke-width: 4; stroke-linecap: round; }
+.focus-dial .on { stroke: var(--dial); }
+.immersive-timer .focus-dial { width: min(82vw, 58dvh); }
 .focus-session-description { overflow-wrap: anywhere; }
 .focus-actions { margin-block: 14px 4px; }
 .focus-totals { display: grid; gap: 8px; margin-block: 14px 0; }
@@ -15,6 +27,6 @@
 .focus-goal-progress p { margin-block-end: 6px; }
 .modal-content.fullscreen-dialog { inset: 0; transform: none; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; display: flex; flex-direction: column; background: var(--bg); animation: none; }
 .immersive-timer { display: grid; place-content: center; justify-items: center; gap: 10px; flex: 1; text-align: center; }
-.immersive-timer .focus-clock { font-size: clamp(3.5rem, 18vw, 9rem); }
+.immersive-timer .focus-clock { font-size: clamp(3.2rem, 11vw, 7rem); }
 .immersive-timer .focus-actions { justify-content: center; }
 .focus-finished { display: inline-flex; align-items: center; gap: 10px; }
