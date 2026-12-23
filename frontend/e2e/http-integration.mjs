@@ -31,7 +31,12 @@ async function check(label, fn) {
   catch (error) { checks.push({ label, pass: false, reason: error.message }); }
 }
 async function api(client, method, path, data, expected = 200, csrf = true) {
-  const { status, value } = await client.request('/api/v1' + path, method, data, csrf);
+  let { status, value, headers } = await client.request('/api/v1' + path, method, data, csrf);
+  // Account changes are limited to a few each minute. The checks wait as long as the server asks, once.
+  if (status === 429 && expected !== 429) {
+    await new Promise((resolve) => setTimeout(resolve, (Number(headers.get('retry-after')) || 60) * 1000 + 500));
+    ({ status, value, headers } = await client.request('/api/v1' + path, method, data, csrf));
+  }
   assert.equal(status, expected, method + ' ' + path + (value?.message ? ' ' + value.message : ''));
   return value;
 }
