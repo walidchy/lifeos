@@ -1,22 +1,13 @@
-# LifeOS screenshot gallery
+# Screens
 
-The current designs were captured from the local application. Workspace previews show Walid’s demo account with synthetic records in a separate `lifeos_demo` PostgreSQL database.
+All of these come from the [demo workspace](../local-development.md#run-a-separate-demo-workspace) with invented records.
 
-| Surface | Capture |
+| Part | Screens |
 | --- | --- |
-| Homepage | [Desktop, English and light](home-desktop-light.jpg) · [Mobile, French and dark](home-mobile-fr-dark.jpg) |
-| Homepage walkthrough | [Desktop](home-workflow-desktop.jpg) · [Mobile, French and dark](home-workflow-mobile.jpg) |
-| Homepage footer | [Mobile, French and dark](home-footer-mobile.jpg) |
-| Dashboard | [Desktop, English and light](dashboard-desktop-light.jpg) · [Dark](../../frontend/public/showcase/productivity-dark.jpg) |
-| Daily workspace | [Today on mobile](today-mobile-dark.jpg) · [Mobile planner](../../frontend/public/showcase/planner-mobile.jpg) · [Command palette](command-palette.jpg) |
-| Forms | [Desktop sign-in](sign-in-desktop.jpg) · [Mobile task editor](task-editor-mobile-dark.jpg) |
-| Personalization | [Appearance settings](settings-appearance.jpg) |
-| Demo modules | [Finance](../../frontend/public/showcase/finance-light.jpg) · [Education](../../frontend/public/showcase/education-light.jpg) · [Habits](../../frontend/public/showcase/growth-light.jpg) |
-| Planning | [Project board](projects-desktop.jpg) · [Tasks](tasks-desktop.jpg) · [Calendar](calendar-desktop.jpg) · [Monthly review](monthly-review-desktop.jpg) |
-| Task timeline | [Desktop](tasks-timeline-1440.jpg) · [Mobile, French and dark](tasks-timeline-390.jpg) |
-| Finance and study | [Financial chart data](finance-chart-data.jpg) · [Mobile filtered transactions](finance-ledger-mobile.jpg) · [Mobile grade simulator](grade-simulator-mobile.jpg) · [French study objectives](study-objectives-mobile.jpg) |
-| Reference and progress | [Notes](notes-desktop.jpg) · [Focus timer](focus-desktop.jpg) · [Analytics](analytics-desktop.jpg) |
-
-## Earlier designs
-
-[Homepage before the redesign](before-home-desktop.jpg) · [Dashboard before the redesign](before-dashboard-desktop.jpg)
+| Front page | [Day](home.jpg) · [Night](home-dark.jpg) · [Sign in](sign-in.jpg) · [Page not found](not-found.jpg) |
+| The day | [Dashboard](dashboard.jpg) · [Dashboard in the evening](dashboard-dark.jpg) · [Today](today.jpg) · [Daily planner](planner.jpg) |
+| Work | [Calendar](calendar.jpg) · [Tasks](tasks.jpg) · [Task board](board.jpg) · [Projects](projects.jpg) · [Focus timer](focus.jpg) |
+| Study | [Overview](education.jpg) · [Weekly timetable](timetable.jpg) |
+| Money | [Overview](finance.jpg) · [Overview in the evening](finance-dark.jpg) |
+| Life | [Habits](habits.jpg) · [Goals](goals.jpg) · [Journal](journal.jpg) · [Notes](notes.jpg) · [Analytics](analytics.jpg) |
+| Everywhere | [Search](search.jpg) · [Appearance](appearance.jpg) · [On a phone](phone.jpg) |
