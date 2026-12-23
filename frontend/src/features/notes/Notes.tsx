@@ -19,6 +19,9 @@ const links = [
   { field: 'goal', module: 'goals', resource: 'goals' },
 ] as const
 
+/** The start of a note without its Markdown signs. */
+const excerpt = (text: string) => text.replace(/^\s*(?:[-*]|\d+\.|#+)\s+/gm, '').replace(/[*_`>|]/g, '').replace(/\s*\n+\s*/g, ' · ').trim().slice(0, 170)
+
 export function Notes() {
   const { user, t, openEditor } = useWorkspace()
   const [params, setParams] = useSearchParams()
@@ -68,9 +71,10 @@ export function Notes() {
         setParams(next)
       }}>{t('Clear filters')}</Button>}
     </div>
-    <RecordList key={Object.values(filters).join('/')} resource="notes" fixed={filters}
+    <RecordList key={Object.values(filters).join('/')} resource="notes" cards fixed={filters}
       createDefaults={{ tag_ids: tag ? [Number(tag)] : [] }} rowContent={row => <>
         <button className="record-title item-title note-title" type="button" aria-description={row.pinned ? t('Pinned note') : undefined} onClick={() => setNote(row)}>{row.pinned ? <Pin size={14} aria-hidden="true" /> : null}{str(row, 'title')}</button>
+        <p className="note-excerpt">{excerpt(str(row, 'description'))}</p>
         <span className="record-meta">{['category_title', 'course_title', 'project_title', 'goal_title'].map(field => str(row, field)).filter(Boolean).join(' · ')}</span>
       </>} />
     {note && <Modal open title={str(note, 'title')} description={str(note, 'category_title') || t('Only visible to you')} onClose={() => setNote(undefined)}>
