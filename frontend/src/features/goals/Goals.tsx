@@ -1,10 +1,10 @@
 import { useAppearance } from '../../lib/appearance'
-import { Plus, Target } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/dialog'
-import { Empty, Loading, PageHeading, Pagination, Progress, QueryError } from '../../components/common'
+import { Empty, Loading, PageHeading, Pagination, QueryError, Ring } from '../../components/common'
 import { niceDay, num, query, str, useList, type Row } from '../../lib/api'
 import { useWorkspace } from '../workspace/context'
 import { RecordList } from '../records/RecordList'
@@ -16,7 +16,12 @@ export function Goals() {
   const [goal, setGoal] = useState<Row>()
   const [period, setPeriod] = useState('month')
   return <><PageHeading title={t('Goals')} description={t('Set measurable targets and review your progress over time.')} actions={<Button onClick={() => openEditor({ resource: 'goals' })}><Plus size={17} /> {t('New goal')}</Button>} />
-    <RecordList resource="goals" rowContent={row => <><button type="button" className="record-title item-title" onClick={() => setGoal(row)}><Target size={16} /> {str(row, 'title')}</button><span className="record-meta">{[t(label(str(row, 'horizon'))), t(label(str(row, 'status'))), row.due_on && niceDay(str(row, 'due_on'), user.preference?.language), str(row, 'progress') + ' / ' + str(row, 'target') + ' ' + str(row, 'unit')].filter(Boolean).join(' · ')}</span><Progress value={100 * num(row, 'progress') / num(row, 'target')} label={str(row, 'title')} /></>} />
+    <RecordList resource="goals" cards rowContent={row => <div className="goal-card">
+      <Ring value={100 * num(row, 'progress') / num(row, 'target')} label={str(row, 'title')}>{Math.round(100 * num(row, 'progress') / num(row, 'target'))}%</Ring>
+      <div><button type="button" className="record-title item-title" onClick={() => setGoal(row)}>{str(row, 'title')}</button>
+        <p className="goal-amount"><strong>{num(row, 'progress')}</strong> / {num(row, 'target')} {str(row, 'unit')}</p>
+        <span className="record-meta">{[t(label(str(row, 'horizon'))), t(label(str(row, 'status'))), row.due_on && niceDay(str(row, 'due_on'), user.preference?.language)].filter(Boolean).join(' · ')}</span></div>
+    </div>} />
     {goal && <Modal open title={str(goal, 'title')} description={str(goal, 'description')} onClose={() => setGoal(undefined)}>
       <div className="form-footer"><Button size="sm" variant="outline" onClick={() => { setGoal(undefined); openEditor({ resource: 'goals', row: goal }) }}>{t('Update progress')}</Button></div>
       <GoalHistory key={goal.id} goal={goal} period={period} onPeriodChange={setPeriod} />
