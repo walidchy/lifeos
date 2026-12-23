@@ -127,7 +127,7 @@ Vite proxies local API and Sanctum requests to Laravel at `127.0.0.1:8000`. Lara
 
 `composer test` in `backend/` runs the API against a disposable PostgreSQL database. In `frontend/`, `npm test` covers components, `npm run e2e` walks through the app in desktop and phone Chromium, and `npm run test:api` calls every resource over HTTP. The same checks run on GitHub for each push. [How to run them](docs/local-development.md#run-checks-with-isolated-data) · [What they cover](docs/status.md)
 
-See the [weekly calendar](https://walidchyboub.com/projects/lifeos/#screen/3) in the case study.
+See the [calendar](https://walidchyboub.com/projects/lifeos/#screen/3) in the case study.
 
 ## Where it stands
 
