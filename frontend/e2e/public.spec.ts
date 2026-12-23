@@ -85,3 +85,36 @@ test('LifeOS startup and completion motion respect reduced motion settings', asy
   await expect(check.locator('path')).toHaveCSS('animation-name', 'none')
   await expect(check).toBeVisible()
 })
+
+test('the sun on the front page moves through a sample day', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const hero = page.locator('.landing-hero')
+  const moment = page.locator('.landing-moment')
+  const sun = page.getByRole('slider', { name: 'Move the sun through a sample day' })
+  await expect(sun).toHaveAttribute('aria-valuetext', '10:40, Focus session')
+  await expect(moment).toContainText('50 / 90 min')
+  await expect(hero).toHaveAttribute('data-light', 'true')
+
+  await sun.press('End')
+  await expect(sun).toHaveAttribute('aria-valuetext', '22:00, A line before sleep')
+  await expect(moment).toContainText('The case study finally reads well.')
+  await expect(hero).not.toHaveAttribute('data-light')
+
+  const track = (await sun.boundingBox())!
+  await page.mouse.move(track.x + track.width * .97, track.y + track.height * .4)
+  await page.mouse.down()
+  await page.mouse.move(track.x + track.width * .5, track.y + track.height * .4, { steps: 5 })
+  await page.mouse.up()
+  await expect(sun).toHaveAttribute('aria-valuetext', /^13:[23]\d, Lunch at the medina$/)
+  await expect(moment).toContainText('MAD 241')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+})
+
+test('an unknown address shows its code and leads back to the workspace', async ({ page }) => {
+  await page.goto('/this/page/does/not/exist')
+  await expect(page.getByRole('img', { name: '404' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await page.getByRole('link', { name: 'Open workspace' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})

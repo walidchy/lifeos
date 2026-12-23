@@ -275,7 +275,8 @@ test('registration, tasks, events, finance and habits update the real dashboard'
 
   await page.goto('/dashboard')
   await expect(page.getByRole('button', { name: 'Finish the project outline', exact: true })).toBeVisible()
-  await expect(page.getByText('Library appointment', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Library appointment', exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Today’s schedule' }).getByRole('link', { name: /^\d\d:\d\d Library appointment$/ })).toBeAttached()
   await expect(page.getByText('Read a chapter', { exact: true })).toBeVisible()
   await expect(page.getByText(/27\.35/).first()).toBeVisible()
 
@@ -808,8 +809,8 @@ test('production PWA caches its public assets and gives a private offline fallba
   })
   expect(cached).toContain('/offline.html')
   expect(cached.some(path => /^\/assets\/.*\.js$/.test(path))).toBeTruthy()
-  expect(cached).toEqual(expect.arrayContaining(['/appearance-init.js', '/fonts/geist.woff2']))
-  expect(cached.every(path => /^\/(?:assets\/[^/]+|offline\.html|manifest\.webmanifest|lifeos\.svg|apple-touch-icon\.png|pwa-(?:192|512)\.png|appearance-init\.js|fonts\/geist\.woff2)$/.test(path))).toBeTruthy()
+  expect(cached).toEqual(expect.arrayContaining(['/appearance-init.js', '/fonts/figtree.woff2', '/fonts/gabarito.woff2']))
+  expect(cached.every(path => /^\/(?:assets\/[^/]+|offline\.html|manifest\.webmanifest|lifeos\.svg|favicon\.ico|apple-touch-icon\.png|pwa-(?:192|512)\.png|appearance-init\.js|fonts\/(?:figtree|gabarito)\.woff2)$/.test(path))).toBeTruthy()
 
   await context.setOffline(true)
   try {
