@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Serves the API on 127.0.0.1:8000 with nginx and PHP-FPM, as the current user.
-# PHP's built-in server is fine for daily work, but it stops with a segmentation fault in long browser runs.
+# The browser tests then meet the same kind of server as a real installation.
 set -euo pipefail
 
 public=$(cd "$(dirname "$0")/../backend/public" && pwd)
 port=${PORT:-8000}
-run=$(mktemp -d)
+run=${RUN_DIR:-$(mktemp -d)} # holds the settings and the logs
+mkdir -p "$run"
 
 cat > "$run/fpm.conf" <<CONF
 [global]
@@ -51,5 +52,5 @@ CONF
 fpm=$!
 nginx -c "$run/nginx.conf" -p "$run" &
 web=$!
-trap 'kill "$fpm" "$web" 2>/dev/null || true; wait; cat "$run"/*.log; rm -rf "$run"' EXIT
+trap 'kill "$fpm" "$web" 2>/dev/null || true; wait; cat "$run"/*.log' EXIT
 wait -n
