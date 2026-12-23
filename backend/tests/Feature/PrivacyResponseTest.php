@@ -30,6 +30,12 @@ class PrivacyResponseTest extends TestCase
         }
     }
 
+    public function test_a_guest_is_refused_even_when_the_request_does_not_ask_for_json(): void
+    {
+        $this->get('/api/v1/me')->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
+        $this->get('/api/v1/journal', ['Accept' => 'text/html'])->assertUnauthorized();
+    }
+
     public function test_out_of_range_numeric_record_ids_return_not_found(): void
     {
         Sanctum::actingAs(User::factory()->create());
