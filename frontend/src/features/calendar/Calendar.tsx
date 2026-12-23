@@ -10,7 +10,7 @@ import { Modal } from '../../components/ui/dialog'
 import { useWorkspace } from '../workspace/context'
 import { schemas } from '../records/schema'
 
-const sourceTone: Record<string, string> = { events: 'blue', tasks: 'green', exams: 'violet', assignments: 'violet', 'study-sessions': 'violet', habits: 'teal', classes: 'blue', subscriptions: 'amber', projects: 'green', milestones: 'green', 'goal-milestones': 'teal' }
+const sourceTone: Record<string, string> = { events: 'sky', tasks: 'clay', exams: 'rose', assignments: 'fig', 'study-sessions': 'fig', habits: 'leaf', classes: 'fig', subscriptions: 'ochre', projects: 'clay', milestones: 'ochre', 'goal-milestones': 'rose' }
 const getMonth = (day: string, offset = 0) => new Date(Date.UTC(toDate(day).getUTCFullYear(), toDate(day).getUTCMonth() + offset, 1, 12)).toISOString().slice(0, 10)
 const emptyItems: CalendarItem[] = []
 const calendarViews = ['day', 'week', 'month'] as const
@@ -127,7 +127,7 @@ export function Calendar() {
       </div>
       {entries.length ? <ul className="dashboard-list">
         {entries.map(item => <li key={item.uid}>
-          <span className={'tile-icon ' + (sourceTone[item.source] ?? 'green')}><CalendarDays size={16} /></span>
+          <span className={'tile-icon tone-' + (sourceTone[item.source] ?? 'clay')}><CalendarDays size={16} /></span>
           <button type="button" className="item-title" onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>
           <span className="muted small">{time(item)}</span>
         </li>)}
@@ -159,6 +159,10 @@ export function Calendar() {
           {days.slice(0, 7).map(day => <div className="weekday" key={day}>{niceDay(day, locale, { weekday: 'short' })}</div>)}
           {days.map(day => {
             const entries = onDay(day)
+            // Daily routines become dots, so that they never hide an appointment.
+            const routines = source === 'habits' ? [] : entries.filter(item => item.source === 'habits')
+            const plans = entries.filter(item => !routines.includes(item))
+            const room = routines.length ? 2 : 3
             const dateLabel = niceDay(day, locale, { dateStyle: 'long' })
             const dayNumber = countFormat.format(Number(day.slice(8)))
             return <div className={'calendar-cell' + (day === today ? ' is-today' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? ' outside' : '')} key={day} {...dropProps(day)}>
@@ -178,8 +182,9 @@ export function Calendar() {
                 <button className="day-number" type="button" aria-label={dateLabel} onClick={() => { chooseDate(day); setMode('day') }}>{dayNumber}</button>
                 <button className="icon-action cell-add" type="button" aria-label={createLabel(day)} onClick={() => create(day)}><Plus size={14} /></button>
               </div>
-              {entries.slice(0, 3).map(item => <button type="button" className={'calendar-item ' + (sourceTone[item.source] ?? 'green')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
-              {entries.length > 3 && <button type="button" className="more-events" onClick={() => { chooseDate(day); setMode('day') }}>+{entries.length - 3} {t('more')}</button>}
+              {plans.slice(0, room).map(item => <button type="button" className={'calendar-item tone-' + (sourceTone[item.source] ?? 'clay')} style={item.color ? { borderInlineStart: '3px solid ' + item.color } : undefined} key={item.uid} onClick={() => setDetail(item)} {...dragProps(item)}>{warning(item)}{item.title}</button>)}
+              {plans.length > room && <button type="button" className="more-events" onClick={() => { chooseDate(day); setMode('day') }}>+{plans.length - room} {t('more')}</button>}
+              {!!routines.length && <button type="button" className="routine-dots" aria-label={dateLabel + ' · ' + t('Habits') + ' ' + countFormat.format(routines.filter(item => item.completed).length) + ' / ' + countFormat.format(routines.length)} title={routines.map(item => item.title).join(' · ')} onClick={() => { chooseDate(day); setMode('day') }}>{routines.slice(0, 8).map(item => <i key={item.uid} className={item.completed ? 'done' : undefined} />)}</button>}
             </div>
           })}
         </div>

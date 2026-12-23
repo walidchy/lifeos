@@ -79,16 +79,16 @@ export function Finance({ page = '' }: { page?: string }) {
     </div>}
     {page === '' ? summary.isPending ? <Loading count={5} /> : summary.isError ? <QueryError error={summary.error} retry={() => void summary.refetch()} /> : <>
       <div className="stat-grid finance-stats">
-        {[[Wallet, 'Current balance', data?.balances[currency] ?? 0, 'green'], [ArrowDownLeft, 'Income', current.income, 'teal'], [ArrowUpRight, 'Expenses', current.expense, 'amber'], [Wallet, 'Savings', data?.savings[currency] ?? 0, 'violet']].map(([Icon, name, value, tone]) => {
+        {[[Wallet, 'Current balance', data?.balances[currency] ?? 0, 'sky'], [ArrowDownLeft, 'Income', current.income, 'leaf'], [ArrowUpRight, 'Expenses', current.expense, 'clay'], [Wallet, 'Savings', data?.savings[currency] ?? 0, 'ochre']].map(([Icon, name, value, tone]) => {
           const Glyph = Icon as typeof Wallet
-          return <div className="stat-card" key={String(name)}><span className={'tile-icon ' + tone}><Glyph size={18} /></span><span className="stat-label">{t(String(name))}</span><strong>{format(Number(value))}</strong></div>
+          return <div className="stat-card" key={String(name)}><span className={'tile-icon tone-' + tone}><Glyph size={18} /></span><span className="stat-label">{t(String(name))}</span><strong>{format(Number(value))}</strong></div>
         })}
       </div>
       <div className="dashboard-grid finance-overview-grid">
         <section className="panel padded"><h2>{t('Income and expenses over six months')}</h2>
           {chart.some(row => row.income || row.expense) ? <>
             <p className="muted">{t('Spending change from previous month')} <strong>{format(current.expense - previous.expense)}</strong></p>
-            <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name={t('Income')} fill="var(--chart-green)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name={t('Expenses')} fill="var(--chart-amber)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+            <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="name" axisLine={false} tickLine={false} /><YAxis tickFormatter={value => String(Number(value) / 100)} width={62} /><Tooltip formatter={value => format(Number(value))} /><Bar dataKey="income" name={t('Income')} fill="var(--chart-in)" radius={[5, 5, 0, 0]} /><Bar dataKey="expense" name={t('Expenses')} fill="var(--chart-out)" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
             <details className="finance-data"><summary>{t('View chart data')}</summary><table><thead><tr><th scope="col">{t('Month')}</th><th scope="col">{t('Income')}</th><th scope="col">{t('Expenses')}</th></tr></thead><tbody>{chart.map(row => <tr key={row.month}><th scope="row">{niceDay(row.month + '-01', language, { month: 'short', year: 'numeric' })}</th><td>{format(row.income)}</td><td>{format(row.expense)}</td></tr>)}</tbody></table></details>
           </> : <Empty title={t('No monthly activity yet')} description={t('Add a transaction to compare income and expenses.')} />}
         </section>
@@ -119,7 +119,7 @@ export function Finance({ page = '' }: { page?: string }) {
         const amountLabel = amount == null ? t(summary.isPending ? 'Loading balance…' : 'Balance unavailable') : code ? format(amount, code) : t('Currency unavailable')
         const displayedDate = date && (page === 'subscriptions' ? t('First charge') + ' ' : '') + niceDay(date, language, page === 'budgets' ? { month: 'short', year: 'numeric' } : undefined)
         const schedule = page === 'subscriptions' ? [t(label(str(row, 'recurrence'))), t(row.active ? 'Active' : 'Paused')] : []
-        return <><span className="record-title">{String(rowName)} <span className={amount == null ? 'muted small' : 'inline-amount'}>{amountLabel}</span></span><span className="record-meta">{[displayedDate, row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, ...schedule, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
+        return <><span className="record-title">{String(rowName)} <span className={amount == null ? 'muted small' : 'inline-amount' + (page === 'transactions' ? ' is-' + str(row, 'kind') : '')}>{amountLabel}</span></span><span className="record-meta">{[displayedDate, row.kind && t(label(str(row, 'kind'))), str(row, 'account_title'), destination && t('To') + ' ' + destination, ...schedule, page === 'savings' && t('of') + ' ' + format(num(row, 'target_minor'), code), utilization && format(utilization.spent_minor, code) + ' ' + t('spent')].filter(Boolean).join(' · ')}</span>{page === 'savings' && <Progress label={str(row, 'title')} value={100 * num(row, 'saved_minor') / num(row, 'target_minor')} />}</>
       }} />
     </>}
   </>
