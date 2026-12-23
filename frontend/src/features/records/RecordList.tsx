@@ -9,8 +9,8 @@ import { Button } from '../../components/ui/button'
 import { useWorkspace } from '../workspace/context'
 import { label, schemas } from './schema'
 
-export function RecordList({ resource, fixed = {}, createDefaults = {}, title, search = true, rowContent, className = '' }: {
-  resource: string; fixed?: Record<string, string | number | undefined>; createDefaults?: Record<string, unknown>; title?: string; search?: boolean; rowContent?: (row: Row) => ReactNode; className?: string;
+export function RecordList({ resource, fixed = {}, createDefaults = {}, title, search = true, rowContent, cards = false, className = '' }: {
+  resource: string; fixed?: Record<string, string | number | undefined>; createDefaults?: Record<string, unknown>; title?: string; search?: boolean; rowContent?: (row: Row) => ReactNode; cards?: boolean; className?: string;
 }) {
   const { t, openEditor, user } = useWorkspace()
   const [params, setParams] = useSearchParams()
@@ -35,7 +35,7 @@ export function RecordList({ resource, fixed = {}, createDefaults = {}, title, s
       <Button size="sm" onClick={add}><Plus size={16} /> {t('New ' + schema.singular)}</Button>
     </div></div>
     {list.isPending ? <Loading /> : list.isError ? <QueryError error={list.error} retry={() => void list.refetch()} /> : list.data.data.length ? <>
-      <ul className="record-list">{list.data.data.map(row => {
+      <ul className={'record-list' + (cards ? ' record-cards' : '')}>{list.data.data.map(row => {
         const rowName = str(row, 'title') || str(row, 'name') || str(row, 'category_title') || t(schema.singular) + ' #' + row.id
         const day = str(row, 'due_on') || str(row, 'entry_on') || str(row, 'occurred_on') || str(row, 'month_on')
         return <li className="record-row" key={row.id}>
