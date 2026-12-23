@@ -17,7 +17,7 @@ Select **New** to add a record. Select its title where available, or the pencil 
 
 | Module | How to use it |
 | --- | --- |
-| Dashboard | Review priorities, focus minutes, unread notices and module summaries. In **Customize**, use a drag handle or move arrows to reorder, check boxes to show or hide, and select a standard or full-width widget. Width preferences apply when the screen can show two columns. Confirm with **Save**, or use **Reset layout** and save to restore defaults. |
+| Dashboard | Follow the sun: today's classes and events lie on its path, and the line under the greeting names the next one. Select a label to open its record. Review priorities, focus minutes, unread notices and module summaries. In **Customize**, use a drag handle or move arrows to reorder, check boxes to show or hide, and select a standard or full-width widget. Width preferences apply when the screen can show two columns. Confirm with **Save**, or use **Reset layout** and save to restore defaults. |
 | Today | Open **Today** from the sidebar for the current day's priorities, tasks, habits, schedule, and deadline links. Select **Open planner** to edit the priorities. |
 | Tasks | Add a title and optional date, priority, repeat rule, reminder, category, tags, or linked record. Use the list, Kanban, or date-grouped timeline, or open the calendar filtered to tasks. Use the move handle in the list or board. Select checkboxes to complete, archive, restore, or delete several tasks together. |
 | Daily planner | Select a date. Use **Morning plan** for up to three priorities and a note. Return to **Evening reflection** to write about the day. Select **Save daily plan** after each edit. |
@@ -40,7 +40,7 @@ Select **New** to add a record. Select its title where available, or the pencil 
 | --- | --- |
 | Habits | Create a check-off or numeric habit and choose its schedule and start date. Use **Check in** or **Log value** to record today. Select an editable day in the heatmap to adjust its entry. Edit a habit's status to pause or archive it and use the status tabs to find it later. |
 | Education setup | Create an academic year, a semester inside it, and courses linked to the semester. Add professors as needed. Set each course coefficient and enter document URLs in the **Links** field. |
-| Classes and deadlines | Create a **Class** with its course, day, times, and room. View the weekly timetable and move between weeks. Add exam and assignment dates under their tabs. Select **Plan revision** beside an exam to prefill a study session with the exam and course. |
+| Classes and deadlines | Create a **Class** with its course, day, times, and room. View the week as a timetable, with one colour for each course, and move between weeks. A phone shows the same week as a list. Add exam and assignment dates under their tabs. Select **Plan revision** beside an exam to prefill a study session with the exam and course. |
 | Grades and study | Add grades and use the **Grade simulator** for what-if calculations. In **Study planner**, log or schedule revision and set **Weekly study objectives** for selected courses. Course progress shows completed manual logs and countable timed study separately before summing them. Use the week controls to revisit past objectives. |
 | Goals | Create a short- or long-term goal with a target, unit, and due date. Open the goal to update progress, add milestones, inspect its linked tasks or habits, and switch the history period. Use the status field to complete or archive it. |
 
