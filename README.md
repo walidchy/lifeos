@@ -1,42 +1,41 @@
 # LifeOS
 
-LifeOS is a self-hosted personal workspace for planning your day, tracking spending and study, and keeping private notes. It runs on a React frontend, one Laravel API, and PostgreSQL.
+One private workspace for the whole day: plans, classes, money, habits and notes. It runs on your own computer with a React front end, a Laravel API and PostgreSQL.
 
-**By Walid Chyboub**
+[Set it up](#windows-setup) · [User guide](docs/user-guide.md) · [All screens](docs/screenshots/index.md) · [What is tested](docs/status.md) · [Case study](https://walidchyboub.com/projects/lifeos/)
 
-[Windows setup](#windows-setup) · [User guide](docs/user-guide.md) · [Screenshot gallery](docs/screenshots/index.md) · [Project status](docs/FINAL_REPORT.md)
+![The dashboard at eleven in the morning. The sun stands over the Atlas, and the day's classes and events lie on its path.](docs/screenshots/dashboard.jpg)
 
-![LifeOS dashboard showing daily priorities, habit check-ins, and personal workspace summaries](docs/screenshots/dashboard-desktop-light.jpg)
+The view is drawn from a roof in Marrakech, and its sky follows the hour in your time zone. On the dashboard the sun crosses the day, and everything with a set time lies where the sun will stand at that hour. All screens here show invented records from the demo workspace.
 
-*Dashboard shown with synthetic demo data.*
+## What it holds
 
-## Plan a study week
-
-In a demo workspace, compare the calendar with the tasks view. Use the study screen on a phone to check the objectives that belong to that plan.
-
-![Weekly planning in the demo calendar](docs/screenshots/calendar-desktop.jpg)
-
-## What you can do
-
-| Workspace | Features |
+| Part | What you can do |
 | --- | --- |
-| Planning | Set daily priorities and review your week, month, or year. Manage tasks and projects on boards, move one-off calendar events, check for overlaps, and import or export ICS files. |
-| Money | Log income, expenses, transfers and subscriptions. Compare spending by currency, track savings and budgets, estimate month-end spending, and import or export CSV. |
-| Study | Organize semesters, courses, exams, assignments and grades. Set weekly goals per course and track progress from completed study sessions and the focus timer. |
-| Routines and reflection | Track habits and goals, write private journal entries, pin and export Markdown notes, and run a fullscreen focus timer with a saved daily goal. |
-| Workspace controls | Arrange and resize dashboard widgets, snooze reminders, and use `Ctrl+K` for search and quick actions. Choose English or French and light, dark, or system appearance. |
+| Planning | Set three priorities a day. Keep tasks and projects on a list, a board or a timeline. Move events in the calendar, see overlaps, and import or export ICS files. Review the week, the month and the year. |
+| Study | Keep semesters, courses, classes, exams, assignments and grades together. See the week as a timetable, set study goals per course, and try out what a future grade would change. |
+| Money | Record income, expenses, transfers and subscriptions in dirhams, euros or dollars. Compare spending with budgets and see where the month is heading. Import and export CSV. |
+| Routines | Check in on habits, follow goals, run a focus timer, write a private journal and keep Markdown notes. |
+| Workspace | Search everything with `Ctrl+K`. Arrange the dashboard, switch modules on and off, and choose English or French and a light or dark theme. |
 
-The dashboard and reports use your own PostgreSQL records. Scheduled work handles recurring entries and in-app reminders. The local workspace needs no paid service.
+| | |
+| --- | --- |
+| ![Finance overview with income, expenses and spending by category](docs/screenshots/finance.jpg) | ![Weekly timetable with one colour for each course](docs/screenshots/timetable.jpg) |
+| ![Journal with a month of moods and recent entries](docs/screenshots/journal.jpg) | ![Four habits with eight weeks of check-ins](docs/screenshots/habits.jpg) |
 
-## Choose a workspace
+On a phone the same pages fold into one column, and the app can be installed from the browser.
 
-- **Explore with sample data.** Complete setup through dependency installation, then follow [the isolated demo guide](docs/local-development.md#run-a-separate-demo-workspace). It uses `lifeos_demo` and a separate browser profile.
-- **Start with an empty account.** Follow the steps below. Create a task, refresh the page and check that the task remains on the dashboard.
-- **Run automated tests.** Use a disposable PostgreSQL database such as `lifeos_test`. Run `composer test` inside `backend/`. Inside `frontend/`, run `npm run lint`, `npm test` and `npm run build`. See [the test setup](docs/local-development.md) for database and browser settings.
+![Dashboard, calendar, finance and focus timer on a phone](docs/screenshots/phone.jpg)
+
+## Three ways to start
+
+- **Look around with sample data.** Install the dependencies below, then follow [the demo guide](docs/local-development.md#run-a-separate-demo-workspace). The demo has its own database, so it never touches your records.
+- **Start with an empty account.** Follow the steps below and create a task. Refresh the page: it should still be on the dashboard.
+- **Run the tests.** They need a disposable database. [Test setup](docs/local-development.md#run-checks-with-isolated-data)
 
 ## Windows setup
 
-Install **Git**, **PHP CLI 8.2+** with PDO PostgreSQL and Argon2id, **Composer 2**, **Node.js LTS** matching the declared engine range, and **PostgreSQL**. Have PostgreSQL running on port `5432` and put `php`, `composer`, `npm.cmd`, and `psql` on your PATH. [Frontend engine range](frontend/package.json) · [XAMPP, PATH, and optional Docker setup](docs/local-development.md)
+Install **Git**, **PHP CLI 8.2+** with PDO PostgreSQL and Argon2id, **Composer 2**, **Node.js LTS** matching the declared engine range, and **PostgreSQL 17 or newer**. Search uses a collation that older PostgreSQL versions do not have. Have PostgreSQL running on port `5432` and put `php`, `composer`, `npm.cmd`, and `psql` on your PATH. [Frontend engine range](frontend/package.json) · [XAMPP, PATH, and optional Docker setup](docs/local-development.md)
 
 ### 1. Clone the repository and prepare the database
 
@@ -90,6 +89,28 @@ Double-click **`Start-LifeOS.bat`** in the repository root or run `.\Start-LifeO
 
 Run `.\Start-LifeOS.bat -CheckOnly` to check the setup. Press `Ctrl+C` in each LifeOS window to stop the application. [Manual startup, troubleshooting, and test setup](docs/local-development.md)
 
+## macOS and Linux setup
+
+The same tools are needed. With PostgreSQL running, create the role and the database from the SQL above, then:
+
+```bash
+git clone https://github.com/walidchy/lifeos.git && cd lifeos
+cd backend
+composer install
+cp .env.example .env          # then fill in the DB_ values
+php artisan key:generate
+php artisan migrate
+cd ../frontend && npm ci
+```
+
+Start three terminals:
+
+```bash
+cd backend && php artisan serve          # API on port 8000
+cd backend && php artisan schedule:work  # reminders and recurring records
+cd frontend && npm run dev               # app on http://127.0.0.1:5173
+```
+
 ## How it fits together
 
 | Part | Location |
@@ -102,15 +123,15 @@ Run `.\Start-LifeOS.bat -CheckOnly` to check the setup. Press `Ctrl+C` in each L
 
 Vite proxies local API and Sanctum requests to Laravel at `127.0.0.1:8000`. Laravel handles authentication, record ownership, and scheduled work. PostgreSQL stores workspace data, sessions, and jobs. [Architecture and data model](docs/architecture.md) · [REST API reference](docs/api.md)
 
-## Separate browser and API checks
+## Tests
 
-The [frontend scripts](frontend/package.json) distinguish component tests (`npm test`), API integration checks (`npm run test:api`) and browser journeys (`npm run e2e`). Run them from `frontend/`. For the integration suites, follow [local development](docs/local-development.md) to isolate test records from your personal workspace.
+`composer test` in `backend/` runs the API against a disposable PostgreSQL database. In `frontend/`, `npm test` covers components, `npm run e2e` walks through the app in desktop and phone Chromium, and `npm run test:api` calls every resource over HTTP. The same checks run on GitHub for each push. [How to run them](docs/local-development.md#run-checks-with-isolated-data) · [What they cover](docs/status.md)
 
-[Weekly calendar](https://walidchyboub.com/projects/lifeos/#screen/3)
+See the [weekly calendar](https://walidchyboub.com/projects/lifeos/#screen/3) in the case study.
 
-## Readiness and documentation
+## Where it stands
 
-LifeOS has been verified for private local use on Windows. The browser suite checks desktop and mobile Chromium. The installable app caches static assets and offers an offline page. Reading and saving private records requires the server. Public hosting and testing on physical devices and additional browser engines remain open. [Verification and known limitations](docs/FINAL_REPORT.md)
+LifeOS is ready for private use on your own computer. It has not been hosted publicly, and Firefox, Safari and physical phones have not been tested. The installed app shows an offline page without a connection; reading and saving records needs the server. [Tests and known limits](docs/status.md)
 
 | I want to… | Where to look |
 | --- | --- |
@@ -123,7 +144,7 @@ LifeOS has been verified for private local use on Windows. The browser suite che
 
 ## Security and privacy
 
-LifeOS uses PostgreSQL-backed Sanctum sessions, CSRF protection, Argon2id password hashing, and owner-scoped record access. The service worker caches public assets and the offline page. Store `backend/.env`, the application key, and database backups privately. [Security verification](docs/FINAL_REPORT.md#g-security-report) · [Backup and recovery](docs/recovery.md)
+LifeOS uses PostgreSQL-backed Sanctum sessions, CSRF protection, Argon2id password hashing, and owner-scoped record access. The service worker caches public assets and the offline page. Store `backend/.env`, the application key, and database backups privately. [What is protected and what is open](docs/status.md#security) · [Backup and recovery](docs/recovery.md)
 
 When private vulnerability reporting is available, send the maintainer the affected version, a brief description, and the impact. Keep credentials and personal records out of the report. [GitHub Security](https://github.com/walidchy/lifeos/security)
 
