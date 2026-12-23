@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 LifeOS is a modular monolith. The React/Vite frontend shares one versioned API with all modules. Laravel centralizes authentication, ownership validation, recurrence, exports and reporting. PostgreSQL is the durable source for personal data, sessions and notifications. A same-origin development proxy connects the browser and API. Production can use sibling domains under the same site with Sanctum session cookies and CSRF protection.
 
@@ -18,9 +18,9 @@ Focus timers store a server deadline or a paused duration. A PostgreSQL partial 
 
 ## Frontend conventions
 
-Geist Variable supplies workspace text and tabular numerals. The homepage pairs it with a Georgia italic headline. Use `--bg`, `--surface`, `--surface-subtle`, `--text` and `--muted` for theme-aware surfaces. Use the control, panel and large radius tokens consistently. Pair chart colors with labels and amounts. Use `--focus` and native controls for keyboard access. Complex editors use a responsive side panel with sticky actions. Short decisions use centered dialogs that preserve the underlying draft.
+Gabarito sets headings and large figures, Figtree everything else. The landscape behind each page is one set of paths in `components/landscape.ts`. `Scene.tsx` mixes its colours for a minute of the day, and `DayArc.tsx` places records on the path of the sun. Night blue marks actions, the clay of the ramparts links, and yellow the present moment. `.tone-*` classes give a module, a course or a mood its colour together with a matching soft background. Use `--bg`, `--surface`, `--surface-subtle`, `--text` and `--muted` for theme-aware surfaces. Use the control, panel and large radius tokens consistently. Pair chart colors with labels and amounts. Use `--focus` and native controls for keyboard access. Complex editors use a responsive side panel with sticky actions. Short decisions use centered dialogs that preserve the underlying draft.
 
-The public header changes at 1050 px and the preview stacks at 720 px. Auth uses one column at 760 px, and the workspace collapses its navigation into an icon rail or keyboard-trapped drawer. Motion honors the browser reduced-motion preference. [Asset credits](asset-credits.md)
+The public header changes at 1050 px and the front page stacks at 780 px. Auth uses one column at 860 px, the timetable becomes a list below 1000 px, and the workspace collapses its navigation into an icon rail or keyboard-trapped drawer. Motion honors the browser reduced-motion preference. [Asset credits](asset-credits.md)
 
 The gallery uses application screenshots backed by synthetic data from the guarded `lifeos_demo` seeder. [Run a separate demo workspace](local-development.md#run-a-separate-demo-workspace)
 
