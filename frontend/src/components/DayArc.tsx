@@ -12,6 +12,7 @@ const path = Array.from({ length: 61 }, (_, i) => { const { x, y } = position(fi
 export const clock = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(minute % 60)).padStart(2, '0')
 
 const labelHeight = 33
+const clockReach = 28
 
 /** The day as the path of the sun: what is planned lies where the sun stands at that hour. */
 export function DayArc({ minute, items, label, move }: { minute: number; items: ArcItem[]; label: string; move?: { label: string; value: string; onChange: (minute: number) => void } }) {
@@ -25,6 +26,9 @@ export function DayArc({ minute, items, label, move }: { minute: number; items: 
   }, [])
   const now = position(minute)
   const night = minute < 375 || minute > 1110
+  // Early and late the sun stands at the edge, so its time moves back inside the scene.
+  const middle = width * now.x / 100
+  const lean = width ? Math.max(clockReach - middle, Math.min(0, width - clockReach - middle)) : 0
   const sorted = [...items].sort((a, b) => a.minute - b.minute).map(item => ({ ...item, ...position(item.minute) }))
   // A label takes the first free place under its pin. Pins and the sun are never covered.
   const taken = [...sorted.map(item => ({ x: width * item.x / 100 - 15, y: height * item.y / 100 - 15, w: 30, h: 30 })), { x: width * now.x / 100 - 28, y: height * now.y / 100 - 62, w: 56, h: 90 }]
@@ -50,6 +54,6 @@ export function DayArc({ minute, items, label, move }: { minute: number; items: 
       </li>
     })}</ol>
     {move && <input className="arc-move" type="range" min={first} max={last} step={5} value={Math.round(minute)} aria-label={move.label} aria-valuetext={move.value} onChange={event => move.onChange(event.target.valueAsNumber)} />}
-    <span className={'arc-now' + (night ? ' is-moon' : '')} style={{ left: now.x + '%', top: now.y + '%' }}><span className="arc-disc" aria-hidden="true" /><time>{clock(minute)}</time></span>
+    <span className={'arc-now' + (night ? ' is-moon' : '')} style={{ left: now.x + '%', top: now.y + '%' }}><span className="arc-disc" aria-hidden="true" /><time style={{ marginLeft: lean }}>{clock(minute)}</time></span>
   </div>
 }
