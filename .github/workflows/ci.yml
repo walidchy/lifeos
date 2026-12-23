@@ -21,13 +21,17 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
+        env:
+          fpm: true
         with:
           php-version: '8.2'
           extensions: mbstring, pdo_pgsql, zip
           coverage: none
-      - uses: actions/setup-node@v4
+          # The action turns the JIT compiler on. It crashes PHP in the middle of the browser tests.
+          ini-values: opcache.jit=disable, opcache.jit_buffer_size=0
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -101,13 +105,16 @@ jobs:
           LIFEOS_E2E_PWA: '1'
           DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
         run: |
-          (cd backend/public && PHP_CLI_SERVER_WORKERS=2 exec php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > /tmp/lifeos-api.log 2>&1 &
+          command -v nginx > /dev/null || sudo apt-get install -y --no-install-recommends nginx-light
+          RUN_DIR="${RUNNER_TEMP}/lifeos-api" bash .github/serve-api.sh > /tmp/lifeos-api.log 2>&1 &
           api_pid=$!
           (cd frontend && exec npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
           web_pid=$!
           cleanup() {
+            [ "$?" = 0 ] || tail -n 40 "${RUNNER_TEMP}"/lifeos-api/*.log || true
             if ! kill -0 "$api_pid" 2>/dev/null; then
-              echo '::error::PHP test server exited during the browser or API checks.'
+              echo '::error::The API server stopped during the browser or API checks.'
+              cat /tmp/lifeos-api.log
             fi
             kill "$api_pid" "$web_pid" 2>/dev/null || true
           }
@@ -119,7 +126,7 @@ jobs:
           npm run test:api
       - name: Upload browser failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lifeos-browser-results
           path: |
