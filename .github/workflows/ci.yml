@@ -29,6 +29,8 @@ jobs:
           php-version: '8.2'
           extensions: mbstring, pdo_pgsql, zip
           coverage: none
+          # The action turns the JIT compiler on. It crashes PHP in the middle of the browser tests.
+          ini-values: opcache.jit=disable, opcache.jit_buffer_size=0
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -104,11 +106,12 @@ jobs:
           DB_PASSWORD: ${{ format('lifeos_ci_{0}_{1}', github.run_id, github.run_attempt) }}
         run: |
           command -v nginx > /dev/null || sudo apt-get install -y --no-install-recommends nginx-light
-          bash .github/serve-api.sh > /tmp/lifeos-api.log 2>&1 &
+          RUN_DIR="${RUNNER_TEMP}/lifeos-api" bash .github/serve-api.sh > /tmp/lifeos-api.log 2>&1 &
           api_pid=$!
           (cd frontend && exec npm run preview -- --port 5173 --strictPort) > /tmp/lifeos-web.log 2>&1 &
           web_pid=$!
           cleanup() {
+            [ "$?" = 0 ] || tail -n 40 "${RUNNER_TEMP}"/lifeos-api/*.log || true
             if ! kill -0 "$api_pid" 2>/dev/null; then
               echo '::error::The API server stopped during the browser or API checks.'
               cat /tmp/lifeos-api.log
