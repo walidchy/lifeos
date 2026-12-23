@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 function lifeosWorker(): Plugin {
-  const publicFiles = ['offline.html', 'manifest.webmanifest', 'lifeos.svg', 'pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png', 'appearance-init.js', 'fonts/geist.woff2']
+  const publicFiles = ['offline.html', 'manifest.webmanifest', 'lifeos.svg', 'favicon.ico', 'pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png', 'appearance-init.js', 'fonts/figtree.woff2', 'fonts/gabarito.woff2']
   return {
     name: 'lifeos-service-worker',
     apply: 'build',
@@ -28,6 +28,8 @@ function lifeosWorker(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), lifeosWorker()],
+  // React changes rarely. In its own file it stays in the browser cache when the app is updated.
+  build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-router-dom'] } } } },
   server: {
     proxy: {
       '/api': `http://127.0.0.1:${process.env.LIFEOS_API_PORT ?? '8000'}`,
