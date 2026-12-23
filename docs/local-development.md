@@ -1,4 +1,6 @@
-# Local development on Windows
+# Local development
+
+These blocks are written for Windows PowerShell. On macOS or Linux the commands are the same without the `.cmd` suffix; set process-only variables with `export NAME=value`. LifeOS needs PostgreSQL 17 or newer.
 
 The [README](../README.md#windows-setup) walks through a first installation. Unless stated otherwise, run each block from the root of your LifeOS clone in PowerShell. LifeOS uses PostgreSQL on `127.0.0.1:5432`, Laravel on `127.0.0.1:8000`, and Vite on `127.0.0.1:5173`.
 
@@ -79,7 +81,7 @@ Set-Location ..
 .\Start-LifeOS.bat -CheckOnly
 ```
 
-Earlier releases that predate the reminder privacy migration remove obsolete queued reminder email payloads during upgrade. In-app reminder records remain available. An upgrade from the earlier schema was tested against restored synthetic data. [Migration verification](FINAL_REPORT.md#h-functional-testing-report)
+Earlier releases that predate the reminder privacy migration remove obsolete queued reminder email payloads during upgrade. In-app reminder records remain available. An upgrade from the earlier schema was tested against restored synthetic data. [What was tested](status.md)
 
 The workspace migrations add layout, focus targets, reviews, note pins, notification snoozes, and study objectives. Forward migration preserves existing rows. Rollback of extended review periods and study objectives stops when records depend on those changes. Keep a PostgreSQL backup before downgrading.
 
@@ -199,6 +201,7 @@ Set-Location backend
 php artisan migrate
 
 # Seed once, using a temporary password of at least 12 characters.
+# The records are laid out around today in Africa/Casablanca. Set LIFEOS_DEMO_TIMEZONE for another zone.
 $demoUser = [pscredential]::new('demo@lifeos.example', (Read-Host 'Temporary demo password' -AsSecureString))
 $env:LIFEOS_DEMO_PASSWORD = $demoUser.GetNetworkCredential().Password
 php scripts/seed-demo.php
