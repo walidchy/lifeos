@@ -12,8 +12,8 @@
 .project-progress-label, .project-deadline { font-size: .78rem; }
 .project-progress-label span { color: var(--muted); }
 .project-deadline { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
-.project-state-active { color: var(--accent); background: var(--green-soft); }
-.project-state-completed { color: var(--teal-text); background: var(--teal-soft); }
+.project-state-active { color: var(--accent); background: var(--accent-soft); }
+.project-state-completed { color: var(--leaf); background: var(--leaf-soft); }
 .project-list .project-glyph { justify-content: flex-start; }
 .project-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); gap: 16px 25px; }
 .project-overview h2 { margin-top: 9px; }
@@ -23,14 +23,14 @@
 .project-overview dl dt { color: var(--muted); }
 .project-overview dl dd { margin: 0; }
 .project-overview .external-links { grid-column: 1 / -1; }
-.milestone-list .record-list { border-inline-start: 2px solid var(--green-soft); margin-inline-start: 11px; }
-.project-board-search { max-width: 300px; margin-block-end: 12px; }
+.milestone-list .record-list { border-inline-start: 2px solid var(--accent-soft); margin-inline-start: 11px; }
+.project-board-search { max-width: 300px; margin-block-end: 12px; background: var(--surface); }
 .project-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 12px; align-items: start; }
-.project-column { min-width: 0; background: var(--surface-subtle); }
+.project-column { min-width: 0; }
 .project-column[data-drop-ready] { outline: 1px dashed var(--focus); outline-offset: -2px; }
 .project-column .panel-heading { justify-content: space-between; }
-.project-column-empty { padding: 0 14px 15px; }
-.project-cards { display: grid; gap: 8px; padding: 0 8px 9px; list-style: none; }
+.project-column-empty { padding: 14px; color: var(--muted); font-size: .88rem; }
+.project-cards { display: grid; gap: 8px; padding: 9px; list-style: none; }
 .project-board-card { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .project-board-card[draggable='true'] { cursor: grab; }
 .project-board-card .record-title { overflow-wrap: anywhere; }
