@@ -111,6 +111,20 @@ test('the sun on the front page moves through a sample day', async ({ page }) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 })
 
+test('the time above the sun stays on a narrow screen from dawn to night', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  const sun = page.getByRole('slider', { name: 'Move the sun through a sample day' })
+  for (const [key, time] of [['Home', '05:00'], ['End', '22:00']]) {
+    await sun.press(key)
+    const clock = page.locator('.arc-now time')
+    await expect(clock).toHaveText(time)
+    const box = (await clock.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+  }
+})
+
 test('an unknown address shows its code and leads back to the workspace', async ({ page }) => {
   await page.goto('/this/page/does/not/exist')
   await expect(page.getByRole('img', { name: '404' })).toBeVisible()
